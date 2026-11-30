@@ -27,4 +27,6 @@ trombone  | trombon|\btbn\b|\btromb                         | 80  | 300/-2/1.5 2
 trumpet   | trimit|trump|\btpt\b|\btrp\b                    | 120 | 1500/-1/1.5 8000/1/1                    | 25 | 1
 wind      | birbyn|clarinet|flute|fleit|whistle|lumzd       | 150 | 400/-2/1.5 4000/1/1                     | 25 | 1
 vocal     | \bv$|\bvox|\bvoc|vocal|\blead\b|\bbv\b|\bbvs?\d*$|\bmc\b | 100 | 300/-2/1.5 3000/2/1 10000/1/1 | 32 | 0
-default   | .*                                              | 80  | -                                       | 25 | 0
+strings   | violin|viola|cello|dbass                       | 0   | -                                       | 0  | 0
+wood      | oboe|fagot                                      | 0   | -                                       | 0  | 0
+default   | .*                                              | 0   | -                                       | 25 | 0

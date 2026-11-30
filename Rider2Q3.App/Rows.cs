@@ -98,6 +98,10 @@ namespace Rider2Q3.App
             }
         }
 
+        /// <summary>The row is selected in the grid (UI only, drives the tick box).</summary>
+        public bool Picked { get { return _picked; } set { if (_picked != value) { _picked = value; On("Picked"); } } }
+        bool _picked;
+
         public InRow(InputRow r) { R = r; }
 
         /// <summary>Channel chip text.</summary>

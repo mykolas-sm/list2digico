@@ -257,7 +257,7 @@ namespace Rider2Q3.App
         }
 
         /// <summary>How the grid is edited: ✎ cells are typed, ▾ cells are chosen from a list.</summary>
-        static Control Legend()
+        static Control Legend(bool multi = false)
         {
             Func<string, string, IBrush, Control> one = (mark, text, b) =>
             {
@@ -265,6 +265,12 @@ namespace Rider2Q3.App
                 return Ui.Row(6, m, new TextBlock { Text = text, Foreground = Ui.Dim, FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center });
             };
             var p = Ui.Row(16, one("✎", "click and type", Ui.Ink), one("▾", "click and choose", Ui.Lavender));
+            if (multi)
+            {
+                var m = one("⇧", "Shift / Ctrl + click rows to edit several at once", Ui.Lavender);
+                ToolTip.SetTip(m, "Select several channels (Shift + click a range, Ctrl + click single rows, Ctrl + A all). Then a mic, role or 48V chosen on one of them, or set in the bar above the list, goes to all of them.");
+                p.Children.Add(m);
+            }
             p.Margin = new Thickness(10, 0, 0, 0);
             p.VerticalAlignment = VerticalAlignment.Center; p.MinHeight = 36;
             return p;
@@ -331,6 +337,7 @@ namespace Rider2Q3.App
             _gIn = NewGrid();
             WireTyped(_gIn);
             TallRows(_gIn);   // a stereo channel is one row, twice as tall
+            _gIn.Columns.Add(PickedCol());
             _gIn.Columns.Add(TemplateCol<InRow>("Ch", 70, r => Chip("ChText", "RoleBrush")));
             _gIn.Columns.Add(TypedCol(_gIn, "Name", "Name", 140, o => ((InRow)o).Name, (o, v) => ((InRow)o).Name = v, null,
                 "NameR", o => ((InRow)o).NameR, (o, v) => ((InRow)o).NameR = v));
@@ -345,7 +352,7 @@ namespace Rider2Q3.App
             }));
             _gIn.Columns.Add(PickCol("Mic", 132, () => new PickCell("Mic", o => _lib.Mics.Where(m => m.Desc.Length > 0).GroupBy(m => m.Desc).Select(g => g.First())
                     .Select(m => new PickItem { Text = m.Desc, Sub = Num.Fmt(m.Gain) + " dB" + (m.Phantom ? " · 48V" : ""), Value = m }),
-                (o, it) => { var r = (InRow)o; var m = (MicRule)it.Value; r.R.Gain = m.Gain; r.R.Phantom = m.Phantom; r.Mic = m.Desc; r.Refresh(); },
+                (o, it) => { foreach (var r in Targets((InRow)o)) SetMic(r, (MicRule)it.Value); BulkStatus((InRow)o, "mic " + ((MicRule)it.Value).Desc); },
                 "+ Add mic preset…", o => AddMicPreset((InRow)o), "no mic")));
             _gIn.Columns.Add(TemplateCol<InRow>("48V", 70, r =>
             {
@@ -358,7 +365,7 @@ namespace Rider2Q3.App
             _gIn.Columns.Add(TypedCol(_gIn, "HPF Hz", "Hpf", 74, o => ((InRow)o).Hpf, (o, v) => ((InRow)o).Hpf = v, "20 to 1000 Hz, or off"));
             _gIn.Columns.Add(TemplateCol<InRow>("EQ", 92, r => { var m = new MiniEq { Margin = new Thickness(6, 0), VerticalAlignment = VerticalAlignment.Center, Cursor = new Cursor(StandardCursorType.Hand) }; ToolTip.SetTip(m, "Click to edit HPF and EQ in the channel strip"); m.PointerPressed += (s, e) => ShowStrip(true); return m; }));
             _gIn.Columns.Add(PickCol("Role", 112, () => new PickCell("Role", o => _lib.Roles.Select(x => x.Role).Distinct().Select(x => new PickItem { Text = x, Value = x }),
-                (o, it) => RoleChosen((InRow)o, (string)it.Value), "+ Add role…", o => AddRole((InRow)o), "none")));
+                (o, it) => { foreach (var r in Targets((InRow)o)) RoleChosen(r, (string)it.Value); BulkStatus((InRow)o, "role " + it.Value); }, "+ Add role…", o => AddRole((InRow)o), "none")));
             _gIn.Columns.Add(TypedCol(_gIn, "Notes", "Notes", 0, o => ((InRow)o).Notes, (o, v) => ((InRow)o).Notes = v));
             _gIn.Columns.Add(TemplateCol<InRow>("", 40, r =>
             {
@@ -371,7 +378,7 @@ namespace Rider2Q3.App
             }));
             _gIn.Columns.Add(BinCol(o => { _gIn.SelectedItem = o; DeleteChannels(); }, "Delete this channel (Delete key deletes the selected channels)"));
             _gIn.ItemsSource = _inRows;
-            _gIn.SelectionChanged += (s, e) => _strip.Bind(_gIn.SelectedItem as InRow);
+            _gIn.SelectionChanged += (s, e) => { foreach (var r in e.AddedItems.OfType<InRow>()) r.Picked = true; foreach (var r in e.RemovedItems.OfType<InRow>()) r.Picked = false; if (_allBox != null) _allBox.IsChecked = _inRows.Count > 0 && _gIn.SelectedItems.Count == _inRows.Count ? true : _gIn.SelectedItems.Count > 1 ? (bool?)null : false; _strip.Bind(_gIn.SelectedItem as InRow); UpdateBulkBar(); };
 
             _strip = new StripView(_lib);
             _strip.SetSockets(SockItem.In);
@@ -395,8 +402,13 @@ namespace Rider2Q3.App
                 Ui.Key("Re-apply rules", () => { ReloadLib(); Reanalyze(); }, "Mic gain / 48V and role HPF + EQ from the config files"),
                 Ui.Key("Rules folder", OpenConfig, "Mic and instrument rule files"),
                 stripKey,
-                Legend());
-            return Ui.Dock(bar, body);
+                Legend(true));
+            _bulkBar = new Border
+            {
+                IsVisible = false, Margin = new Thickness(16, 0, 34, 10), Padding = new Thickness(14, 10), CornerRadius = new CornerRadius(8),
+                Background = new SolidColorBrush(Color.FromArgb(40, 0xB9, 0xB9, 0xF2)), BorderBrush = Ui.Lavender, BorderThickness = new Thickness(1)
+            };
+            return Ui.Dock(Ui.Col(0, bar, _bulkBar), body);
         }
 
         Control OutputsPage()
@@ -821,8 +833,146 @@ namespace Rider2Q3.App
             return kind + (role != "" ? " (" + role + (num != "" ? " " + num : "") + ")" : tok.Count > 0 ? " (" + string.Join(" ", tok) + ")" : "");
         }
 
+        // ---- multiple selection: one edit, every selected channel ----
+        CheckBox _allBox;
+
+        /// <summary>First column: a tick box per row showing it is selected. Ticking adds the row to the selection (others stay); the header box selects all or none.</summary>
+        DataGridTemplateColumn PickedCol()
+        {
+            _allBox = new CheckBox { IsThreeState = false, MinWidth = 0, Padding = new Thickness(0), HorizontalAlignment = HorizontalAlignment.Center };
+            ToolTip.SetTip(_allBox, "Select all channels / none");
+            _allBox.Click += (s, e) =>
+            {
+                if (_gIn.SelectedItems.Count == _inRows.Count) _gIn.SelectedItem = null; else _gIn.SelectAll();
+            };
+            var c = new DataGridTemplateColumn
+            {
+                Header = _allBox, Width = new DataGridLength(44), CanUserSort = false, CanUserResize = false,
+                CellTemplate = new FuncDataTemplate<InRow>((r, ns) =>
+                {
+                    var cb = new CheckBox { MinWidth = 0, Padding = new Thickness(0), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+                    cb.Bind(ToggleButton.IsCheckedProperty, new Binding("Picked") { Mode = BindingMode.OneWay });
+                    ToolTip.SetTip(cb, "Tick several channels to set mic, 48V, gain, HPF, role or notes on all of them at once");
+                    cb.Click += (s, e) =>
+                    {
+                        var row = cb.DataContext as InRow;
+                        if (row == null) return;
+                        if (_gIn.SelectedItems.Contains(row)) _gIn.SelectedItems.Remove(row); else _gIn.SelectedItems.Add(row);
+                        cb.IsChecked = row.Picked;
+                    };
+                    return cb;
+                })
+            };
+            return c;
+        }
+
+        Border _bulkBar;
+        bool _fanning;
+
+        List<InRow> SelectedIns() { return _gIn == null ? new List<InRow>() : _gIn.SelectedItems.OfType<InRow>().ToList(); }
+
+        /// <summary>The rows an edit on <paramref name="r"/> goes to: the whole selection when r is part of a multiple selection, else r alone.</summary>
+        List<InRow> Targets(InRow r)
+        {
+            var sel = SelectedIns();
+            return sel.Count > 1 && sel.Contains(r) ? sel : new List<InRow> { r };
+        }
+
+        void SetMic(InRow r, MicRule m) { r.R.Gain = m.Gain; r.R.Phantom = m.Phantom; r.Mic = m.Desc; r.Refresh(); }
+
+        void BulkStatus(InRow r, string what)
+        {
+            int n = Targets(r).Count;
+            if (n > 1) Status(n + " channels set to " + what + ".");
+        }
+
+        /// <summary>48V, gain, HPF and notes changed on one selected row go to the other selected rows too.</summary>
+        void Fan(InRow src, string prop)
+        {
+            if (_fanning || (prop != "Phantom" && prop != "Gain" && prop != "Hpf" && prop != "Notes")) return;
+            var to = Targets(src);
+            if (to.Count < 2) return;
+            _fanning = true;
+            try
+            {
+                foreach (var t in to)
+                {
+                    if (t == src) continue;
+                    if (prop == "Phantom") t.Phantom = src.Phantom;
+                    else if (prop == "Gain") t.Gain = src.Gain;
+                    else if (prop == "Hpf") t.Hpf = src.Hpf;
+                    else t.Notes = src.Notes;
+                }
+            }
+            finally { _fanning = false; }
+            UpdateBulkBar();
+        }
+
+        /// <summary>Shown while two or more channels are selected: set mic, 48V, gain, HPF, role or notes on all of them at once.
+        /// Blank fields mean the selected channels differ.</summary>
+        void UpdateBulkBar()
+        {
+            if (_bulkBar == null) return;
+            var sel = SelectedIns();
+            _bulkBar.IsVisible = sel.Count > 1;
+            if (sel.Count < 2) { _bulkBar.Child = null; return; }
+            Func<Func<InRow, string>, string> same = f => sel.Select(f).Distinct().Count() == 1 ? f(sel[0]) : null;   // null = the selected channels differ
+            Func<string, Control, Control> field = (label, c) =>
+                Ui.Row(8, new TextBlock { Text = label, Foreground = Ui.Label, FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center }, c);
+            Func<string, double, string, Action<InRow, string>, TextBox> box = (text, w, tip, set) =>
+            {
+                var tb = new TextBox { Text = text ?? "", Width = w, Watermark = text == null ? "mixed" : null, VerticalAlignment = VerticalAlignment.Center };
+                ToolTip.SetTip(tb, tip + ". Enter sets it on every selected channel.");
+                Action commit = () =>
+                {
+                    var v = (tb.Text ?? "").Trim();
+                    if (v.Length == 0 || v == (text ?? "")) return;
+                    _fanning = true;
+                    try { foreach (var r in SelectedIns()) set(r, v); } finally { _fanning = false; }
+                    Status(sel.Count + " channels set.");
+                    UpdateBulkBar();
+                };
+                tb.KeyDown += (s, e) => { if (e.Key == Key.Enter) { e.Handled = true; commit(); } };
+                tb.LostFocus += (s, e) => commit();
+                return tb;
+            };
+
+            var mic = PickCell.ForValue(() => same(r => r.Mic) ?? "", () => _lib.Mics.Where(m => m.Desc.Length > 0).GroupBy(m => m.Desc).Select(g => g.First())
+                    .Select(m => new PickItem { Text = m.Desc, Sub = Num.Fmt(m.Gain) + " dB" + (m.Phantom ? " · 48V" : ""), Value = m }),
+                it => { foreach (var r in SelectedIns()) SetMic(r, (MicRule)it.Value); Status(sel.Count + " channels set to mic " + it.Text + "."); UpdateBulkBar(); }, same(r => r.Mic) == null ? "mixed" : "no mic");
+            mic.Width = 150;
+            var role = PickCell.ForValue(() => same(r => r.Role) ?? "", () => _lib.Roles.Select(x => x.Role).Distinct().Select(x => new PickItem { Text = x, Value = x }),
+                it => { foreach (var r in SelectedIns()) RoleChosen(r, (string)it.Value); Status(sel.Count + " channels set to role " + it.Text + "."); UpdateBulkBar(); }, same(r => r.Role) == null ? "mixed" : "none");
+            role.Width = 120;
+
+            var p48 = Ui.Toggle("48V", "red small");
+            p48.IsChecked = sel.All(r => r.Phantom);
+            ToolTip.SetTip(p48, sel.All(r => r.Phantom) ? "48V is on for all selected channels" : sel.Any(r => r.Phantom) ? "48V is on for some selected channels; click to turn it on for all" : "48V is off for all selected channels");
+            p48.IsCheckedChanged += (s, e) =>
+            {
+                bool on = p48.IsChecked == true;
+                _fanning = true;
+                try { foreach (var r in SelectedIns()) r.Phantom = on; } finally { _fanning = false; }
+            };
+
+            var gain = box(same(r => r.Gain), 60, "Analog gain, -20 to +60 dB", (r, v) => r.Gain = v);
+            var hpf = box(same(r => r.Hpf), 60, "HPF, 20 to 1000 Hz, or off", (r, v) => r.Hpf = v);
+            var notes = box(same(r => r.Notes), 180, "Notes", (r, v) => r.Notes = v);
+
+            var count = new TextBlock { Text = sel.Count + " channels selected", FontWeight = FontWeight.SemiBold, Foreground = Ui.Ink, FontSize = 13.5, VerticalAlignment = VerticalAlignment.Center };
+            var clear = Ui.Key("Select one", () => _gIn.SelectedItem = SelectedIns().FirstOrDefault(), "Keep only the first selected channel", "quiet");
+            var wrap = new WrapPanel { Orientation = Orientation.Horizontal };
+            foreach (var c in new Control[] { count, field("Mic", mic), p48, field("Gain", gain), field("HPF", hpf), field("Role", role), field("Notes", notes), clear })
+            {
+                c.Margin = new Thickness(0, 2, 18, 2); c.VerticalAlignment = VerticalAlignment.Center;
+                wrap.Children.Add(c);
+            }
+            _bulkBar.Child = wrap;
+        }
+
         void InputEdited(InRow row, string prop)
         {
+            Fan(row, prop);
             if (prop == "Mic")
             {
                 var m = _lib.MatchMic(row.R.Mic);
