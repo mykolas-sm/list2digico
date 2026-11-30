@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Headless check for the Mac UI: drives the real windows without a screen, saves a .ses through the
+       Save-button code path and renders screenshots. Usage: Rider2Q3.Mac.Check(.exe) RIDER2Q3_DIR OUT_DIR [REFERENCE_SES] -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Rider2Q3.Mac.csproj" />
+    <PackageReference Include="Avalonia.Headless" Version="11.3.*" />
+    <PackageReference Include="Avalonia.Skia" Version="11.3.*" />
+  </ItemGroup>
+</Project>

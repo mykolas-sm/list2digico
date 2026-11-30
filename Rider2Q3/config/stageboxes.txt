@@ -1,0 +1,8 @@
+# STAGEBOX TYPES  -  name | inputs | outputs   (edit to match your actual card configuration)
+SD-Rack (fully loaded)        | 56 | 56
+SD-Rack (56 in / 24 out)      | 56 | 24
+SD-MiniRack                   | 32 | 16
+D2-Rack                       | 48 | 16
+D-Rack                        | 32 | 8
+SD-Nano Rack                  | 16 | 8
+Quantum local I/O only        | 8  | 8

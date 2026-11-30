@@ -1,0 +1,6 @@
+# RACK MODELS  -  name | card slots | input budget | output budget | input card slots | output card slots
+# The budget is what the rack serves to the console, whatever the cards add up to.
+# Input / output card slots: the first slots take input cards, the next ones output cards. Leave them out (or 0) when any card fits any slot.
+SD-Rack       | 14 | 56 | 56 | 7 | 7
+SD-MiNi Rack  | 6  | 32 | 16
+D2-Rack       | 8  | 48 | 16

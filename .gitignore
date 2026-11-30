@@ -1,0 +1,15 @@
+# Build output
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# Local notes and scratch (kept out of the repo)
+TASKS.md
+handoff.md
+Rider2Q3.App/rider.txt
+digico-io-converter-icons.zip
+
+# Per-user files the app writes next to its config
+Rider2Q3/config/racks.txt

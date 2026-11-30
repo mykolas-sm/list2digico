@@ -1,0 +1,37 @@
+# OSC ADDRESS MAP for DiGiCo External Control (iPad protocol, IPAD_Q3.DOSC)
+# Tokens: {ch} input channel, {aux} aux output, {band} EQ band 1-4.
+# Values are sent in real units (dB, Hz, Q) exactly as the DOSC file defines them.
+# Leave a value empty to skip that command.
+#
+# STATUS: verified against Quantum3 v22.0.2242 offline (DiGiCo Pad device, ipad_q3 commands).
+# All values, including on/off switches, must be sent as float - Quantum3 ignores int switches.
+# EQ band 1 is the HIGH band and band 4 the LOW band on Quantum3 input channels.
+
+prefix =
+
+# --- input channels ---
+input.name        = /Input_Channels/{ch}/Channel_Input/name
+input.gain        = /Input_Channels/{ch}/Channel_Input/analog_gain
+input.phantom     = /Input_Channels/{ch}/Channel_Input/phantom
+input.trim        = /Input_Channels/{ch}/Channel_Input/trim
+input.fader       = /Input_Channels/{ch}/fader
+input.mute        = /Input_Channels/{ch}/mute
+input.hpf_in      = /Input_Channels/{ch}/Filters/lo_filter_in
+input.hpf_freq    = /Input_Channels/{ch}/Filters/lo_filter_freq
+input.eq_in       = /Input_Channels/{ch}/EQ/eq_in
+input.eq_freq     = /Input_Channels/{ch}/EQ/eq_freq_{band}
+input.eq_gain     = /Input_Channels/{ch}/EQ/eq_gain_{band}
+input.eq_q        = /Input_Channels/{ch}/EQ/eq_Q_{band}
+# number of EQ bands; the lowest frequency goes to band N, the highest to band 1
+eq.bands          = 4
+input.aux_level   = /Input_Channels/{ch}/Aux_Send/{aux}/send_level
+input.aux_on      = /Input_Channels/{ch}/Aux_Send/{aux}/send_on
+
+# --- aux outputs ---
+aux.name          = /Aux_Outputs/{aux}/Buss_Trim/name
+aux.fader         = /Aux_Outputs/{aux}/fader
+
+# --- session ---
+console.query     = /Console/Name/?
+console.channels  = /Console/Channels/?
+session.save      =

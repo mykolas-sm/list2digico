@@ -1,0 +1,28 @@
+# MIC LIBRARY  -  matched against the "MIC" column (lower-case, accents removed). First match wins.
+# regex | analog gain dB (-20..+60) | 48V phantom (1/0) | description
+wireless|radio|rf                   | 0  | 0 | Wireless receiver, line/mic-level out
+^91|beta ?91                        | 20 | 1 | Shure Beta 91A (boundary, kick in)
+^52|beta ?52                        | 25 | 0 | Shure Beta 52A (kick out)
+^56|beta ?56                        | 30 | 0 | Shure Beta 56A
+^57|sm ?57                          | 38 | 0 | Shure SM57
+^58|sm ?58                          | 35 | 0 | Shure SM58
+beta ?58                            | 32 | 0 | Shure Beta 58A
+^87|beta ?87|ksm9                   | 28 | 1 | Shure condenser vocal
+e ??902|e ??602                     | 25 | 0 | Sennheiser kick
+e ??904|e ??604                     | 25 | 0 | Sennheiser tom clip
+e ??906|e ??609                     | 35 | 0 | Sennheiser guitar cab
+e ??935|e ??945|e ??965             | 30 | 0 | Sennheiser vocal
+md ?421                             | 30 | 0 | Sennheiser MD421
+md ?441                             | 32 | 0 | Sennheiser MD441
+451|c ?451                          | 28 | 1 | AKG C451 small condenser
+414|c ?414                          | 25 | 1 | AKG C414
+c ?214                              | 25 | 1 | AKG C214
+km ?184|km ?185                     | 28 | 1 | Neumann KM184
+re ?20                              | 32 | 0 | EV RE20
+d ?112|d112                         | 25 | 0 | AKG D112
+d6                                  | 25 | 0 | Audix D6
+i5                                  | 35 | 0 | Audix i5
+dpa|4099|d:vote|4061|4060|4088     | 25 | 1 | DPA clip-on condenser
+active di|adi|ar133|j48             | 22 | 1 | Active DI box
+\bdi\b|di box|di-box                | 22 | 0 | DI box
+xlr|line|interface|playback|pc      | 0  | 0 | Line level source

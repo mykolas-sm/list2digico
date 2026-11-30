@@ -1,0 +1,8 @@
+# I/O CARDS  -  name | input socket name | inputs | output socket name | outputs
+# Socket names are the ones Quantum3 shows ("1:Mic 5" -> Mic). Use - for a side the card does not have.
+Mic / line in     | Mic      | 8 | -        | 0
+Line in           | Line in  | 8 | -        | 0
+Line out          | -        | 0 | Line out | 8
+AES out           | -        | 0 | AES out  | 8
+AES in / out      | AES i/o  | 8 | AES i/o  | 8
+Aviom out         | -        | 0 | Aviom    | 8

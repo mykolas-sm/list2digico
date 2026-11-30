@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Cross-platform (macOS-first) UI for Rider2Q3. The session/list core is NOT copied:
+       it is compiled straight from ..\Rider2Q3\src so format fixes reach both apps. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Rider2Q3.Mac</RootNamespace>
+    <AssemblyName>Rider2Q3</AssemblyName>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+    <Version>0.1.0</Version>
+    <!-- the shared core is C# 5 style; keep its warnings out of our build output -->
+    <NoWarn>$(NoWarn);CS0168;CS0219;CS0414;CS0649;CS8632</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <CoreDir>..\Rider2Q3\src\</CoreDir>
+    <CoreDataDir>..\Rider2Q3\</CoreDataDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- portable core, linked (single source of truth) -->
+    <Compile Include="$(CoreDir)Q3Session.cs" Link="Core\Q3Session.cs" />
+    <Compile Include="$(CoreDir)Model.cs" Link="Core\Model.cs" />
+    <Compile Include="$(CoreDir)Library.cs" Link="Core\Library.cs" />
+    <Compile Include="$(CoreDir)ShowfileWriter.cs" Link="Core\ShowfileWriter.cs" />
+
+    <!-- data shared with the Windows app, copied next to the executable -->
+    <None Include="$(CoreDataDir)config\*.txt" Link="config\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="$(CoreDataDir)templates\*.ses" Link="templates\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Rider2Q3.Mac.Check" />
+    <!-- the check project lives in a subfolder; keep its sources out of the app -->
+    <Compile Remove="check\**" />
+    <None Remove="check\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.*" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.*" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.*" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.*" />
+    <PackageReference Include="Avalonia.Controls.DataGrid" Version="11.3.*" />
+  </ItemGroup>
+</Project>
