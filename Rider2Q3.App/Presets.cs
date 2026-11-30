@@ -185,7 +185,12 @@ namespace Rider2Q3.App
                 var rn = r.Stereo ? SocketInfo.RightOf(r.Socket) : "";
                 if (rn.Length > 0 && !used.ContainsKey(rn)) used[rn] = "Ch " + r.Ch + "  " + r.Name + " R";
             }
-            else foreach (var o in _outputs) for (int k = 0; k < o.Sockets.Count; k++) if (o.Sockets[k].Length > 0 && !used.ContainsKey(o.Sockets[k])) used[o.Sockets[k]] = o.Name + (o.Stereo ? (k == 0 ? " L" : " R") : "");
+            else
+            {
+                foreach (var o in _outputs) for (int k = 0; k < (o.Stereo ? 2 : 1) && k < o.Sockets.Count; k++) if (o.Sockets[k].Length > 0 && !used.ContainsKey(o.Sockets[k])) used[o.Sockets[k]] = o.Name + (o.Stereo ? (k == 0 ? " L" : " R") : "");
+                foreach (var g in _groups) for (int k = 0; k < g.Legs() && k < g.Sockets.Count; k++) if (g.Sockets[k].Length > 0 && !used.ContainsKey(g.Sockets[k])) used[g.Sockets[k]] = "Group " + g.Name + (g.Legs() > 1 ? " #" + (k + 1) : "");
+                foreach (var m in _matrix.Outputs) if (!string.IsNullOrEmpty(m.Socket) && !used.ContainsKey(m.Socket)) used[m.Socket] = "Matrix " + m.Name;
+            }
             foreach (var s in items)
             {
                 string u;

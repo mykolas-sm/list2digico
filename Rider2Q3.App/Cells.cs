@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
@@ -18,7 +19,7 @@ namespace Rider2Q3.App
     {
         /// <summary>A typed cell: an inset field showing the value; one click (or F2 / typing) edits it, Enter commits, Esc cancels.</summary>
         static DataGridTemplateColumn TypedCol(DataGrid grid, string header, string path, double width, Func<object, string> get, Action<object, string> set, string tip = null,
-            string pathR = null, Func<object, string> getR = null, Action<object, string> setR = null)
+            string pathR = null, Func<object, string> getR = null, Action<object, string> setR = null, bool mono = false)
         {
             // pathR: a second (R) line, shown when the row is a stereo channel
 
@@ -27,7 +28,8 @@ namespace Rider2Q3.App
                 Header = Head(header, true),
                 CellTemplate = new FuncDataTemplate<object>((r, ns) =>
                 {
-                    var t = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, FontSize = 13.5 };
+                    var t = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, FontSize = mono ? 14 : 13.5, FontWeight = mono ? FontWeight.SemiBold : FontWeight.Medium };
+                    if (mono) t.FontFamily = Ui.Tight;
                     t.Bind(TextBlock.TextProperty, new Binding(path));
                     var b = new Border { Child = t };
                     b.Classes.Add("typedbox");
@@ -45,6 +47,7 @@ namespace Rider2Q3.App
                 CellEditingTemplate = new FuncDataTemplate<object>((r, ns) =>
                 {
                     var tb = new TextBox { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 3), Padding = new Thickness(8, 4), MinHeight = 0, Tag = set };
+                    if (mono) { tb.FontFamily = Ui.Tight; tb.FontWeight = FontWeight.SemiBold; }
                     if (pathR == null)
                     {
                         tb.AttachedToVisualTree += (s, e) => { tb.Text = get(tb.DataContext); Dispatcher.UIThread.Post(() => { tb.Focus(); tb.SelectAll(); }); };
@@ -63,15 +66,16 @@ namespace Rider2Q3.App
                 })
             };
             c.Width = width > 0 ? new DataGridLength(width) : new DataGridLength(1, DataGridLengthUnitType.Star);
-            TypedColumns.Add(c);
+            TypedMarks.AddOrUpdate(c, TypedSentinel);
             return c;
         }
 
-        static readonly HashSet<DataGridColumn> TypedColumns = new HashSet<DataGridColumn>();
+        static readonly ConditionalWeakTable<DataGridColumn, object> TypedMarks = new ConditionalWeakTable<DataGridColumn, object>();
+        static readonly object TypedSentinel = new object();
         /// <summary>The click that starts an edit was on the lower (R) line of a two-line cell.</summary>
         static bool EditSecondLine;
 
-        /// <summary>Wires a grid so typed cells edit on one click and commit through their setter.</summary>
+        /// <summary>Wires a grid so typed cells edit on one left-click and commit through their setter.</summary>
         static void WireTyped(DataGrid grid)
         {
             grid.CellEditEnding += (s, e) =>
@@ -87,7 +91,9 @@ namespace Rider2Q3.App
             };
             grid.CellPointerPressed += (s, e) =>
             {
-                if (!TypedColumns.Contains(e.Column)) return;
+                object dummy;
+                if (e.Column == null || !TypedMarks.TryGetValue(e.Column, out dummy)) return;
+                if (!e.PointerPressedEventArgs.GetCurrentPoint(e.Cell).Properties.IsLeftButtonPressed) return;
                 var m = e.PointerPressedEventArgs.KeyModifiers;
                 if ((m & (KeyModifiers.Control | KeyModifiers.Shift | KeyModifiers.Meta)) != 0) return;
                 EditSecondLine = e.Cell != null && e.PointerPressedEventArgs.GetPosition(e.Cell).Y > e.Cell.Bounds.Height / 2;

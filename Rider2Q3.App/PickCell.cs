@@ -9,6 +9,7 @@ using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 
 namespace Rider2Q3.App
 {
@@ -57,7 +58,15 @@ namespace Rider2Q3.App
             g.Children.Add(_text); g.Children.Add(_ph); g.Children.Add(chev);
             Child = g;
             VerticalAlignment = VerticalAlignment.Stretch;
-            PointerPressed += (s, e) => { if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) { e.Handled = true; Open(); } };
+            PointerPressed += (s, e) =>
+            {
+                if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+                var grid = this.FindAncestorOfType<DataGrid>();
+                if (grid != null && DataContext != null && (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Shift | KeyModifiers.Meta)) == 0 && !grid.SelectedItems.Contains(DataContext))
+                    grid.SelectedItem = DataContext;
+                e.Handled = true;
+                Open();
+            };
         }
 
         /// <summary>A picker outside a grid: shows <paramref name="text"/>, lists <paramref name="items"/>, calls <paramref name="pick"/>.</summary>
@@ -97,7 +106,8 @@ namespace Rider2Q3.App
                 // the current value's branch starts open; with two branches or fewer all are open
                 foreach (var pg in groups.Values) pg.Open = groups.Count <= 2 || current != null && current.Group == pg.Name;
             }
-            var search = new TextBox { Watermark = grouped ? "Search, or open a group" : "Search", Margin = new Thickness(2, 2, 2, 6), MinWidth = 260 };
+            double popW = Math.Max(260, Bounds.Width - 14);
+            var search = new TextBox { Watermark = grouped ? "Search, or open a group" : "Search", Margin = new Thickness(2, 2, 2, 6), MinWidth = popW };
             var list = new ListBox { MaxHeight = 380, Background = Brushes.Transparent };
             list.ItemTemplate = new FuncDataTemplate<object>((o, ns) =>
             {
@@ -115,7 +125,7 @@ namespace Rider2Q3.App
                 bool inGroup = grouped && it.Group != null;
                 var t = new TextBlock { Text = inGroup && !string.IsNullOrEmpty(it.Short) ? it.Short : it.Text, FontSize = 13.5, Margin = new Thickness(inGroup ? 18 : 0, 0, 0, 0) };
                 if (string.IsNullOrEmpty(it.Sub)) return t;
-                var sub = new TextBlock { Text = it.Sub, FontSize = 11.5, Foreground = Ui.Dim, Margin = t.Margin };
+                var sub = new TextBlock { Text = it.Sub, FontSize = 12, Foreground = Ui.Dim, Margin = t.Margin };
                 return Ui.Col(1, t, sub);
             });
             Func<string, List<object>> view = q =>
@@ -146,7 +156,8 @@ namespace Rider2Q3.App
                 panel.Children.Add(add);
             }
             panel.Children.Add(list);
-            fly = new Flyout { Content = panel, Placement = PlacementMode.BottomEdgeAlignedLeft, FlyoutPresenterClasses = { "pick" } };
+            panel.MinWidth = popW;
+            fly = new Flyout { Content = panel, Placement = PlacementMode.BottomEdgeAlignedRight, FlyoutPresenterClasses = { "pick" } };
             bool done = false;
             Action<PickGroup, bool?> toggle = (pg, open) =>
             {
@@ -162,7 +173,13 @@ namespace Rider2Q3.App
                 if (done || it == null) return;
                 done = true; fly.Hide(); _pick(row, it); UpdateText();
             };
-            list.PointerReleased += (s, e) => choose(list.SelectedItem);
+            list.PointerReleased += (s, e) =>
+            {
+                if (e.InitialPressMouseButton != MouseButton.Left) return;
+                var v = e.Source as Visual;
+                var lbi = v == null ? null : v.FindAncestorOfType<ListBoxItem>();
+                if (lbi != null) choose(lbi.DataContext);
+            };
             list.KeyDown += (s, e) =>
             {
                 var pg = list.SelectedItem as PickGroup;

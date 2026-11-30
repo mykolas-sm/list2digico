@@ -141,8 +141,13 @@ namespace Rider2Q3.App
                 if (fi != null) spins[fi].Value = Math.Min(t.Inputs, (int)spins[fi].Maximum);
                 if (fo != null) spins[fo].Value = Math.Min(t.Outputs, (int)spins[fo].Maximum);
             };
-            used.IsCheckedChanged += (s, e) => { r.Used = used.IsChecked == true; counts.Opacity = box.Opacity = name.Opacity = r.Used ? 1 : 0.4; };
-            counts.Opacity = box.Opacity = name.Opacity = r.Used ? 1 : 0.4;
+            Action applyUsed = () =>
+            {
+                counts.IsEnabled = box.IsEnabled = name.IsEnabled = r.Used;
+                counts.Opacity = builtInfo.Opacity = box.Opacity = name.Opacity = r.Used ? 1 : 0.4;
+            };
+            used.IsCheckedChanged += (s, e) => { r.Used = used.IsChecked == true; applyUsed(); };
+            applyUsed();
 
             var top = Ui.Row(12, chip, Ui.Col(4, Ui.Text("Name", "label"), name), Ui.Col(4, Ui.Text("Stagebox type", "label"), box), used);
             used.VerticalAlignment = VerticalAlignment.Bottom;
@@ -184,7 +189,7 @@ namespace Rider2Q3.App
         async void EditAudioIo()
         {
             List<SocketInfo> ins, outs;
-            try { var s = LoadTemplate(); ins = s.Sockets(false); outs = s.Sockets(true); }
+            try { var s = Q3Session.Load(_templatePath); ins = s.Sockets(false); outs = s.Sockets(true); }
             catch (Exception ex) { await Error(ex); return; }
             var d = new AudioIoDialog(ins, outs, _racks, _lib, () => OpenConfig());
             if (!await d.ShowDialog<bool>(this) || d.Result == null) return;

@@ -22,8 +22,10 @@ namespace Rider2Q3.App
             Icon = Ui.AppIcon();
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             CanResize = true;
-            KeyDown += (s, e) => { if (e.Key == Key.Escape) Close(false); };
+            KeyDown += (s, e) => { if (!e.Handled && e.Key == Key.Escape) { e.Handled = true; OnEscape(); } };
         }
+
+        protected virtual void OnEscape() { Close(false); }
 
         protected static Border Footer(params Control[] right)
         {
@@ -43,6 +45,62 @@ namespace Rider2Q3.App
         }
 
         public static Task Show(Window owner, string title, string text) { return new Alert(title, text).ShowDialog(owner); }
+    }
+
+    public enum UnsavedChoice { Cancel, Save, Quit }
+
+    /// <summary>Close confirmation when the user has unsaved changes: Save, Cancel, or Quit without saving.</summary>
+    public class UnsavedDialog : Dialog
+    {
+        UnsavedDialog(string projectName, bool hasPath) : base("Unsaved changes", 510, 200)
+        {
+            Height = double.NaN; SizeToContent = SizeToContent.Height; CanResize = false;
+            Background = Ui.Bg;
+
+            var badge = new Border
+            {
+                Width = 36, Height = 36, CornerRadius = new CornerRadius(18),
+                Background = new SolidColorBrush(Color.FromArgb(40, 0xF2, 0xB2, 0x33)),
+                BorderBrush = Ui.Amber, BorderThickness = new Thickness(1.5),
+                VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 0, 0),
+                Child = new TextBlock { Text = "!", Foreground = Ui.Amber, FontSize = 18, FontWeight = FontWeight.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
+            };
+            var name = string.IsNullOrWhiteSpace(projectName) ? "Untitled" : projectName;
+            var title = new TextBlock { Text = "Quit without saving?", FontFamily = Ui.Tight, FontSize = 18, FontWeight = FontWeight.Bold, Foreground = Ui.Ink };
+            var msg = new TextBlock
+            {
+                Text = hasPath
+                    ? "You have unsaved changes in \"" + name + "\". If you quit now, changes made since your last save will be lost."
+                    : "You have unsaved work in \"" + name + "\". Save it as a project (.l2d) before quitting so you can reopen it later.",
+                FontSize = 13.5, Foreground = Ui.Dim, TextWrapping = TextWrapping.Wrap, LineHeight = 20
+            };
+
+            var bodyGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = 14, Margin = new Thickness(22, 20, 22, 22) };
+            var words = Ui.Col(6, title, msg);
+            Grid.SetColumn(words, 1);
+            bodyGrid.Children.Add(badge); bodyGrid.Children.Add(words);
+
+            var quit = Ui.Key("Quit without saving", () => Close(UnsavedChoice.Quit), "Close the app and discard unsaved changes", "danger");
+            var cancel = Ui.Key("Cancel", () => Close(UnsavedChoice.Cancel), "Return to the app (Esc)");
+            var save = Ui.Key(hasPath ? "Save" : "Save…", () => Close(UnsavedChoice.Save), "Save project and quit", "lav");
+
+            var footGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+            var rightKeys = Ui.Row(8, cancel, save);
+            Grid.SetColumn(rightKeys, 2);
+            footGrid.Children.Add(quit); footGrid.Children.Add(rightKeys);
+            var foot = new Border { Background = Ui.Panel, BorderBrush = Ui.Line, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(16, 12), Child = footGrid };
+
+            Content = Ui.Dock(null, bodyGrid, foot);
+            Opened += (s, e) => save.Focus();
+        }
+
+        protected override void OnEscape() { Close(UnsavedChoice.Cancel); }
+
+        public static Task<UnsavedChoice> Show(Window owner, string projectName, string projectPath)
+        {
+            var label = !string.IsNullOrEmpty(projectPath) ? System.IO.Path.GetFileNameWithoutExtension(projectPath) : projectName;
+            return new UnsavedDialog(label, !string.IsNullOrEmpty(projectPath)).ShowDialog<UnsavedChoice>(owner);
+        }
     }
 
     // ------------------------------------------------------------------ import split preview
@@ -92,7 +150,7 @@ namespace Rider2Q3.App
         static readonly string[] InFields = { "Channel", "Name", "Mic / DI", "Notes", "Input" }, OutFields = { "Stagebox out", "Mix", "Name" };
         readonly int _cols;
 
-        static string Letter(int c) { return c < 26 ? ((char)('A' + c)).ToString() : "A" + (char)('A' + c - 26); }
+        static string Letter(int c) { string r = ""; for (int n = c; n >= 0; n = n / 26 - 1) r = (char)('A' + (n % 26)) + r; return r; }
 
         public ImportDialog(SplitResult split, string file) : base("Import " + file, 1500, 880)
         {
@@ -128,8 +186,17 @@ namespace Rider2Q3.App
             halves.Children.Add(left); halves.Children.Add(right);
             halves.Margin = new Thickness(16, 0, 16, 12);
 
-            var help = new TextBlock { Text = "Each side: check which column holds what, then the rows. Move rows across with the arrow keys, skip titles or notes with S, remove rows with the bin or Delete, double-click a cell to fix its text.",
-                Foreground = Ui.Ink, FontSize = 13, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(18, 14, 18, 12) };
+            var helpRow = new DockPanel { Margin = new Thickness(18, 12, 18, 10) };
+            var helpKey = Ui.HelpKey("Import shortcuts",
+                Tuple.Create("→ / ←  (O / I)", "Move selected rows between Input and Output lists"),
+                Tuple.Create("S", "Skip or restore selected rows (titles, notes)"),
+                Tuple.Create("Delete", "Remove selected rows from import"),
+                Tuple.Create("Double-click", "Edit any cell directly"),
+                Tuple.Create("Ctrl + Enter", "Confirm import"));
+            DockPanel.SetDock(helpKey, Dock.Right);
+            helpRow.Children.Add(helpKey);
+            helpRow.Children.Add(new TextBlock { Text = "Check each side's column mapping and rows, then click Import.", Foreground = Ui.Dim, FontSize = 13, VerticalAlignment = VerticalAlignment.Center });
+            var help = helpRow;
             _restore = Ui.Key("Restore removed rows", Restore, "Bring back every row removed with the bin");
             _restore.IsVisible = false;
             _join = Ui.Toggle("Join L / R pairs into stereo", "green"); _join.IsChecked = true;
@@ -141,7 +208,7 @@ namespace Rider2Q3.App
             Content = Ui.Dock(help, halves, Footer(_renumber, new Border { Width = 12 }, _join, new Border { Width = 24 }, _restore, new Border { Width = 24 }, Ui.Key("Cancel", () => Close(false)), Ui.Key("Import", () => Close(true), null, "go")));
             KeyDown += (s, e) =>
             {
-                if (e.Source is TextBox) return;
+                if (Ui.IsTyping(e.Source, this)) return;
                 var g = _gOut.IsKeyboardFocusWithin ? _gOut : _gIn;
                 if (e.Key == Key.Right || e.Key == Key.O) { Move(_gIn, true); e.Handled = true; }
                 else if (e.Key == Key.Left || e.Key == Key.I) { Move(_gOut, false); e.Handled = true; }
@@ -157,7 +224,7 @@ namespace Rider2Q3.App
 
         DataGrid MakeGrid(ObservableCollection<ImportRow> view, bool outputs)
         {
-            var g = new DataGrid { AutoGenerateColumns = false, SelectionMode = DataGridSelectionMode.Extended, CanUserSortColumns = false, RowHeight = 30, HeadersVisibility = DataGridHeadersVisibility.Column };
+            var g = new DataGrid { AutoGenerateColumns = false, SelectionMode = DataGridSelectionMode.Extended, CanUserSortColumns = false, RowHeight = 34, HeadersVisibility = DataGridHeadersVisibility.Column };
             g.Columns.Add(new DataGridTemplateColumn
             {
                 Header = Ui.Caps("#"), Width = new DataGridLength(56), IsReadOnly = true,
@@ -197,7 +264,7 @@ namespace Rider2Q3.App
             {
                 var items = new List<string> { "none" };
                 for (int c = 0; c < _cols; c++) items.Add(Letter(c) + ColumnSample(c, sample));
-                var cb = new ComboBox { ItemsSource = items, SelectedIndex = cols[f] + 1, HorizontalAlignment = HorizontalAlignment.Stretch, MaxDropDownHeight = 360 };
+                var cb = new ComboBox { ItemsSource = items, SelectedIndex = Math.Max(0, Math.Min(items.Count - 1, cols[f] + 1)), HorizontalAlignment = HorizontalAlignment.Stretch, MaxDropDownHeight = 360 };
                 int ff = f;
                 cb.SelectionChanged += (s, e) => { cols[ff] = cb.SelectedIndex - 1; Refresh(); };
                 var cell = Ui.Col(4, new TextBlock { Text = fields[f], FontSize = 12, Foreground = accent, FontWeight = FontWeight.SemiBold }, cb);
@@ -205,7 +272,7 @@ namespace Rider2Q3.App
                 map.Children.Add(cell);
             }
             var head = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), ColumnSpacing = 12 };
-            var t = new TextBlock { Text = title, FontSize = 18, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+            var t = new TextBlock { Text = title, FontFamily = Ui.Tight, FontSize = 19, FontWeight = FontWeight.Bold, VerticalAlignment = VerticalAlignment.Center };
             Avalonia.Controls.Grid.SetColumn(sum, 1); Avalonia.Controls.Grid.SetColumn(use, 2);
             head.Children.Add(t); head.Children.Add(sum); head.Children.Add(use);
 

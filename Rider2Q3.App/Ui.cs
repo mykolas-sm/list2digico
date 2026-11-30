@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 
 namespace Rider2Q3.App
 {
@@ -12,6 +13,12 @@ namespace Rider2Q3.App
     static class Ui
     {
         /// <summary>The app icon set (Assets folder, from digico-io-converter-icons). Null when the resource is missing, so callers fall back quietly.</summary>
+        public static bool HasAsset(string file)
+        {
+            try { return Avalonia.Platform.AssetLoader.Exists(new Uri("avares://Rider2Q3/Assets/" + file)); }
+            catch { return false; }
+        }
+
         public static Avalonia.Media.Imaging.Bitmap Asset(string file)
         {
             try { using (var s = Avalonia.Platform.AssetLoader.Open(new Uri("avares://Rider2Q3/Assets/" + file))) return new Avalonia.Media.Imaging.Bitmap(s); }
@@ -36,9 +43,19 @@ namespace Rider2Q3.App
 
         static IBrush B(string hex) { return new SolidColorBrush(Color.Parse(hex)); }
 
-        public static readonly IBrush Bg = B("#0D0E14"), Panel = B("#151721"), CardBg = B("#191C27"), Raised = B("#222634"), Line = B("#262A39"), Field = B("#10121A"),
-            Ink = B("#ECEDF5"), Dim = B("#8B90A8"), Label = B("#8E9BC9"), Lavender = B("#B9B9F2"), Navy = B("#15155C"),
-            Cyan = B("#5CB8FF"), Red = B("#E0364A"), Green = B("#2DB84D"), Amber = B("#F2B233"), Grid = B("#1E2130");
+        /// <summary>Card surface: the card colour, a shade lighter at the top so cards lift off the page.</summary>
+        static IBrush CardShade()
+        {
+            return new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+                GradientStops = { new GradientStop(Color.Parse("#1F2334"), 0), new GradientStop(Color.Parse("#1A1E2B"), 0.35), new GradientStop(Color.Parse("#181B27"), 1) }
+            };
+        }
+
+        public static readonly IBrush Bg = B("#0E1017"), Panel = B("#161924"), CardBg = CardShade(), CardSolid = B("#1B1F2D"), Raised = B("#2A3047"), Line = B("#2C3246"), Field = B("#11141E"),
+            Ink = B("#F2F3FA"), Dim = B("#AEB4CC"), Label = B("#A8B5E2"), Lavender = B("#B9B9F2"), Navy = B("#15155C"),
+            Cyan = B("#5CB8FF"), Red = B("#E0364A"), Green = B("#1B7F37"), Amber = B("#F2B233"), Grid = B("#222638");
 
         /// <summary>The one decorative accent: a soft lavender-to-cyan glow in a card's top-right corner (DiGiCo key colours).</summary>
         public static IBrush Glow(byte a = 70)
@@ -78,7 +95,9 @@ namespace Rider2Q3.App
             }
         }
 
-        public static readonly FontFamily Font = new FontFamily("Bahnschrift, DIN Alternate, fonts:Inter#Inter");
+        public static readonly FontFamily Font = new FontFamily("fonts:App#Inter 18pt");
+        public static readonly FontFamily Tight = new FontFamily("fonts:App#Inter Tight");
+        public static readonly FontFamily Mono = new FontFamily("Cascadia Mono, Consolas, Menlo, monospace");
 
         /// <summary>Key / header caption (sentence case).</summary>
         public static TextBlock Caps(string text, double spacing = 0)
@@ -93,6 +112,16 @@ namespace Rider2Q3.App
             var b = new Button { Content = text };
             b.Classes.Add("key");
             if (cls != null) foreach (var c in cls.Split(' ')) b.Classes.Add(c);
+            b.Click += (s, e) => click();
+            if (tip != null) ToolTip.SetTip(b, tip);
+            return b;
+        }
+
+        /// <summary>Full-width subtle "+ Add …" row at the bottom of a table or card.</summary>
+        public static Button AddRow(string text, Action click, string tip = null)
+        {
+            var b = new Button { Content = text };
+            b.Classes.Add("addrow");
             b.Click += (s, e) => click();
             if (tip != null) ToolTip.SetTip(b, tip);
             return b;
@@ -140,6 +169,35 @@ namespace Rider2Q3.App
             if (bottom != null) { DockPanel.SetDock(bottom, Avalonia.Controls.Dock.Bottom); d.Children.Add(bottom); }
             d.Children.Add(fill);
             return d;
+        }
+
+        /// <summary>True when a key event comes from inside a TextBox (including its inner TextPresenter).</summary>
+        public static bool IsTyping(object source, Window win = null)
+        {
+            if (source is TextBox) return true;
+            var v = source as Visual;
+            if (v != null && v.FindAncestorOfType<TextBox>() != null) return true;
+            return win != null && win.FocusManager != null && win.FocusManager.GetFocusedElement() is TextBox;
+        }
+
+        /// <summary>Compact ? button that opens a tips / shortcuts popover instead of crowding the toolbar.</summary>
+        public static Button HelpKey(string title, params Tuple<string, string>[] items)
+        {
+            var col = Col(8, Text(title, "h"));
+            foreach (var it in items)
+            {
+                var badge = new Border
+                {
+                    Background = Raised, CornerRadius = new CornerRadius(5), Padding = new Thickness(8, 2), VerticalAlignment = VerticalAlignment.Top,
+                    Child = new TextBlock { Text = it.Item1, FontSize = 12, FontWeight = FontWeight.SemiBold, Foreground = Lavender }
+                };
+                var desc = new TextBlock { Text = it.Item2, FontSize = 12.5, Foreground = Ink, TextWrapping = TextWrapping.Wrap, MaxWidth = 340, VerticalAlignment = VerticalAlignment.Center };
+                col.Children.Add(Row(8, badge, desc));
+            }
+            var fly = new Flyout { Content = new Border { Padding = new Thickness(10), Child = col }, Placement = PlacementMode.BottomEdgeAlignedRight };
+            var b = Key("?", () => { }, "Tips & shortcuts", "quiet iconbtn");
+            b.Click += (s, e) => fly.ShowAt(b);
+            return b;
         }
     }
 

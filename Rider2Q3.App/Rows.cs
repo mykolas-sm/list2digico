@@ -102,13 +102,17 @@ namespace Rider2Q3.App
         public bool Picked { get { return _picked; } set { if (_picked != value) { _picked = value; On("Picked"); } } }
         bool _picked;
 
+        /// <summary>Patch sheet warning (e.g. duplicate socket), computed by MainWindow.BuildPatch.</summary>
+        public string PatchWarn { get { return _patchWarn; } set { var v = value ?? ""; if (_patchWarn != v) { _patchWarn = v; On("PatchWarn"); } } }
+        string _patchWarn = "";
+
         public InRow(InputRow r) { R = r; }
 
         /// <summary>Channel chip text.</summary>
         public string ChText { get { return R.Ch.ToString("00"); } }
 
         /// <summary>A stereo channel is one row, twice as tall: L and R lines in Name and Input.</summary>
-        public double RowH { get { return R.Stereo ? 68 : 34; } }
+        public double RowH { get { return R.Stereo ? 78 : 40; } }
 
         /// <summary>The R line's name ("Guit R"). The console gets one name per channel (see InputRow.ConsoleName).</summary>
         public string NameR { get { return R.NameR; } set { if (R.NameR != value) { R.NameR = value ?? ""; Changed("NameR"); } } }
@@ -163,8 +167,11 @@ namespace Rider2Q3.App
         public string Name { get { return R.Name; } set { if (R.Name != value) { R.Name = value ?? ""; Changed("Name"); } } }
         public bool Stereo { get { return R.Stereo; } set { if (R.Stereo != value) { R.StereoOverride = value; Changed("Stereo"); On("RowH"); } } }
         /// <summary>A stereo mix is one row, twice as tall: L and R lines for name and socket.</summary>
-        public double RowH { get { return R.Stereo ? 68 : 34; } }
+        public double RowH { get { return R.Stereo ? 78 : 40; } }
         public string NameR { get { return R.NameR; } set { if (R.NameR != value) { R.NameR = value ?? ""; Changed("NameR"); } } }
+        public string Notes { get { return R.Notes; } set { if (R.Notes != value) { R.Notes = value ?? ""; Changed("Notes"); } } }
+        public string PatchWarn { get { return _patchWarn; } set { var v = value ?? ""; if (_patchWarn != v) { _patchWarn = v; On("PatchWarn"); } } }
+        string _patchWarn = "";
         string _kind = "";
         public string Kind { get { return _kind; } set { _kind = value; On("Kind"); } }
 

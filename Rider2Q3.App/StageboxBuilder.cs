@@ -323,7 +323,7 @@ namespace Rider2Q3.App
                 if (max > 0 && used > 0)
                     track.Children.Add(new Border { Background = wanted > max ? Ui.Amber : Ui.Cyan, CornerRadius = new CornerRadius(5), Width = w * Math.Min(1, used / (double)max), HorizontalAlignment = HorizontalAlignment.Left });
                 var text = used + " of " + (m != null ? max.ToString() : "?") + (wanted > used ? "   (" + (wanted - used) + " over the budget, not used)" : "");
-                return Ui.Col(6, Ui.Row(10, new TextBlock { Text = label, Foreground = Ui.Label, FontSize = 13, Width = 70 }, new TextBlock { Text = text, FontSize = 13, Foreground = wanted > used ? Ui.Amber : Ui.Ink }), track);
+                return Ui.Col(6, Ui.Row(10, new TextBlock { Text = label, FontFamily = Ui.Tight, FontWeight = FontWeight.Bold, Foreground = Ui.Label, FontSize = 13, Width = 70 }, new TextBlock { Text = text, FontFamily = Ui.Tight, FontWeight = FontWeight.SemiBold, FontSize = 13.5, Foreground = wanted > used ? Ui.Amber : Ui.Ink }), track);
             };
             return Ui.Row(40, meter("Inputs", io.InCount, io.InWanted, m != null ? m.MaxIn : 0), meter("Outputs", io.OutCount, io.OutWanted, m != null ? m.MaxOut : 0));
         }

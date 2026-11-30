@@ -465,6 +465,7 @@ namespace Rider2Q3
         {
             _inputs = ListParser.ParseInputs(rows);
             foreach (var r in _inputs) Analyzer.Apply(r, _lib);
+            Analyzer.ApplyContext(_inputs, _lib);
             AutoPatchInputs(_cbInStart != null && _cbInStart.SelectedIndex > 0 ? _cbInStart.SelectedIndex : 0);
             PushInputs();
             BuildMix();
@@ -484,6 +485,7 @@ namespace Rider2Q3
         {
             PullTables();
             foreach (var r in _inputs) Analyzer.Apply(r, _lib);
+            Analyzer.ApplyContext(_inputs, _lib);
             PushInputs();
             BuildMix();
             Status("Rules re-applied from the config files.");

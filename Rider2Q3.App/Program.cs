@@ -1,8 +1,18 @@
 using System;
 using Avalonia;
+using Avalonia.Media.Fonts;
 
 namespace Rider2Q3.App
 {
+    /// <summary>Registers all fonts embedded in Assets/Fonts under the fonts:App scheme.</summary>
+    sealed class AppFontCollection : EmbeddedFontCollection
+    {
+        public AppFontCollection() : base(
+            new Uri("fonts:App", UriKind.Absolute),
+            new Uri("avares://Rider2Q3/Assets/Fonts", UriKind.Absolute))
+        { }
+    }
+
     static class Program
     {
         /// <summary>Optional first argument: a list file (PDF / XLSX / CSV) to import on start.</summary>
@@ -11,13 +21,18 @@ namespace Rider2Q3.App
         [STAThread]
         public static void Main(string[] args)
         {
+            AppLog.Init(args);
             if (args.Length > 0) StartFile = args[0];
-            BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+            try { BuildAvaloniaApp().StartWithClassicDesktopLifetime(args); }
+            catch (Exception ex) { AppLog.Crash("startup / main loop", ex, true); throw; }
         }
 
         public static AppBuilder BuildAvaloniaApp()
         {
-            return AppBuilder.Configure<App>().UsePlatformDetect().WithInterFont().LogToTrace();
+            return AppBuilder.Configure<App>()
+                .UsePlatformDetect()
+                .ConfigureFonts(fm => fm.AddFontCollection(new AppFontCollection()))
+                .AfterSetup(_ => AppLog.HookDispatcher());   // replaces LogToTrace: Avalonia errors go to the app log
         }
     }
 }

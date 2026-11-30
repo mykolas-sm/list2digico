@@ -34,10 +34,10 @@ namespace Rider2Q3.App
         public StripView(Library lib)
         {
             _lib = lib;
-            Width = 460;
+            Width = 504;
 
             // header: ◀  Ch n  [name]  role  ▶
-            _ch = new TextBlock { FontSize = 26, LetterSpacing = 1, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, MinWidth = 64 };
+            _ch = new TextBlock { FontSize = 26, FontFamily = Ui.Tight, LetterSpacing = 0.5, FontWeight = FontWeight.ExtraBold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, MinWidth = 64 };
             _name = new TextBox { FontSize = 16, FontWeight = FontWeight.SemiBold, Background = new SolidColorBrush(Color.FromArgb(90, 0, 0, 0)), BorderThickness = new Thickness(0), Foreground = Brushes.White, VerticalContentAlignment = VerticalAlignment.Center, Watermark = "channel name" };
             _name.TextChanged += (s, e) => { if (Can()) { _row.Name = _name.Text; Raise(Changed); } };
             _role = new TextBlock { FontSize = 11.5, LetterSpacing = 1.4, FontWeight = FontWeight.SemiBold, Foreground = new SolidColorBrush(Color.FromArgb(220, 255, 255, 255)), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0) };
@@ -50,7 +50,9 @@ namespace Rider2Q3.App
 
             // input section
             _mic = new AutoCompleteBox { ItemsSource = lib.Mics.Select(m => m.Desc).Distinct().ToList(), FilterMode = AutoCompleteFilterMode.ContainsOrdinal, Watermark = "mic or DI", MinimumPrefixLength = 0 };
-            _mic.PropertyChanged += (s, e) => { if (e.Property == AutoCompleteBox.TextProperty) MicChanged(); };
+            _mic.PropertyChanged += (s, e) => { if (e.Property == AutoCompleteBox.TextProperty) MicChanged(false); };
+            _mic.LostFocus += (s, e) => MicChanged(true);
+            _mic.KeyDown += (s, e) => { if (e.Key == Key.Enter) MicChanged(true); };
             _phantom = Ui.Toggle("48V", "red");
             _phantom.Width = 62;
             ToolTip.SetTip(_phantom, "Phantom power on the socket");
@@ -144,7 +146,7 @@ namespace Rider2Q3.App
         {
             var b = Ui.Key(t, a, tip);
             b.Background = new SolidColorBrush(Color.FromArgb(70, 0, 0, 0)); b.BorderThickness = new Thickness(0); b.Foreground = Brushes.White;
-            b.Width = 36; b.Height = 36; b.FontFamily = new FontFamily("fonts:Inter#Inter"); b.Padding = new Thickness(0); b.HorizontalContentAlignment = HorizontalAlignment.Center;
+            b.Width = 36; b.Height = 36; b.FontFamily = Ui.Font; b.Padding = new Thickness(0); b.HorizontalContentAlignment = HorizontalAlignment.Center;
             return b;
         }
 
@@ -166,11 +168,13 @@ namespace Rider2Q3.App
             if (_row != null) Bind(_row);
         }
 
-        void MicChanged()
+        void MicChanged(bool commit)
         {
             if (!Can()) return;
-            _row.Mic = _mic.Text ?? "";
-            var m = _lib.MatchMic(_row.Mic) ?? _lib.Mics.FirstOrDefault(x => x.Desc == _row.Mic);
+            var text = _mic.Text ?? "";
+            _row.Mic = text;
+            var m = _lib.Mics.FirstOrDefault(x => string.Equals(x.Desc, text, StringComparison.OrdinalIgnoreCase));
+            if (m == null && commit) m = _lib.MatchMic(text);
             if (m != null)
             {
                 _row.Gain = Num.Fmt(m.Gain); _row.Phantom = m.Phantom;

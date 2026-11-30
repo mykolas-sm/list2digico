@@ -18,7 +18,7 @@ namespace Rider2Q3.App
     public class MixMatrix : Control
     {
         public const double Min = -60, Max = 10;
-        const double HeadH = 58, RowH = 44, BandH = 34, NameW = 210, CellW = 66;
+        const double HeadH = 76, RowH = 44, BandH = 36, NameW = 236, CellW = 88;
 
         List<MixRow> _rows = new List<MixRow>();
         List<OutputRow> _mixes = new List<OutputRow>();
@@ -32,7 +32,7 @@ namespace Rider2Q3.App
         int _hoverLine = -1, _hoverCol = -1;
         bool _dragging; double _dragStartY; double[] _dragStart; int _dragLine, _dragCol; bool _dragMoved;
 
-        public event Action Edited;
+        public event Action Edited, Scrolled;
         public event Action<string> Hover;
         public event Action<int, int, Rect> TypeRequest;   // line, column, cell rect: host shows a text box
         public ScrollBar HBar, VBar;
@@ -100,7 +100,7 @@ namespace Rider2Q3.App
             if (VBar != null) { VBar.Maximum = Math.Max(0, _contentH - vh); VBar.ViewportSize = vh; VBar.Value = _sy; VBar.IsVisible = _contentH > vh + 1; VBar.SmallChange = RowH; VBar.LargeChange = vh; }
         }
 
-        public void ScrollTo(double x, double y) { _sx = x; _sy = y; UpdateBars(); InvalidateVisual(); }
+        public void ScrollTo(double x, double y) { _sx = x; _sy = y; UpdateBars(); InvalidateVisual(); var h = Scrolled; if (h != null) h(); }
 
         protected override void OnSizeChanged(SizeChangedEventArgs e) { base.OnSizeChanged(e); UpdateBars(); }
 
@@ -263,7 +263,7 @@ namespace Rider2Q3.App
             {
                 // names / headers (or Ctrl + wheel anywhere): scroll
                 if ((e.KeyModifiers & KeyModifiers.Shift) != 0) _sx -= e.Delta.Y * CellW; else { _sy -= e.Delta.Y * RowH * 3; _sx -= e.Delta.X * CellW; }
-                UpdateBars(); InvalidateVisual();
+                UpdateBars(); InvalidateVisual(); var sh = Scrolled; if (sh != null) sh();
             }
             e.Handled = true;
         }
@@ -285,16 +285,16 @@ namespace Rider2Q3.App
 
         // ------------------------------------------------------------ drawing
 
-        static readonly IBrush HeadBg = new SolidColorBrush(Color.Parse("#151721")), BandBg = new SolidColorBrush(Color.Parse("#1C2030")),
-            CrossBg = new SolidColorBrush(Color.FromArgb(18, 0xB9, 0xB9, 0xF2)), GridPen = new SolidColorBrush(Color.Parse("#1E2130")),
-            OffInk = new SolidColorBrush(Color.Parse("#4A4F66")), HoverPen = new SolidColorBrush(Color.Parse("#B9B9F2"));
+        static readonly IBrush HeadBg = new SolidColorBrush(Color.Parse("#161924")), BandBg = new SolidColorBrush(Color.Parse("#1E2334")),
+            CrossBg = new SolidColorBrush(Color.FromArgb(20, 0xB9, 0xB9, 0xF2)), GridPen = new SolidColorBrush(Color.Parse("#222638")),
+            OffInk = new SolidColorBrush(Color.Parse("#9AA2BD")), HoverPen = new SolidColorBrush(Color.Parse("#B9B9F2"));
         static readonly Color BarA = Color.Parse("#5CB8FF"), BarB = Color.Parse("#B9B9F2");
 
         public override void Render(DrawingContext g)
         {
             var w = Bounds.Width; var h = Bounds.Height;
-            g.FillRectangle(Ui.CardBg, new Rect(0, 0, w, h));
-            if (_mixes.Count == 0 || _rows.Count == 0) return;
+            g.FillRectangle(Ui.CardSolid, new Rect(0, 0, w, h));
+            if (_mixes.Count == 0 || _rows.Count == 0 || w <= NameW || h <= HeadH) return;
             var gridPen = new Pen(GridPen, 1);
 
             // body
@@ -315,21 +315,21 @@ namespace Rider2Q3.App
                             DrawCell(g, l, c, new Rect(x, y, CellW, lh), i == _hoverLine && c == _hoverCol);
                         }
                     // name column (frozen)
-                    g.FillRectangle(l.Band ? BandBg : Ui.CardBg, new Rect(0, y, NameW, lh));
+                    g.FillRectangle(l.Band ? BandBg : Ui.CardSolid, new Rect(0, y, NameW, lh));
                     if (i == _hoverLine) g.FillRectangle(CrossBg, new Rect(0, y, NameW, lh));
                     if (l.Band)
                     {
                         bool fold = _folded.Contains(l.Family);
                         Draw.Text(g, fold ? "▸" : "▾", 14, y + 7, 13, Ui.Lavender);
-                        Draw.Text(g, l.Family, 32, y + 7, 13.5, Ui.Ink, 0, FontWeight.SemiBold);
-                        Draw.Text(g, l.Rows.Count.ToString(), NameW - 14, y + 8, 12, Ui.Dim, 1);
+                        Draw.TightText(g, l.Family, 32, y + 7, 14, Ui.Ink, 0, FontWeight.Bold);
+                        Draw.TightText(g, l.Rows.Count.ToString(), NameW - 14, y + 8, 12.5, Ui.Dim, 1, FontWeight.Bold);
                     }
                     else
                     {
                         var r = _rows[l.Row];
-                        g.FillRectangle(r.RoleBrush, new Rect(14, y + (RowH - 18) / 2, 30, 18), 4);
-                        Draw.Text(g, r.Ch.ToString("00"), 29, y + RowH / 2 - 8, 11.5, Brushes.White, 0.5, FontWeight.Bold);
-                        Draw.Text(g, Trim(r.Name, 20), 54, y + RowH / 2 - 9, 13.5, Ui.Ink);
+                        g.FillRectangle(r.RoleBrush, new Rect(14, y + (RowH - 20) / 2, 32, 20), 5);
+                        Draw.TightText(g, r.Ch.ToString("00"), 30, y + RowH / 2 - 8, 12.5, Brushes.White, 0.5, FontWeight.Bold);
+                        Draw.TextWrap(g, r.Name, 56, y + RowH / 2 - 9, NameW - 64, 22, 13.5, Ui.Ink, TextAlignment.Left, FontWeight.SemiBold, 1);
                     }
                     g.DrawLine(gridPen, new Point(0, y + lh - 0.5), new Point(w, y + lh - 0.5));
                 }
@@ -343,10 +343,10 @@ namespace Rider2Q3.App
                     if (x > w) break;
                     if (c == _hoverCol) g.FillRectangle(CrossBg, new Rect(x, 0, CellW, HeadH));
                     var m = _mixes[c];
-                    Draw.Text(g, "Aux " + m.Mix + (m.Stereo ? " st" : ""), x + CellW / 2, 10, 11, Ui.Label, 0.5, FontWeight.SemiBold);
-                    Draw.Text(g, Trim(m.Name, 8), x + CellW / 2, 28, 12.5, Ui.Ink, 0.5);
+                    Draw.TightText(g, "Aux " + m.Mix + (m.Stereo ? " ST" : ""), x + CellW / 2, 8, 12, Ui.Label, 0.5, FontWeight.Bold);
+                    Draw.TextWrap(g, m.Name, x + 4, 26, CellW - 8, 44, 13, Ui.Ink, TextAlignment.Center, FontWeight.SemiBold, 2, tight: true);
                 }
-            Draw.Text(g, "Channel", 16, 28, 12, Ui.Label, 0, FontWeight.SemiBold);
+            Draw.TightText(g, "Channel", 16, 32, 13, Ui.Label, 0, FontWeight.Bold);
             g.DrawLine(new Pen(Ui.Line, 1), new Point(0, HeadH - 0.5), new Point(w, HeadH - 0.5));
             g.DrawLine(new Pen(Ui.Line, 1), new Point(NameW - 0.5, 0), new Point(NameW - 0.5, h));
         }
@@ -354,7 +354,7 @@ namespace Rider2Q3.App
         static string Trim(string s, int n) { s = s ?? ""; return s.Length <= n ? s : s.Substring(0, n - 1) + "…"; }
 
         // level colours of a cube: off / -60 dB gray, 0 dB green, +10 dB red (amber on the way)
-        static readonly Color CubeOff = Color.Parse("#3A3F52"), CubeLow = Color.Parse("#4A5A55"), CubeZero = Color.Parse("#2DB84D"), CubeHot = Color.Parse("#F2B233"), CubeMax = Color.Parse("#E0364A");
+        static readonly Color CubeOff = Color.Parse("#25293A"), CubeLow = Color.Parse("#3E544F"), CubeZero = Color.Parse("#1F8640"), CubeHot = Color.Parse("#F2B233"), CubeMax = Color.Parse("#E0364A");
 
         static Color Mixc(Color a, Color b, double t)
         {
@@ -394,9 +394,9 @@ namespace Rider2Q3.App
             string txt;
             if (on.Count == 0) txt = l.Band ? "–" : "off";
             else txt = l.Band && on.Count != vals.Length ? on.Count + "/" + vals.Length : Fmt(top);
-            double lum = (0.299 * col.R + 0.587 * col.G + 0.114 * col.B) / 255;
-            IBrush ink = on.Count == 0 ? (IBrush)new SolidColorBrush(Color.Parse("#7C8198")) : lum > 0.55 ? new SolidColorBrush(Color.Parse("#10121A")) : Brushes.White;
-            Draw.Text(g, txt, cube.Center.X, cube.Y + cube.Height / 2 - 8, 12.5, ink, 0.5, on.Count > 0 && top >= -10 ? FontWeight.SemiBold : FontWeight.Normal);
+            double lum = (0.2126 * col.R + 0.7152 * col.G + 0.0722 * col.B) / 255.0;
+            IBrush ink = on.Count == 0 ? OffInk : lum > 0.46 ? new SolidColorBrush(Color.Parse("#0E1017")) : Brushes.White;
+            Draw.TightText(g, txt, cube.Center.X, cube.Y + cube.Height / 2 - 8, 13, ink, 0.5, on.Count > 0 ? FontWeight.Bold : FontWeight.SemiBold);
             if (hover)
             {
                 g.DrawRectangle(null, new Pen(HoverPen, 2), cube.Inflate(1), 5, 5);

@@ -79,6 +79,7 @@ namespace Rider2Q3
         public bool? StereoOverride;   // set from the Outputs page; otherwise two stagebox outs = stereo
         public bool Stereo { get { return StereoOverride ?? BoxOuts.Count > 1; } }
         public string NameR = "";      // R line of a stereo mix as the list names it ("Drums R"); not written
+        public string Notes = "";      // engineer notes (editable on Patch page & exported to patch sheet)
 
         /// <summary>The aux name the console gets: a stereo mix drops the L of its list name ("Drums L" -> "Drums").</summary>
         public string ConsoleName() { return Stereo ? StereoPairs.Stem(Name) : Name ?? ""; }
@@ -491,6 +492,52 @@ namespace Rider2Q3
             if (role.Role == "default") warn.Add("instrument not recognised");
             r.Check = string.Join("; ", warn);
         }
+
+        static readonly string[] DrumKit = { "kick", "snare", "tom", "hihat", "ride", "overhead" };
+
+        /// <summary>Second pass over a whole list for channels whose name alone was not recognised: short drum names
+        /// ("IN", "OUT", "TOP", "BOT", "T1", "FT") and drum-specific mics ("kick" / "tom" in mics.txt) give the role,
+        /// using the neighbouring channels as context. Only rows still at "default" are touched.</summary>
+        public static int ApplyContext(List<InputRow> rows, Library lib)
+        {
+            int changed = 0;
+            for (int pass = 0; pass < 3; pass++)   // a guess can make its neighbour's guess possible (IN/OUT → kick, then TOP/BOT → snare)
+            {
+                bool any = false;
+                for (int i = 0; i < rows.Count; i++)
+                {
+                    var r = rows[i];
+                    if (r.Role != "default") continue;
+                    var guess = Guess(rows, i, lib);
+                    if (guess == null) continue;
+                    var rule = lib.Role(guess);
+                    if (rule == null || rule.Role != guess) continue;
+                    r.Role = rule.Role; r.Hpf = rule.Hpf; r.Eq = rule.Eq;
+                    if (lib.MatchMic(r.Mic) == null) { r.Gain = rule.DefaultGain; r.Phantom = rule.DefaultPhantom; }
+                    r.Check = (r.Check ?? "").Replace("instrument not recognised", "instrument guessed from mic / neighbours");
+                    any = true; changed++;
+                }
+                if (!any) break;
+            }
+            return changed;
+        }
+
+        static string Guess(List<InputRow> rows, int i, Library lib)
+        {
+            var n = Library.Norm(rows[i].Name).Trim();
+            var mic = lib.MatchMic(rows[i].Mic);
+            string micRole = mic == null ? null : Regex.IsMatch(Library.Norm(mic.Desc ?? ""), @"\bkick\b") ? "kick" : Regex.IsMatch(Library.Norm(mic.Desc ?? ""), @"\btom\b") ? "tom" : null;
+            bool drumsNear = false;
+            for (int k = Math.Max(0, i - 2); k <= Math.Min(rows.Count - 1, i + 2); k++)
+                if (k != i && Array.IndexOf(DrumKit, rows[k].Role) >= 0) drumsNear = true;
+            bool kickNear = (i > 0 && rows[i - 1].Role == "kick") || (i + 1 < rows.Count && rows[i + 1].Role == "kick");
+
+            if (Regex.IsMatch(n, @"^(in|out|inside|outside)$") && (micRole == "kick" || kickNear)) return "kick";
+            if (Regex.IsMatch(n, @"^(top|bot|bott?om|btm|up|down|dn)$") && (drumsNear || kickNear)) return "snare";
+            if (Regex.IsMatch(n, @"^(t|ft|rt|fl)\s*\d?$") && (drumsNear || micRole == "tom")) return "tom";
+            if (n.Length <= 4 && micRole != null) return micRole;   // a short, unrecognised name on a kick / tom mic
+            return null;
+        }
     }
 
     public static class MixEngine
@@ -631,17 +678,21 @@ namespace Rider2Q3
             return all.OrderBy(s => OutKind(s.Name)).ThenBy(s => RackOrder(s.Name)).ThenBy(s => s.Type).ThenBy(s => s.Index).ToList();
         }
 
-        /// <summary>Channel n goes to the (n-1)th socket after <paramref name="start"/> in <paramref name="order"/>.</summary>
+        /// <summary>Channel n goes to the (n-1)th socket after <paramref name="start"/> in <paramref name="order"/>, moved on by one for every
+        /// stereo channel before it (its R leg takes the next socket), so channels after a stereo pair do not land on its R socket.</summary>
         public static void AutoInputs(List<InputRow> inputs, List<SocketInfo> order, int start)
         {
             foreach (var r in inputs)
             {
-                int k = Math.Max(0, start) + r.Ch - 1;
+                int k = Math.Max(0, start) + r.Ch - 1 + StereoBefore(inputs, r.Ch);
                 r.Socket = k >= 0 && k < order.Count ? order[k].Name : "";
                 var s = FromAddress(r.ListInput, order, start);
                 if (s.Length > 0) r.Socket = s;
             }
         }
+
+        /// <summary>Stereo channels numbered below <paramref name="ch"/>: each one's R leg uses a socket of its own.</summary>
+        public static int StereoBefore(IEnumerable<InputRow> inputs, int ch) { return inputs.Count(x => x.Stereo && x.Ch >= 1 && x.Ch < ch); }
 
         /// <summary>The socket a list address names ("2SD5" -> rack 2's fifth input), or "" when it names none that exists.</summary>
         public static string FromAddress(string address, List<SocketInfo> order, int start)
@@ -674,13 +725,14 @@ namespace Rider2Q3
             var list = new List<PatchLine>();
             foreach (var r in inputs)
             {
-                var pl = new PatchLine { What = "In " + r.Ch + "  " + r.Name, Socket = r.Socket, Gain = r.Gain, Phantom = r.Phantom };
-                if (r.Role == "playback" || r.Role == "click" || r.Role == "timecode" || Regex.IsMatch(Library.Norm(r.Notes), "interface")) pl.Note = "line level";
-                list.Add(pl);
+                var note = r.Notes ?? "";
+                if ((r.Role == "playback" || r.Role == "click" || r.Role == "timecode" || Regex.IsMatch(Library.Norm(note), "interface")) && note.IndexOf("line level", StringComparison.OrdinalIgnoreCase) < 0)
+                    note = note.Length > 0 ? note + "; line level" : "line level";
+                list.Add(new PatchLine { What = "In " + r.Ch + "  " + r.Name, Socket = r.Socket, Gain = r.Gain, Phantom = r.Phantom, Note = note });
             }
             foreach (var o in outs)
-                for (int k = 0; k < o.Sockets.Count; k++)
-                    list.Add(new PatchLine { What = "Aux " + o.Mix + (o.Sockets.Count > 1 ? (k == 0 ? " L" : " R") : "") + "  " + o.Name, Socket = o.Sockets[k], Output = true });
+                for (int k = 0; k < (o.Stereo ? 2 : 1); k++)
+                    list.Add(new PatchLine { What = "Aux " + o.Mix + (o.Stereo ? (k == 0 ? " L" : " R") : "") + "  " + o.Name, Socket = k < o.Sockets.Count ? o.Sockets[k] : "", Output = true, Note = o.Notes ?? "" });
             // the same socket twice is a mistake (one preamp, one gain)
             foreach (var g in list.Where(l => l.Socket.Length > 0).GroupBy(l => (l.Output ? "o" : "i") + l.Socket).Where(g => g.Count() > 1))
                 foreach (var l in g) l.Note = (l.Note.Length > 0 ? l.Note + "; " : "") + "socket used twice";

@@ -9,30 +9,34 @@
     <Color x:Key="SystemAccentColor">#9FA8F5</Color>
     <Color x:Key="SystemAccentColorLight1">#B9B9F2</Color>
     <Color x:Key="SystemAccentColorDark1">#7C86E0</Color>
-    <SolidColorBrush x:Key="Bg" Color="#0D0E14" />
-    <SolidColorBrush x:Key="Panel" Color="#151721" />
-    <SolidColorBrush x:Key="Card" Color="#191C27" />
-    <SolidColorBrush x:Key="Raised" Color="#222634" />
-    <SolidColorBrush x:Key="RaisedHover" Color="#2C3144" />
-    <SolidColorBrush x:Key="Line" Color="#262A39" />
-    <SolidColorBrush x:Key="Field" Color="#10121A" />
-    <SolidColorBrush x:Key="Ink" Color="#ECEDF5" />
-    <SolidColorBrush x:Key="Dim" Color="#8B90A8" />
+    <SolidColorBrush x:Key="Bg" Color="#0E1017" />
+    <SolidColorBrush x:Key="Panel" Color="#161924" />
+    <SolidColorBrush x:Key="Card" Color="#1B1F2D" />
+    <SolidColorBrush x:Key="Raised" Color="#2A3047" />
+    <SolidColorBrush x:Key="RaisedHover" Color="#353C58" />
+    <SolidColorBrush x:Key="Line" Color="#2C3246" />
+    <SolidColorBrush x:Key="Field" Color="#11141E" />
+    <SolidColorBrush x:Key="Ink" Color="#F2F3FA" />
+    <SolidColorBrush x:Key="Dim" Color="#AEB4CC" />
+    <SolidColorBrush x:Key="Label" Color="#A8B5E2" />
     <SolidColorBrush x:Key="Lavender" Color="#B9B9F2" />
     <SolidColorBrush x:Key="LavenderHover" Color="#CDCDF8" />
     <SolidColorBrush x:Key="Navy" Color="#15155C" />
     <SolidColorBrush x:Key="Cyan" Color="#5CB8FF" />
     <SolidColorBrush x:Key="Red" Color="#E0364A" />
-    <SolidColorBrush x:Key="Green" Color="#2DB84D" />
+    <SolidColorBrush x:Key="Green" Color="#1B7F37" />   <!-- white text >= 5:1 -->
     <SolidColorBrush x:Key="Amber" Color="#F2B233" />
-    <SolidColorBrush x:Key="DataGridGridLinesBrush" Color="#1E2130" />
+    <SolidColorBrush x:Key="DataGridGridLinesBrush" Color="#222638" />
     <LinearGradientBrush x:Key="LavGrad" StartPoint="0%,0%" EndPoint="100%,100%">
       <GradientStop Offset="0" Color="#C9C9F7" />
       <GradientStop Offset="1" Color="#9DB6F7" />
     </LinearGradientBrush>
-    <!-- DIN-style type: Bahnschrift on Windows, DIN Alternate on macOS, Inter as the bundled fallback -->
-    <FontFamily x:Key="UiFont">fonts:Inter#Inter</FontFamily>
-    <FontFamily x:Key="DinFont">Bahnschrift, DIN Alternate, fonts:Inter#Inter</FontFamily>
+    <!-- Bundled user fonts: Inter 18pt for crisp UI body/tables, Inter Tight for compact headers, buttons, chips & dB readouts -->
+    <FontFamily x:Key="UiFont">fonts:App#Inter 18pt</FontFamily>
+    <FontFamily x:Key="TightFont">fonts:App#Inter Tight</FontFamily>
+    <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas, Menlo, monospace</FontFamily>
+    <!-- Fluent theme default font: the bundled Inter (the Avalonia.Fonts.Inter package is not shipped) -->
+    <FontFamily x:Key="ContentControlThemeFontFamily">fonts:App#Inter 18pt</FontFamily>
   </Application.Resources>
 
   <Application.Styles>
@@ -43,22 +47,35 @@
       <Setter Property="Background" Value="{StaticResource Bg}" />
       <Setter Property="Foreground" Value="{StaticResource Ink}" />
       <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="Medium" />
       <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
     </Style>
-    <Style Selector="TextBlock"><Setter Property="FontFamily" Value="{StaticResource UiFont}" /></Style>
-    <Style Selector="TemplatedControl"><Setter Property="FontFamily" Value="{StaticResource UiFont}" /></Style>
-    <Style Selector="TextBlock.caps"><Setter Property="LetterSpacing" Value="0.6" /></Style>
+    <Style Selector="TextBlock">
+      <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+      <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style Selector="TemplatedControl">
+      <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+      <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style Selector="TextBlock.caps"><Setter Property="LetterSpacing" Value="0.5" /></Style>
+    <Style Selector="TextBlock.tight"><Setter Property="FontFamily" Value="{StaticResource TightFont}" /></Style>
+    <Style Selector="TextBox.tight"><Setter Property="FontFamily" Value="{StaticResource TightFont}" /></Style>
+    <Style Selector="TextBlock.mono"><Setter Property="FontFamily" Value="{StaticResource MonoFont}" /></Style>
+    <Style Selector="TextBox.mono"><Setter Property="FontFamily" Value="{StaticResource MonoFont}" /></Style>
     <Style Selector="TextBlock.dim"><Setter Property="Foreground" Value="{StaticResource Dim}" /></Style>
     <Style Selector="TextBlock.cyan"><Setter Property="Foreground" Value="{StaticResource Cyan}" /></Style>
     <Style Selector="TextBlock.h">
-      <Setter Property="FontSize" Value="15" />
-      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontFamily" Value="{StaticResource TightFont}" />
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontWeight" Value="Bold" />
       <Setter Property="Foreground" Value="{StaticResource Ink}" />
     </Style>
     <Style Selector="TextBlock.label">
-      <Setter Property="Foreground" Value="#8E9BC9" />
-      <Setter Property="FontSize" Value="11.5" />
-      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontFamily" Value="{StaticResource TightFont}" />
+      <Setter Property="Foreground" Value="{StaticResource Label}" />
+      <Setter Property="FontSize" Value="12.5" />
+      <Setter Property="FontWeight" Value="Bold" />
     </Style>
     <Style Selector="TextBlock.icon">
       <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
@@ -69,13 +86,14 @@
     <Style Selector="Button.key">
       <Setter Property="Background" Value="{StaticResource Raised}" />
       <Setter Property="Foreground" Value="{StaticResource Ink}" />
-      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="#363D58" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="9" />
       <Setter Property="Padding" Value="14,7" />
       <Setter Property="MinHeight" Value="36" />
-      <Setter Property="FontWeight" Value="Normal" />
-      <Setter Property="FontSize" Value="13.5" />
+      <Setter Property="FontFamily" Value="{StaticResource TightFont}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontSize" Value="14" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
       <Setter Property="Cursor" Value="Hand" />
     </Style>
@@ -96,8 +114,9 @@
     <!-- lavender = the Quantum3 menu key; the main action on a page -->
     <Style Selector="Button.lav">
       <Setter Property="Background" Value="{StaticResource LavGrad}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
       <Setter Property="Foreground" Value="{StaticResource Navy}" />
-      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontWeight" Value="Bold" />
     </Style>
     <Style Selector="Button.lav:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{StaticResource LavenderHover}" />
@@ -106,17 +125,81 @@
     </Style>
     <Style Selector="Button.go">
       <Setter Property="Background" Value="{StaticResource Green}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
       <Setter Property="Foreground" Value="White" />
-      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontWeight" Value="Bold" />
     </Style>
     <Style Selector="Button.go:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#3BCB5E" />
+      <Setter Property="Background" Value="#22903F" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.danger">
+      <Setter Property="Background" Value="#2D1920" />
+      <Setter Property="Foreground" Value="#FF9AA8" />
+      <Setter Property="BorderBrush" Value="#7A2B38" />
+      <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector="Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource Red}" />
       <Setter Property="Foreground" Value="White" />
       <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
     <Style Selector="Button.quiet">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="Foreground" Value="{StaticResource Dim}" />
+    </Style>
+    <Style Selector="Button.quiet:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource Raised}" />
+      <Setter Property="BorderBrush" Value="#3A4058" />
+      <Setter Property="Foreground" Value="{StaticResource Ink}" />
+    </Style>
+    <Style Selector="Button.iconbtn">
+      <Setter Property="Padding" Value="8,4" />
+      <Setter Property="MinHeight" Value="30" />
+      <Setter Property="MinWidth" Value="30" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="CornerRadius" Value="7" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+
+    <!-- bottom "+ Channel" / "+ Mix" / "+ Matrix output" action row -->
+    <!-- "+ Channel" as the list's next row: a lavender key (as Save showfile) on a row-height line -->
+    <Style Selector="Border.addline">
+      <Setter Property="Padding" Value="10,0" />
+      <Setter Property="BorderBrush" Value="#262A3B" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+    </Style>
+    <Style Selector="Button.addkey">
+      <Setter Property="MinHeight" Value="30" />
+      <Setter Property="Padding" Value="14,4" />
+      <Setter Property="FontSize" Value="13.5" />
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+
+    <Style Selector="Button.addrow">
+      <Setter Property="Background" Value="#151824" />
+      <Setter Property="Foreground" Value="{StaticResource Lavender}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+      <Setter Property="BorderThickness" Value="0,1,0,0" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="Padding" Value="20,9" />
+      <Setter Property="MinHeight" Value="38" />
+      <Setter Property="FontFamily" Value="{StaticResource TightFont}" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.addrow:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#20253A" />
+      <Setter Property="Foreground" Value="{StaticResource Ink}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+    </Style>
+    <Style Selector="Button.addrow:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#282E48" />
     </Style>
 
     <!-- navigation rail -->
@@ -153,16 +236,22 @@
     <!-- toggle keys (48V, stereo, HPF in, EQ in) -->
     <Style Selector="ToggleButton.tog">
       <Setter Property="Background" Value="{StaticResource Raised}" />
-      <Setter Property="Foreground" Value="{StaticResource Dim}" />
-      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="#CBD0E6" />
+      <Setter Property="BorderBrush" Value="#343B54" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="8" />
       <Setter Property="Padding" Value="10,4" />
       <Setter Property="MinHeight" Value="30" />
-      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontFamily" Value="{StaticResource TightFont}" />
+      <Setter Property="FontWeight" Value="Bold" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
       <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="ToggleButton.tog:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource RaisedHover}" />
+      <Setter Property="BorderBrush" Value="#4A5272" />
+      <Setter Property="Foreground" Value="{StaticResource Ink}" />
     </Style>
     <Style Selector="ToggleButton.tog:checked /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{StaticResource Cyan}" />
@@ -178,20 +267,20 @@
       <Setter Property="Foreground" Value="White" />
     </Style>
     <Style Selector="ToggleButton.tog.small">
-      <Setter Property="MinHeight" Value="24" />
-      <Setter Property="Padding" Value="7,1" />
-      <Setter Property="FontSize" Value="11" />
+      <Setter Property="MinHeight" Value="26" />
+      <Setter Property="Padding" Value="8,2" />
+      <Setter Property="FontSize" Value="11.5" />
       <Setter Property="CornerRadius" Value="6" />
     </Style>
 
     <!-- write options on the Build page: a full-width tile per option, high contrast both ways -->
     <Style Selector="ToggleButton.opt">
-      <Setter Property="Background" Value="#141621" />
-      <Setter Property="Foreground" Value="#9AA0B8" />
+      <Setter Property="Background" Value="#151824" />
+      <Setter Property="Foreground" Value="#C8CEE4" />
       <Setter Property="BorderBrush" Value="{StaticResource Line}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="10" />
-      <Setter Property="Padding" Value="12,9" />
+      <Setter Property="Padding" Value="14,10" />
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
       <Setter Property="Cursor" Value="Hand" />
@@ -246,23 +335,23 @@
       <Setter Property="Cursor" Value="Ibeam" />
     </Style>
     <Style Selector="Border.typedbox">
-      <Setter Property="Background" Value="#11131C" />
-      <Setter Property="BorderBrush" Value="#232738" />
+      <Setter Property="Background" Value="#11141E" />
+      <Setter Property="BorderBrush" Value="#2A3044" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="6" />
-      <Setter Property="Margin" Value="4,5" />
-      <Setter Property="Padding" Value="8,0" />
+      <Setter Property="Margin" Value="4,4" />
+      <Setter Property="Padding" Value="9,0" />
     </Style>
     <Style Selector="DataGridRow:pointerover Border.typedbox">
-      <Setter Property="BorderBrush" Value="#343A52" />
+      <Setter Property="BorderBrush" Value="#3E4663" />
     </Style>
     <Style Selector="Border.pick">
-      <Setter Property="Background" Value="#1C2036" />
-      <Setter Property="BorderBrush" Value="#5A62A8" />
+      <Setter Property="Background" Value="#1E233A" />
+      <Setter Property="BorderBrush" Value="#5C66AD" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="6" />
-      <Setter Property="Margin" Value="4,5" />
-      <Setter Property="Padding" Value="8,0,6,0" />
+      <Setter Property="Margin" Value="4,4" />
+      <Setter Property="Padding" Value="9,0,7,0" />
       <Setter Property="Cursor" Value="Hand" />
     </Style>
     <Style Selector="Border.pick:pointerover">
@@ -274,30 +363,45 @@
     <Style Selector="DataGrid">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="RowBackground" Value="Transparent" />
-      <Setter Property="HorizontalGridLinesBrush" Value="#1E2130" />
+      <Setter Property="HorizontalGridLinesBrush" Value="#262A3B" />
       <Setter Property="VerticalGridLinesBrush" Value="Transparent" />
       <Setter Property="GridLinesVisibility" Value="Horizontal" />
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="FontSize" Value="14" />
     </Style>
     <Style Selector="DataGridColumnHeader">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Foreground" Value="#8E9BC9" />
-      <Setter Property="FontSize" Value="12" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Padding" Value="8,0,2,0" />
-      <Setter Property="MinHeight" Value="38" />
+      <Setter Property="Background" Value="#161926" />
+      <Setter Property="Foreground" Value="{StaticResource Label}" />
+      <Setter Property="FontFamily" Value="{StaticResource TightFont}" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Padding" Value="8,0,4,0" />
+      <Setter Property="MinHeight" Value="40" />
       <Setter Property="SeparatorBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="GridSplitter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Cursor" Value="SizeWestEast" />
+    </Style>
+    <Style Selector="GridSplitter:pointerover">
+      <Setter Property="Background" Value="#3A4160" />
+    </Style>
+    <Style Selector="Expander">
+      <Setter Property="Background" Value="{StaticResource Card}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="14" />
     </Style>
     <Style Selector="DataGridCell">
       <Setter Property="Padding" Value="4,0" />
     </Style>
+    <Style Selector="DataGridRow.alt"><Setter Property="Background" Value="#1E2232" /></Style>   <!-- faint zebra, set per row index in NewGrid -->
     <Style Selector="DataGridRow:pointerover /template/ Rectangle#BackgroundRectangle">
-      <Setter Property="Fill" Value="#1B1E2C" />
+      <Setter Property="Fill" Value="#262B42" />
       <Setter Property="Opacity" Value="1" />
     </Style>
     <Style Selector="DataGridRow:selected /template/ Rectangle#BackgroundRectangle">
-      <Setter Property="Fill" Value="#222846" />
+      <Setter Property="Fill" Value="#2C335A" />
       <Setter Property="Opacity" Value="1" />
     </Style>
     <Style Selector="DataGridRow:selected">

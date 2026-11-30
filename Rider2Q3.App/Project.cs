@@ -12,7 +12,7 @@ using Avalonia.Threading;
 
 namespace Rider2Q3.App
 {
-    /// <summary>Everything the user has set up, as saved in a .r2q project (JSON) and kept for undo.</summary>
+    /// <summary>Everything the user has set up, as saved in a .l2d project (JSON) and kept for undo.</summary>
     public class ProjectData
     {
         public int Version = 1;
@@ -37,8 +37,12 @@ namespace Rider2Q3.App
 
     public partial class MainWindow
     {
-        const string ProjectExt = ".r2q";
+        const string ProjectExt = ".l2d";
+        const string LegacyProjectExt = ".r2q";   // projects saved before the rename still open
+        static bool IsProjectFile(string p) => p != null && (p.EndsWith(ProjectExt, StringComparison.OrdinalIgnoreCase) || p.EndsWith(LegacyProjectExt, StringComparison.OrdinalIgnoreCase));
         string _projectPath;
+        string _savedJson;
+        bool _allowClose, _closingPrompt;
 
         // ------------------------------------------------------------ capture / restore
 
@@ -48,7 +52,7 @@ namespace Rider2Q3.App
             {
                 Inputs = _inputs, Outputs = _outputs, Groups = _groups, Matrix = _matrix, Plan = _plan,
                 StructKeys = _structKeys.OrderBy(k => k).ToList(), Title = _title, Rate = _rate, PreFader = _pre.IsChecked == true,
-                Mix = _mixEdited ? MixCells() : null,
+                Mix = _mixRows.Count > 0 ? MixCells() : null,
                 Template = _templatePath == Paths.TemplatePath ? null : _templatePath,
                 Options = _opt.ToDictionary(kv => kv.Key, kv => kv.Value.IsChecked == true),
                 Racks = _racks
@@ -78,6 +82,8 @@ namespace Rider2Q3.App
                 _racks = racks.Select(r => r.Copy()).ToList();
                 if (tpl != _templatePath || racksChanged) { _templatePath = tpl; LoadSockets(); FillStarts(); _strip.SetSockets(SockItem.In); }
 
+                _pairs.Clear();
+                _outPairs.Clear();
                 RebuildRows();
                 BuildGroups();
                 BuildMatrix();
@@ -94,21 +100,25 @@ namespace Rider2Q3.App
 
         // ------------------------------------------------------------ project files
 
-        async void SaveProject(bool askPath)
+        async void SaveProject(bool askPath) { await SaveProjectAsync(askPath); }
+
+        async Task<bool> SaveProjectAsync(bool askPath)
         {
             var path = _projectPath;
             if (askPath || path == null)
             {
                 var f = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
                 {
-                    Title = "Save project", DefaultExtension = "r2q",
+                    Title = "Save project", DefaultExtension = "l2d",
                     SuggestedFileName = (string.IsNullOrEmpty(_title) ? "show" : _title) + ProjectExt,
-                    FileTypeChoices = new[] { new FilePickerFileType("Rider2Q3 project") { Patterns = new[] { "*" + ProjectExt } } }
+                    FileTypeChoices = new[] { new FilePickerFileType("List2DiGiCo project") { Patterns = new[] { "*" + ProjectExt } } }
                 });
                 path = f == null ? null : f.TryGetLocalPath();
-                if (path == null) return;
+                if (path == null) return false;
             }
-            if (!WriteProject(path)) await Error(_writeError);
+            if (WriteProject(path)) return true;
+            await Error(_writeError);
+            return false;
         }
 
         Exception _writeError;
@@ -118,8 +128,20 @@ namespace Rider2Q3.App
         {
             try
             {
-                File.WriteAllText(path, Capture().ToJson());
+                var dir = Path.GetDirectoryName(path);
+                if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                var tmp = path + ".tmp";
+                try
+                {
+                    File.WriteAllText(tmp, Capture().ToJson());
+                    File.Move(tmp, path, true);
+                }
+                finally
+                {
+                    if (File.Exists(tmp)) try { File.Delete(tmp); } catch { }
+                }
                 _projectPath = path;
+                _savedJson = SafeJson();
                 Recents.Add(path);
                 Status("Project saved: " + path);
                 return true;
@@ -131,12 +153,19 @@ namespace Rider2Q3.App
         {
             try
             {
-                var p = ProjectData.FromJson(File.ReadAllText(path));
-                if (p == null) throw new InvalidDataException("Not a Rider2Q3 project: " + Path.GetFileName(path));
+                ProjectData p;
+                try { p = ProjectData.FromJson(File.ReadAllText(path)); }
+                catch (System.Text.Json.JsonException jx)
+                {
+                    AppLog.Warn("project JSON: " + jx.Message);
+                    throw new InvalidDataException(Path.GetFileName(path) + " is not a readable List2DiGiCo project. It may be damaged, empty or from another program.");
+                }
+                if (p == null) throw new InvalidDataException(Path.GetFileName(path) + " is not a List2DiGiCo project.");
                 Restore(p);
                 _projectPath = path;
                 Recents.Add(path);
                 ResetUndo();
+                _savedJson = _snap;
                 ShowPage(0);
                 Status("Project opened: " + Path.GetFileName(path) + (p.Template != null && !File.Exists(p.Template) ? ". Its template is missing: using the built-in default." : ""), p.Template != null && !File.Exists(p.Template));
             }
@@ -166,10 +195,12 @@ namespace Rider2Q3.App
                 foreach (var k in _opt.Keys.ToList()) _opt[k].IsChecked = k != "faders" && k != "pan";
                 _pre.IsChecked = r.PreFader;
                 _projectPath = null;
+                _pairs.Clear(); _outPairs.Clear();
                 RebuildRows(); BuildGroups(); BuildMatrix();
                 _mixEdited = r.Sends != null && r.Sends.Length > 0;
                 BuildMix(r.Sends); BuildPatch(); UpdateSummary();
                 ResetUndo();
+                _savedJson = _snap;
                 ShowPage(0);
                 Status(string.Format("Opened {0} for editing: {1} channels, {2} auxes, {3} groups. Saving without changes gives back the same file. Faders and pan are kept as in the file.",
                     Path.GetFileName(path), _inputs.Count, _outputs.Count, _groups.Count));
@@ -218,6 +249,51 @@ namespace Rider2Q3.App
             _snap = target;
             Restore(ProjectData.FromJson(target));
             Status(redo ? "Redone." : "Undone.");
+        }
+
+        // ------------------------------------------------------------ close confirmation
+
+        bool HasUnsavedChanges()
+        {
+            var now = SafeJson();
+            if (now == null) return false;
+            if (_savedJson != null && now == _savedJson) return false;
+            if (_blankJson != null && now == _blankJson) return false;
+            return true;
+        }
+
+        async void OnWindowClosing(object sender, WindowClosingEventArgs e)
+        {
+            if (_allowClose || e.CloseReason == WindowCloseReason.OSShutdown) return;
+            // flush any active TextBox / DataGrid cell edit before checking dirty state
+            if (FocusManager != null) FocusManager.ClearFocus();
+            if (_gIn != null) _gIn.CommitEdit();
+            if (_gOut != null) _gOut.CommitEdit();
+            if (_gPatchIn != null) _gPatchIn.CommitEdit();
+            if (_gPatchOut != null) _gPatchOut.CommitEdit();
+
+            if (!HasUnsavedChanges()) return;
+            e.Cancel = true;
+            if (_closingPrompt) return;
+            _closingPrompt = true;
+            try
+            {
+                var choice = await UnsavedDialog.Show(this, _title, _projectPath);
+                if (choice == UnsavedChoice.Quit)
+                {
+                    _allowClose = true;
+                    Close();
+                }
+                else if (choice == UnsavedChoice.Save)
+                {
+                    if (await SaveProjectAsync(false))
+                    {
+                        _allowClose = true;
+                        Close();
+                    }
+                }
+            }
+            finally { _closingPrompt = false; }
         }
     }
 }

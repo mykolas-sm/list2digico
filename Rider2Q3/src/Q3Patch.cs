@@ -75,6 +75,41 @@ namespace Rider2Q3
             return s != null && Find(s.Type, s.Index) != null && SetRaw(TypeInput, ch0, 1, SourceId, 0, Ref(s.Type, s.Index));
         }
 
+        /// <summary>Removes a channel's input patch (source 0, as Quantum3 writes for an unpatched channel).</summary>
+        public bool UnpatchInput(int ch0) { return SetRaw(TypeInput, ch0, 1, SourceId, 0, 0); }
+
+        /// <summary>Empties an output socket: no source, and no bus claims it.</summary>
+        public bool UnpatchOutput(SocketInfo s)
+        {
+            if (s == null) return false;
+            ReleaseClaims(s);
+            return SetRaw(s.Type, s.Index, SecSocketOut, OutSourceId, 0, 0);
+        }
+
+        /// <summary>Bus claims on output sockets (sec 14 0EFE): socket ref -> claiming bus (type, index).</summary>
+        public Dictionary<uint, Tuple<byte, int>> OutputClaims()
+        {
+            var d = new Dictionary<uint, Tuple<byte, int>>();
+            foreach (var o in Objects)
+                foreach (var b in o.Blocks)
+                    if (b.Section == 14)
+                        foreach (var e in b.Entries)
+                            if (e.Id == ClaimId)
+                            {
+                                uint r = BitConverter.ToUInt32(BitConverter.GetBytes(e.Value), 0);
+                                if (r != 0) d[r] = Tuple.Create(o.Type, (int)o.Index);
+                            }
+            return d;
+        }
+
+        /// <summary>The bus feeding an output socket as (type, index), or null when it is unpatched.</summary>
+        public Tuple<byte, int> OutputSource(SocketInfo s)
+        {
+            var r = GetRaw(s.Type, s.Index, SecSocketOut, OutSourceId, 0);
+            if (!r.HasValue || r.Value == 0) return null;
+            return Tuple.Create((byte)(r.Value >> 24), (int)(r.Value >> 16) & 0xFF);
+        }
+
         /// <summary>Feeds an output socket from a bus (aux 05, aux/group right half 07, group 06).</summary>
         public bool PatchOutput(SocketInfo s, byte busType, int busIndex)
         {

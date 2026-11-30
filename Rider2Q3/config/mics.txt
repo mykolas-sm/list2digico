@@ -1,12 +1,14 @@
 # MIC LIBRARY  -  matched against the "MIC" column (lower-case, accents removed). First match wins.
 # regex | analog gain dB (-20..+60) | 48V phantom (1/0) | description
+sm57 | 25 | 0 | SM57
+sm58s|t\.bone|t ?bone|akg ?switch|switch|tb ?mic | 25 | 0 | Dynamic Talkback Mic
 wireless|radio|rf                   | 0  | 0 | Wireless receiver, line/mic-level out
-^91|beta ?91                        | 20 | 1 | Shure Beta 91A (boundary, kick in)
-^52|beta ?52                        | 25 | 0 | Shure Beta 52A (kick out)
+^91|beta ?91|^b ?91           | 20 | 1 | Shure Beta 91A (boundary, kick in)
+^52|beta ?52|^b ?52           | 25 | 0 | Shure Beta 52A (kick out)
 ^56|beta ?56                        | 30 | 0 | Shure Beta 56A
 ^57|sm ?57                          | 38 | 0 | Shure SM57
 ^58|sm ?58                          | 35 | 0 | Shure SM58
-beta ?58                            | 32 | 0 | Shure Beta 58A
+beta ?58|^b ?58               | 32 | 0 | Shure Beta 58A
 ^87|beta ?87|ksm9                   | 28 | 1 | Shure condenser vocal
 e ??902|e ??602                     | 25 | 0 | Sennheiser kick
 e ??904|e ??604                     | 25 | 0 | Sennheiser tom clip
@@ -19,10 +21,10 @@ md ?441                             | 32 | 0 | Sennheiser MD441
 c ?214                              | 25 | 1 | AKG C214
 km ?184|km ?185                     | 28 | 1 | Neumann KM184
 re ?20                              | 32 | 0 | EV RE20
-d ?112|d112                         | 25 | 0 | AKG D112
-d6                                  | 25 | 0 | Audix D6
+d ?112|d112                         | 25 | 0 | AKG D112 (kick)
+d6                                  | 25 | 0 | Audix D6 (kick)
 i5                                  | 35 | 0 | Audix i5
 dpa|4099|d:vote|4061|4060|4088     | 25 | 1 | DPA clip-on condenser
-active di|adi|ar133|j48             | 22 | 1 | Active DI box
-\bdi\b|di box|di-box                | 22 | 0 | DI box
+active ?di|adi|ar133|j48|klark|dn200|dn100 | 22 | 1 | Active DI box
+^d\.? ?i\.?\b|\bdi ?box|passive ?di|radial | 22 | 1 | DI box (48V on: harmless for passive, needed for active)
 xlr|line|interface|playback|pc      | 0  | 0 | Line level source

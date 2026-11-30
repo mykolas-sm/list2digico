@@ -14,6 +14,8 @@ namespace Rider2Q3.App
     {
         StackPanel _grpList, _mtxIns;
         Grid _grpRoute, _mtxOuts;
+        ScrollViewer _grpScroll, _mtxOutScroll;
+        readonly List<PickCell> _intoCells = new List<PickCell>();
 
         // ------------------------------------------------------------ groups
 
@@ -22,17 +24,23 @@ namespace Rider2Q3.App
             _grpList = Ui.Col(6);
             _grpRoute = new Grid();
             var bar = Toolbar(
-                Ui.Key("+ Mono group", () => AddGroup(1)), Ui.Key("+ Stereo group", () => AddGroup(2)),
-                Ui.Key("+ LCR", () => AddGroup(3)), Ui.Key("+ LCRS", () => AddGroup(4)), Ui.Key("+ 5.1", () => AddGroup(6)),
+                Ui.Key("+ Mono", () => AddGroup(1), "Add a mono group buss"), Ui.Key("+ Stereo", () => AddGroup(2), "Add a stereo group buss"),
+                Ui.Key("+ LCR", () => AddGroup(3), "Add an LCR group"), Ui.Key("+ LCRS", () => AddGroup(4), "Add an LCRS group"), Ui.Key("+ 5.1", () => AddGroup(6), "Add a 5.1 group"),
+                new Border { Width = 8 },
                 Ui.Key("All to Master", () => { foreach (var r in _inputs) r.Groups = new List<int> { 0 }; BuildGroups(); Status("Every channel routed to Master only."); }),
                 Ui.Key("Clear routing", () => { foreach (var r in _inputs) r.Groups = new List<int>(); BuildGroups(); Status("No channel routed to any group."); }),
-                Hint("Name the groups and tick which group each channel feeds. Master is the main stereo buss. Groups the session has no room for are raised in Session structure when spare busses allow."));
-            var left = new ScrollViewer { Content = Ui.Card(Ui.Col(10, Ui.Text("Groups", "h"), _grpList), 14), Width = 700, Margin = new Thickness(16, 0, 0, 12) };
-            var right = new ScrollViewer { Content = Ui.Card(Ui.Col(10, Ui.Text("Channel routing", "h"), _grpRoute), 14), Margin = new Thickness(14, 0, 16, 12),
+                Ui.HelpKey("Groups & routing",
+                    Tuple.Create("Master", "The main buss (always first; takes the widest format in use)."),
+                    Tuple.Create("Routed into", "Send a sub-group (e.g. Drums) into Master instead of direct outputs."),
+                    Tuple.Create("Session budget", "Adding groups raises Session Structure counts automatically when spare busses allow.")));
+            _grpScroll = new ScrollViewer { Content = Ui.Card(Ui.Col(12, Ui.Text("Groups", "h"), _grpList), 16), MinWidth = 480, Margin = new Thickness(0, 0, 4, 12) };
+            var left = _grpScroll;
+            var split = new GridSplitter { ResizeDirection = GridResizeDirection.Columns, Margin = new Thickness(0, 8, 0, 20) };
+            var right = new ScrollViewer { Content = Ui.Card(Ui.Col(12, Ui.Text("Channel routing", "h"), _grpRoute), 16), MinWidth = 280, Margin = new Thickness(4, 0, 0, 12),
                 HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto };
-            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
-            Grid.SetColumn(right, 1);
-            g.Children.Add(left); g.Children.Add(right);
+            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("1.25*,8,1*"), Margin = new Thickness(16, 0, 16, 0) };
+            Grid.SetColumn(split, 1); Grid.SetColumn(right, 2);
+            g.Children.Add(left); g.Children.Add(split); g.Children.Add(right);
             return Ui.Dock(bar, g);
         }
 
@@ -43,6 +51,7 @@ namespace Rider2Q3.App
             _groups.Add(new GroupRow { Name = prefix + n, Stereo = legs == 2, Width = legs > 2 ? legs : 0 });
             FitGroupCounts();
             BuildGroups();
+            if (_grpScroll != null) Avalonia.Threading.Dispatcher.UIThread.Post(() => _grpScroll.ScrollToEnd());
         }
 
         /// <summary>Master row's width follows the session (Master takes the widest format in use).</summary>
@@ -126,6 +135,7 @@ namespace Rider2Q3.App
                 "outputs only");
             cell.Margin = new Thickness(0, 1, 8, 1);
             ToolTip.SetTip(cell, "Send this group into another group, e.g. Drums into Master. Channels routed to this group then reach that group through it.");
+            _intoCells.Add(cell);
             return cell;
         }
 
@@ -148,19 +158,22 @@ namespace Rider2Q3.App
         {
             if (_grpList == null) return;
             _grpList.Children.Clear();
+            _intoCells.Clear();
             SyncMasterRow();
-            const string cols = "150,58,160,*,Auto";
-            var head = new Grid { ColumnDefinitions = new ColumnDefinitions(cols) };
+            const string cols = "144,64,150,*,Auto";
+            var head = new Grid { ColumnDefinitions = new ColumnDefinitions(cols), Margin = new Thickness(0, 0, 0, 4) };
             int c0 = 0;
-            foreach (var h in new[] { "Name", "", "Routed into", "Outputs (one per leg)" }) { var t = Ui.Text(h, "label", 10); Grid.SetColumn(t, c0++); head.Children.Add(t); }
+            foreach (var h in new[] { "Name", "Type", "Routed into", "Outputs (per leg)" }) { var t = Ui.Text(h, "label", 12); Grid.SetColumn(t, c0++); head.Children.Add(t); }
             _grpList.Children.Add(head);
             for (int g = 0; g < _groups.Count; g++)
             {
                 int gi = g; var gr = _groups[g];
                 int legs = gr.Legs();
-                var row = new Grid { ColumnDefinitions = new ColumnDefinitions(cols), MinHeight = 32 };
+                var row = new Grid { ColumnDefinitions = new ColumnDefinitions(cols), MinHeight = 38 };
                 var name = new TextBox { Text = gr.Name, MaxLength = 31, IsEnabled = !gr.Master, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) };
-                name.LostFocus += (s, e) => { if (gr.Name != (name.Text ?? "")) { gr.Name = name.Text ?? ""; BuildRouting(); } };
+                Action commitGroupName = () => { var nt = name.Text ?? ""; if (gr.Name != nt) { gr.Name = nt; foreach (var ic in _intoCells) ic.UpdateText(); BuildRouting(); } };
+                name.LostFocus += (s, e) => commitGroupName();
+                name.KeyDown += (s, e) => { if (e.Key == Avalonia.Input.Key.Enter) { commitGroupName(); e.Handled = true; } };
                 var kind = Ui.Text((gr.Master ? "master " : "") + GroupRow.Format(legs), "dim", 12);
                 kind.Margin = new Thickness(6, 0); kind.TextWrapping = TextWrapping.Wrap;
                 Grid.SetColumn(kind, 1);
@@ -184,16 +197,41 @@ namespace Rider2Q3.App
                 row.Children.Add(outs);
                 if (!gr.Master)
                 {
-                    var keys = Ui.Row(2, Ui.Key("▲", () => MoveGroup(gi, -1), "Move up"), Ui.Key("▼", () => MoveGroup(gi, 1), "Move down"), Ui.Key("✕", () => DeleteGroup(gi), "Delete group"));
+                    var keys = Ui.Row(3, Ui.Key("▲", () => MoveGroup(gi, -1), "Move up", "iconbtn"), Ui.Key("▼", () => MoveGroup(gi, 1), "Move down", "iconbtn"), Ui.Key("✕", () => DeleteGroup(gi), "Delete group", "quiet iconbtn"));
                     keys.VerticalAlignment = VerticalAlignment.Center;
                     Grid.SetColumn(keys, 4);
                     row.Children.Add(keys);
                 }
                 _grpList.Children.Add(row);
             }
+            // bottom add-group row matching the top toolbar
+            var addBar = new WrapPanel { Orientation = Orientation.Horizontal };
+            foreach (var btn in new Control[]
+            {
+                Ui.Key("+ Mono", () => AddGroup(1), "Add a mono group buss"),
+                Ui.Key("+ Stereo", () => AddGroup(2), "Add a stereo group buss"),
+                Ui.Key("+ LCR", () => AddGroup(3), "Add an LCR group"),
+                Ui.Key("+ LCRS", () => AddGroup(4), "Add an LCRS group"),
+                Ui.Key("+ 5.1", () => AddGroup(6), "Add a 5.1 group")
+            })
+            {
+                btn.Margin = new Thickness(0, 0, 6, 4);
+                addBar.Children.Add(btn);
+            }
+            var addRow = new Border
+            {
+                BorderBrush = Ui.Line, BorderThickness = new Thickness(0, 1, 0, 0),
+                Padding = new Thickness(0, 10, 0, 2), Margin = new Thickness(0, 6, 0, 0),
+                Child = addBar
+            };
+            _grpList.Children.Add(addRow);
+
             var p = CurrentPlan();
-            _grpList.Children.Add(Hint(string.Format("Session: {0} mono, {1} stereo, {2} LCR, {3} LCRS, {4} 5.1 groups. Master takes the widest format in use.",
-                p.GroupMono, p.GroupStereo, p.GroupLcr, p.GroupLcrs, p.Group51)));
+            var sum = Ui.Text(string.Format("Session: {0} mono, {1} stereo, {2} LCR, {3} LCRS, {4} 5.1 groups. Master takes the widest format in use.",
+                p.GroupMono, p.GroupStereo, p.GroupLcr, p.GroupLcrs, p.Group51), "dim", 12);
+            sum.TextWrapping = TextWrapping.Wrap;
+            sum.Margin = new Thickness(0, 4, 0, 0);
+            _grpList.Children.Add(sum);
             BuildRouting();
         }
 
@@ -206,17 +244,24 @@ namespace Rider2Q3.App
             gr.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
             for (int g = 0; g < _groups.Count; g++)
             {
-                var t = new TextBlock { Text = _groups[g].Name, FontSize = 11, Foreground = Ui.Label, TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(2, 0, 2, 6) };
+                var t = new TextBlock { Text = _groups[g].Name, FontFamily = Ui.Tight, FontSize = 12.5, FontWeight = FontWeight.Bold, Foreground = Ui.Label, TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(4, 0, 4, 8) };
                 ToolTip.SetTip(t, _groups[g].Name);
                 Grid.SetColumn(t, g + 1); gr.Children.Add(t);
             }
             if (_inputs.Count == 0) { var e = Hint("Import an input list to route channels."); Grid.SetRow(e, 0); Grid.SetColumnSpan(e, _groups.Count + 1); gr.Children.Clear(); gr.Children.Add(e); return; }
             var order = _inputs.OrderBy(r => r.Ch <= 0 ? int.MaxValue : r.Ch).ToList();
+            var alt = new SolidColorBrush(Color.FromArgb(90, 0x11, 0x14, 0x1E));
             for (int i = 0; i < order.Count; i++)
             {
                 var r = order[i];
-                gr.RowDefinitions.Add(new RowDefinition(new GridLength(28)));
-                var lbl = new TextBlock { Text = (r.Ch > 0 ? r.Ch.ToString("00") : "--") + "  " + r.ConsoleName(), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+                gr.RowDefinitions.Add(new RowDefinition(new GridLength(34)));
+                if (i % 2 == 1)
+                {
+                    var stripe = new Border { Background = alt, CornerRadius = new CornerRadius(5) };
+                    Grid.SetRow(stripe, i + 1); Grid.SetColumnSpan(stripe, _groups.Count + 1);
+                    gr.Children.Add(stripe);
+                }
+                var lbl = new TextBlock { Text = (r.Ch > 0 ? r.Ch.ToString("00") : "--") + "  " + r.ConsoleName(), FontSize = 13.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 4, 0), TextTrimming = TextTrimming.CharacterEllipsis };
                 Grid.SetRow(lbl, i + 1); gr.Children.Add(lbl);
                 for (int g = 0; g < _groups.Count; g++)
                 {
@@ -265,12 +310,18 @@ namespace Rider2Q3.App
             return it == null ? "In " + (k + 1) : it.Text;
         }
 
+        void AddMatrixOutput()
+        {
+            _matrix.Outputs.Add(new MatrixOut { Name = "Matrix " + (_matrix.Outputs.Count + 1) });
+            BuildMatrixOuts();
+            if (_mtxOutScroll != null) Avalonia.Threading.Dispatcher.UIThread.Post(() => _mtxOutScroll.ScrollToEnd());
+        }
+
         Control MatrixPage()
         {
             _mtxIns = Ui.Col(4);
             _mtxOuts = new Grid();
             var bar = Toolbar(
-                Ui.Key("+ Matrix output", () => { _matrix.Outputs.Add(new MatrixOut { Name = "Matrix " + (_matrix.Outputs.Count + 1) }); BuildMatrix(); }),
                 Ui.Key("Inputs from groups", () =>
                 {
                     int k = 0;
@@ -280,13 +331,33 @@ namespace Rider2Q3.App
                     BuildMatrix(); Status("Matrix inputs fed from " + k + " group legs.");
                 }, "Matrix input 1, 2, ... from the groups in order (both legs of a stereo group)"),
                 Ui.Key("Clear matrix", () => { _matrix = new MatrixSetup(); BuildMatrix(); }),
-                Hint("Pick what feeds each matrix input, then type a send level in dB per output (empty = send off)."));
-            var left = new ScrollViewer { Content = Ui.Card(Ui.Col(10, Ui.Text("Matrix inputs", "h"), _mtxIns), 14), Width = 330, Margin = new Thickness(16, 0, 0, 12) };
-            var right = new ScrollViewer { Content = Ui.Card(Ui.Col(10, Ui.Text("Matrix outputs", "h"), _mtxOuts), 14), Margin = new Thickness(14, 0, 16, 12),
-                HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto };
-            var g2 = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
-            Grid.SetColumn(right, 1);
-            g2.Children.Add(left); g2.Children.Add(right);
+                Ui.HelpKey("Matrix",
+                    Tuple.Create("Matrix inputs", "Choose which group or aux leg feeds each input, or click the bin to clear it."),
+                    Tuple.Create("Send levels", "Scroll wheel or drag ↕ on any cube (±1 dB; Shift = 0.5 dB). Double-click resets to off. Right-click for presets.")));
+
+            var left = new ScrollViewer { Content = Ui.Card(Ui.Col(12, Ui.Text("Matrix inputs", "h"), _mtxIns), 16), MinWidth = 300, Margin = new Thickness(0, 0, 4, 12) };
+            var split = new GridSplitter { ResizeDirection = GridResizeDirection.Columns, Margin = new Thickness(0, 8, 0, 20) };
+
+            var outHead = Ui.Text("Matrix outputs", "h");
+
+            _mtxOutScroll = new ScrollViewer
+            {
+                Content = Ui.Col(12, outHead, _mtxOuts),
+                Padding = new Thickness(16),
+                HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto
+            };
+            var outScroll = _mtxOutScroll;
+            var outCard = new Border
+            {
+                Background = Ui.CardBg, BorderBrush = Ui.Line, BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(16), ClipToBounds = true, MinWidth = 340,
+                Margin = new Thickness(4, 0, 0, 12),
+                Child = outScroll
+            };
+
+            var g2 = new Grid { ColumnDefinitions = new ColumnDefinitions("350,8,*"), Margin = new Thickness(16, 0, 16, 0) };
+            Grid.SetColumn(split, 1); Grid.SetColumn(outCard, 2);
+            g2.Children.Add(left); g2.Children.Add(split); g2.Children.Add(outCard);
             return Ui.Dock(bar, g2);
         }
 
@@ -298,17 +369,42 @@ namespace Rider2Q3.App
             for (int k = 0; k < MatrixSetup.Size; k++)
             {
                 int ki = k;
-                var cb = PickCell.ForValue(() => { var cur = src.FirstOrDefault(x => Same(x.Ref, _matrix.Inputs[ki])); return cur == null ? "" : cur.Text; },
+                var row = new Grid { ColumnDefinitions = new ColumnDefinitions("44,*,Auto"), ColumnSpacing = 6 };
+                var lbl = new TextBlock { Text = "In " + (k + 1), FontFamily = Ui.Tight, FontWeight = FontWeight.Bold, VerticalAlignment = VerticalAlignment.Center, Foreground = Ui.Label, FontSize = 13 };
+                var del = new Button
+                {
+                    Content = Ui.Icon("\uE74D", 14, "✕"),
+                    Background = Brushes.Transparent, Foreground = Ui.Dim,
+                    VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center,
+                    Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand)
+                };
+                del.Classes.Add("trash"); del.Classes.Add("iconbtn");
+                ToolTip.SetTip(del, "Reset Matrix input " + (k + 1));
+                Action syncDel = () => { bool has = _matrix.Inputs[ki] != null; del.IsEnabled = has; del.Opacity = has ? 1 : 0.25; };
+
+                PickCell cb = null;
+                cb = PickCell.ForValue(() => { var cur = src.FirstOrDefault(x => Same(x.Ref, _matrix.Inputs[ki])); return cur == null ? "" : cur.Text; },
                     () => src.Select(x => new PickItem { Text = x.Text, Value = x, Group = x.Ref == null ? null : x.Ref.Kind == 'G' ? "Groups" : "Auxes" }),
                     pi =>
                     {
                         var it = pi.Value as SrcItem;
                         _matrix.Inputs[ki] = it == null || it.Ref == null ? null : new BusRef(it.Ref.Kind, it.Ref.Row, it.Ref.Leg);
+                        syncDel();
                         BuildMatrixOuts();
                     }, "—");
-                cb.Width = 220;
-                var lbl = new TextBlock { Text = "In " + (k + 1), Width = 46, VerticalAlignment = VerticalAlignment.Center, Foreground = Ui.Label };
-                _mtxIns.Children.Add(Ui.Row(6, lbl, cb));
+                cb.HorizontalAlignment = HorizontalAlignment.Stretch;
+                del.Click += (s, e) =>
+                {
+                    if (_matrix.Inputs[ki] == null) return;
+                    _matrix.Inputs[ki] = null;
+                    cb.UpdateText();
+                    syncDel();
+                    BuildMatrixOuts();
+                };
+                syncDel();
+                Grid.SetColumn(cb, 1); Grid.SetColumn(del, 2);
+                row.Children.Add(lbl); row.Children.Add(cb); row.Children.Add(del);
+                _mtxIns.Children.Add(row);
             }
             BuildMatrixOuts();
         }
@@ -319,25 +415,25 @@ namespace Rider2Q3.App
             gr.Children.Clear(); gr.RowDefinitions.Clear(); gr.ColumnDefinitions.Clear();
             var ins = Enumerable.Range(0, MatrixSetup.Size).Where(k => _matrix.Inputs[k] != null).ToList();
             gr.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(170)));
-            gr.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(190)));
-            foreach (var _ in ins) gr.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(70)));
+            gr.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(210)));
+            foreach (var _ in ins) gr.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(82)));
             gr.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
             gr.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
             Action<Control, int, int> put = (c, r, col) => { Grid.SetRow(c, r); Grid.SetColumn(c, col); gr.Children.Add(c); };
-            put(Ui.Text("Name", "label", 10), 0, 0); put(Ui.Text("Output", "label", 10), 0, 1);
+            put(Ui.Text("Name", "label", 12), 0, 0); put(Ui.Text("Output socket", "label", 12), 0, 1);
             for (int i = 0; i < ins.Count; i++)
             {
-                var t = new TextBlock { Text = SourceText(ins[i]), FontSize = 11, Foreground = Ui.Label, TextTrimming = TextTrimming.CharacterEllipsis, TextAlignment = TextAlignment.Center, Margin = new Thickness(2, 0, 2, 6) };
+                var t = new TextBlock { Text = SourceText(ins[i]), FontFamily = Ui.Tight, FontSize = 12.5, FontWeight = FontWeight.Bold, Foreground = Ui.Label, TextWrapping = TextWrapping.Wrap, MaxHeight = 36, TextTrimming = TextTrimming.CharacterEllipsis, TextAlignment = TextAlignment.Center, Margin = new Thickness(3, 0, 3, 8), VerticalAlignment = VerticalAlignment.Bottom };
                 ToolTip.SetTip(t, "Matrix input " + (ins[i] + 1) + ": " + SourceText(ins[i]));
                 put(t, 0, 2 + i);
             }
-            if (_matrix.Outputs.Count == 0) { var e = Hint("Add a matrix output (fills, delays, broadcast feed...)."); Grid.SetColumnSpan(e, 2 + ins.Count); put(e, 1, 0); gr.RowDefinitions.Add(new RowDefinition(GridLength.Auto)); return; }
             for (int j = 0; j < _matrix.Outputs.Count; j++)
             {
                 int ji = j; var mo = _matrix.Outputs[j];
-                gr.RowDefinitions.Add(new RowDefinition(new GridLength(34)));
+                gr.RowDefinitions.Add(new RowDefinition(new GridLength(42)));
                 var name = new TextBox { Text = mo.Name, MaxLength = 31, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) };
                 name.LostFocus += (s, e) => mo.Name = name.Text ?? "";
+                name.KeyDown += (s, e) => { if (e.Key == Avalonia.Input.Key.Enter) { mo.Name = name.Text ?? ""; e.Handled = true; } };
                 put(name, j + 1, 0);
                 var cb = PickCell.ForValue(() => SockItem.Label(mo.Socket), () => SockPicks(SockItem.Out), it => { var si = it.Value as SockItem; mo.Socket = si == null ? "" : si.Name; }, "not patched");
                 cb.HorizontalAlignment = HorizontalAlignment.Stretch; cb.Margin = new Thickness(0, 0, 6, 0);
@@ -345,18 +441,32 @@ namespace Rider2Q3.App
                 for (int i = 0; i < ins.Count; i++)
                 {
                     int k = ins[i]; double v;
-                    var tb = new TextBox { Text = mo.Sends.TryGetValue(k, out v) ? v.ToString("0.#", CultureInfo.InvariantCulture) : "", Watermark = "off", HorizontalContentAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0) };
-                    tb.LostFocus += (s, e) =>
+                    double? init = mo.Sends.TryGetValue(k, out v) ? (double?)v : null;
+                    var cell = new MatrixLevelCell(init, nv =>
                     {
-                        double d; var t = (tb.Text ?? "").Trim();
-                        if (t.Length == 0 || t == "off") { mo.Sends.Remove(k); tb.Text = ""; }
-                        else if (Num.Parse(t, out d)) { d = Math.Max(-150, Math.Min(10, d)); mo.Sends[k] = d; tb.Text = d.ToString("0.#", CultureInfo.InvariantCulture); }
-                        else { Status("Matrix send: '" + t + "' is not a level in dB.", true); tb.Text = mo.Sends.TryGetValue(k, out d) ? d.ToString("0.#", CultureInfo.InvariantCulture) : ""; }
-                    };
-                    put(tb, j + 1, 2 + i);
+                        if (nv.HasValue) mo.Sends[k] = nv.Value;
+                        else mo.Sends.Remove(k);
+                    });
+                    put(cell, j + 1, 2 + i);
                 }
-                put(Ui.Key("✕", () => { _matrix.Outputs.RemoveAt(ji); BuildMatrixOuts(); }, "Delete matrix output"), j + 1, 2 + ins.Count);
+                var delOut = new Button
+                {
+                    Content = Ui.Icon("\uE74D", 14, "✕"),
+                    Background = Brushes.Transparent, Foreground = Ui.Dim,
+                    VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center,
+                    Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand)
+                };
+                delOut.Classes.Add("trash"); delOut.Classes.Add("iconbtn");
+                ToolTip.SetTip(delOut, "Delete matrix output");
+                delOut.Click += (s, e) => { _matrix.Outputs.RemoveAt(ji); BuildMatrixOuts(); };
+                put(delOut, j + 1, 2 + ins.Count);
             }
+            // "+ Matrix output" as the next row, like "+ Channel" on Inputs
+            gr.RowDefinitions.Add(new RowDefinition(new GridLength(42)));
+            var add = UiAdd.Line("+ Matrix output", AddMatrixOutput, "Add a matrix output (fills, delays, broadcast feed…)", 42);
+            add.Padding = new Thickness(0);
+            Grid.SetColumnSpan(add, 3 + ins.Count);
+            put(add, _matrix.Outputs.Count + 1, 0);
         }
     }
 }

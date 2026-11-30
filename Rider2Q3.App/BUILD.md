@@ -25,10 +25,25 @@ dotnet run -- "path\to\list.pdf"   # optional: import this list on start
 ## Publish
 
 ```
-dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
-dotnet publish -c Release -r osx-arm64 --self-contained
-dotnet publish -c Release -r osx-x64 --self-contained
+dotnet publish -c Release -r win-x64        # one self-contained exe, ~23 MB, plus config\ and templates\
+dotnet publish -c Release -r osx-arm64
+dotnet publish -c Release -r osx-x64
 ```
+
+Publishing for a runtime is set up in the csproj: self-contained, trimmed (`TrimMode=partial`, so only framework assemblies are trimmed, and the app's own types stay whole for reflection bindings and project JSON), and on Windows a compressed single file. `dotnet build` output (`bin/`) still holds every platform's native libraries (over 100 MB); ship only the publish folder.
+
+Size choices:
+- Bundled fonts are Inter 18pt (Regular, Medium, MediumItalic, SemiBold, Bold) and Inter Tight (Medium, SemiBold, Bold, ExtraBold).
+- The `Avalonia.Fonts.Inter` package is not used.
+- The write log uses the system monospace font (Cascadia Mono / Consolas / Menlo).
+
+## Logs
+
+`AppLog.cs` writes one log per day, keeping 14 days:
+- Windows: `%LOCALAPPDATA%\List2DiGiCo\logs`
+- macOS: `~/Library/Logs/List2DiGiCo/logs`
+
+The log records the start line (version, OS, .NET), every status-bar message, the showfile write log, handled errors and Avalonia errors. An unhandled exception writes `crash-<time>.txt` and `crash-<time>.l2d` (a copy of the open project). On the UI thread the app shows a message and keeps running. Inputs → More → Open log folder opens the folder.
 
 `../Rider2Q3.Mac/macos/bundle.sh` builds the `.app` bundle. Point it at this project before using it.
 
@@ -43,6 +58,7 @@ On macOS, the rule files are copied once to `~/Library/Application Support/Rider
 | `StripView.cs` | Channel strip. |
 | `Controls.cs` | `Knob`, `EqView` (graphical EQ) and `MiniEq` (grid cell). |
 | `Dialogs.cs` | Import split preview, reorder dialog, Session structure dialog, alert. |
+| `AppLog.cs` | File log, crash handlers and crash reports. |
 | `Rows.cs` | Grid view models that wrap the core `InputRow` and `OutputRow`. |
 
 The WinForms exe (`../Rider2Q3`, built with `build.ps1`) is kept for the CLI and research switches (`--write`, `--objs`, `--title`, ...).

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows.Forms;
 
 namespace Rider2Q3
@@ -49,7 +50,9 @@ namespace Rider2Q3
                     var lib = Library.Load(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "config"));
                     var ins = ListParser.ParseInputs(TableReader.Read(args[3]));
                     foreach (var r in ins) Analyzer.Apply(r, lib);
+                    Analyzer.ApplyContext(ins, lib);
                     var outs = ListParser.ParseOutputs(TableReader.Read(args[4]));
+                    StereoPairs.JoinInputs(ins); StereoPairs.JoinOutputs(outs);   // as the app imports with "Join L / R pairs"
                     var s = Q3Session.Load(args[1]);
                     var plan = SessionPlan.Suggest(ins, outs, ShowfileWriter.PlanOf(s));
                     if (args.Length > 7) { plan.Inputs = int.Parse(args[5]); plan.MonoAux = int.Parse(args[6]); plan.StereoAux = int.Parse(args[7]); }
@@ -279,6 +282,23 @@ namespace Rider2Q3
                 System.IO.File.WriteAllText(args[2] + ".txt", log.ToString());
                 return;
             }
+            if (args.Length > 3 && args[0] == "--auxorder")
+            {
+                // --auxorder in.ses out.ses stereo|mono|idx,idx,...  : aux display order (stereo / mono = that width first)
+                try
+                {
+                    var s = Q3Session.Load(args[1]);
+                    var cur = s.AuxOrder();
+                    List<int> order = args[3] == "stereo" ? cur.Where(a => a.Stereo).Concat(cur.Where(a => !a.Stereo)).Select(a => a.Index).ToList()
+                                    : args[3] == "mono" ? cur.Where(a => !a.Stereo).Concat(cur.Where(a => a.Stereo)).Select(a => a.Index).ToList()
+                                    : args[3].Split(',').Select(int.Parse).ToList();
+                    s.SetAuxDisplayOrder(order);
+                    s.Save(args[2]);
+                    System.IO.File.WriteAllText(args[2] + ".txt", string.Join("\r\n", Q3Session.Load(args[2]).AuxOrder().Select(a => a.Index + " " + a.Name + (a.Stereo ? " st" : "")).ToArray()));
+                }
+                catch (Exception ex) { System.IO.File.WriteAllText(args[2] + ".txt", ex.ToString()); }
+                return;
+            }
             if (args.Length > 3 && args[0] == "--rate")
             {
                 // --rate in.ses out.ses 48000|96000
@@ -290,6 +310,52 @@ namespace Rider2Q3
                     System.IO.File.WriteAllText(args[2] + ".txt", (ok ? "OK " : "FAIL ") + Q3Session.Load(args[2]).SampleRate);
                 }
                 catch (Exception ex) { System.IO.File.WriteAllText(args[2] + ".txt", ex.ToString()); }
+                return;
+            }
+            if (args.Length > 2 && args[0] == "--patches")
+            {
+                // --patches in.ses out.txt : every input patch, output socket source and bus claim on a socket
+                var sb = new System.Text.StringBuilder();
+                try
+                {
+                    var s = Q3Session.Load(args[1]);
+                    sb.AppendLine(s.Describe());
+                    for (int ch = 0; ch < s.Count(Q3Session.TypeInput); ch++) { var p = s.InputPatch(ch); if (p != null) sb.AppendLine("in ch" + (ch + 1) + " <- " + p.Name); }
+                    foreach (var so in s.Sockets(true))
+                    {
+                        var v = s.GetParam(so.Type, so.Index, Q3Session.SecSocketOut, Q3Session.OutSourceId, 0);
+                        uint r = v.HasValue ? BitConverter.ToUInt32(BitConverter.GetBytes(v.Value), 0) : 0;
+                        if (r != 0) sb.AppendLine("out " + so.Name + " <- type " + (r >> 24).ToString("X2") + " idx " + ((r >> 16) & 0xFF));
+                    }
+                    foreach (var o in s.Objects)
+                        foreach (var b in o.Blocks)
+                            if (b.Section == 14)
+                                foreach (var e in b.Entries)
+                                    if (e.Id == Q3Session.ClaimId)
+                                    {
+                                        uint r = BitConverter.ToUInt32(BitConverter.GetBytes(e.Value), 0);
+                                        if (r != 0) sb.AppendLine("claim " + o.Type.ToString("X2") + ":" + o.Index + " " + o.Name + " -> socket type " + (r >> 24).ToString("X2") + " idx " + ((r >> 16) & 0xFF));
+                                    }
+                }
+                catch (Exception ex) { sb.AppendLine(ex.ToString()); }
+                System.IO.File.WriteAllText(args[2], sb.ToString());
+                return;
+            }
+            if (args.Length > 2 && args[0] == "--join")
+            {
+                // --join list.pdf out.txt : parse the list, join L/R pairs, dump inputs and outputs
+                var sb = new System.Text.StringBuilder();
+                try
+                {
+                    var sp = SectionSplitter.Split(args[1]);
+                    var ins = ListParser.ParseInputs(sp.Inputs, null, false);
+                    var outs = ListParser.ParseOutputs(sp.Outputs, null);
+                    sb.AppendLine("joined inputs " + StereoPairs.JoinInputs(ins) + ", outputs " + StereoPairs.JoinOutputs(outs));
+                    foreach (var r in ins) sb.AppendLine("in " + r.Ch + " [" + r.Name + "] R=[" + r.NameR + "] st=" + r.Stereo);
+                    foreach (var o in outs) sb.AppendLine("out " + o.Mix + " [" + o.Name + "] R=[" + o.NameR + "] st=" + o.Stereo);
+                }
+                catch (Exception ex) { sb.AppendLine(ex.ToString()); }
+                System.IO.File.WriteAllText(args[2], sb.ToString());
                 return;
             }
             if (args.Length > 3 && args[0] == "--inputs")

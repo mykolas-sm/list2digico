@@ -37,6 +37,7 @@ namespace Rider2Q3
             var lib = Library.Load(dir);
             var inputs = ListParser.ParseInputs(TableReader.Read(a[1]));
             foreach (var r in inputs) Analyzer.Apply(r, lib);
+            Analyzer.ApplyContext(inputs, lib);
             var outs = ListParser.ParseOutputs(TableReader.Read(a[2]));
             var sends = MixEngine.Generate(inputs, outs, lib);
             var sb = new StringBuilder();

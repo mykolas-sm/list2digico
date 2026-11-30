@@ -11,9 +11,28 @@
     <LangVersion>latest</LangVersion>
     <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
-    <Version>0.2.0</Version>
+    <Version>1.1.11</Version>
     <ApplicationIcon>Assets/app.ico</ApplicationIcon>
     <NoWarn>$(NoWarn);CS0168;CS0219;CS0414;CS0649;CS8632;CS0618</NoWarn>
+  </PropertyGroup>
+
+  <!-- Size: English-only satellite resources; publish for one runtime is self-contained, trimmed (framework only: the app's own
+       types stay whole for reflection bindings and project JSON) and, on Windows, one compressed exe. -->
+  <PropertyGroup>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <SelfContained>true</SelfContained>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != '' and $(RuntimeIdentifier.StartsWith('win'))">
+    <PublishSingleFile>true</PublishSingleFile>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
   </PropertyGroup>
 
   <PropertyGroup>
@@ -39,6 +58,7 @@
     <Compile Include="$(CoreDir)PdfLayout.cs" Link="Core\PdfLayout.cs" />
     <Compile Include="$(CoreDir)Racks.cs" Link="Core\Racks.cs" />
     <Compile Include="$(CoreDir)Q3Racks.cs" Link="Core\Q3Racks.cs" />
+    <Compile Include="$(CoreDir)Q3BusOrder.cs" Link="Core\Q3BusOrder.cs" />
     <Compile Include="$(CoreDir)Split.cs" Link="Core\Split.cs" />
     <Compile Include="$(CoreDir)EqState.cs" Link="Core\EqState.cs" />
 
@@ -50,8 +70,7 @@
     <PackageReference Include="Avalonia" Version="11.3.*" />
     <PackageReference Include="Avalonia.Desktop" Version="11.3.*" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.*" />
-    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.*" />
     <PackageReference Include="Avalonia.Controls.DataGrid" Version="11.3.*" />
   </ItemGroup>
-</Project>
 
+</Project>

@@ -59,10 +59,10 @@ namespace Rider2Q3.App
         public bool? AuxSendsPre { get { return _lit.Contains("aux.clear") ? _lit.Contains("auxpre") : (bool?)null; } }
         /// <summary>Input channels 1..Inputs in order (Src -1 = empty channel).
         /// With input "clear all" lit, Quantum3 resets every channel to mono and to its original order.</summary>
-        public List<StructItem> Channels { get { return ClearInputs ? Take(_ch0, _in.Value).Select(c => new StructItem(c.Src, c.Name, false)).ToList() : Take(_ch, _in.Value); } }
+        public List<StructItem> Channels { get { return ClearInputs ? Take(_ch0, _in.Value, false).Select(c => new StructItem(c.Src, c.Name, false)).ToList() : Take(_ch, _in.Value, false); } }
         bool ClearInputs { get { return _lit.Contains("in.clear"); } }
         /// <summary>Auxes in console order: mono first, then stereo.</summary>
-        public List<StructItem> Auxes { get { return Take(_mono, _am.Value).Concat(Take(_st, _as.Value)).ToList(); } }
+        public List<StructItem> Auxes { get { return Take(_mono, _am.Value, false).Concat(Take(_st, _as.Value, true)).ToList(); } }
 
         /// <summary>The lit initial-state keys (aux.auto, grp.auto, mi.auto, mo.auto, directpre, ...), passed back in when the window reopens.</summary>
         public HashSet<string> Keys { get { return new HashSet<string>(_lit); } }
@@ -122,7 +122,8 @@ namespace Rider2Q3.App
             _in = Count(241, 113, current.Inputs, 1, SessionPlan.MaxInputs);
             _auxSends = QK("Post-Fader", 91, 24, () => Flip("auxpre"));
             _directSends = QK("Post-Fader", 71, 24, () => Flip("directpre"));
-            ToolTip.SetTip(_auxSends, NoFile); ToolTip.SetTip(_directSends, NoFile);
+            ToolTip.SetTip(_auxSends, "Written to the showfile when Aux clear all is lit (sets Monitor mixes Pre/Post-fader).");
+            ToolTip.SetTip(_directSends, "Written to the showfile when Input clear all is lit (sets direct outputs Pre/Post-fader).");
             Put(_auxSends, 297, 110); Put(_directSends, 405, 110);
             _chOrder = QK("channel order", 77, 24, () => ShowOrder("ch"));
             Put(_chOrder, 493, 110);
@@ -261,10 +262,10 @@ namespace Rider2Q3.App
 
         static void Grow(List<StructItem> l, int n, bool stereo) { while (l.Count < n) l.Add(StructItem.Blank(stereo)); }
 
-        static List<StructItem> Take(List<StructItem> l, int n)
+        static List<StructItem> Take(List<StructItem> l, int n, bool stereo)
         {
             var r = l.Take(n).ToList();
-            while (r.Count < n) r.Add(StructItem.Blank(l.Count > 0 && l[0].Stereo));
+            while (r.Count < n) r.Add(StructItem.Blank(stereo));
             return r;
         }
 
@@ -516,27 +517,27 @@ namespace Rider2Q3.App
             return k;
         }
 
-        /// <summary>Lines shown in the open order popup (name, stereo).</summary>
-        List<Tuple<string, bool>> OrderLines()
+        /// <summary>Lines shown in the open order popup (name, width in legs: 1=mono, 2=stereo, 3=LCR, 4=LCRS, 6=5.1).</summary>
+        List<Tuple<string, int>> OrderLines()
         {
-            var r = new List<Tuple<string, bool>>();
+            var r = new List<Tuple<string, int>>();
             if (_orderKind == "ch")
-                for (int i = 0; i < _in.Value; i++) { var it = i < _ch.Count ? _ch[i] : null; r.Add(Tuple.Create(it != null && it.Name.Length > 0 ? it.Name : "Ch " + (i + 1), it != null && it.Stereo)); }
+                for (int i = 0; i < _in.Value; i++) { var it = i < _ch.Count ? _ch[i] : null; r.Add(Tuple.Create(it != null && it.Name.Length > 0 ? it.Name : "Ch " + (i + 1), it != null && it.Stereo ? 2 : 1)); }
             else if (_orderKind == "aux")
             {
                 int n = 0;
-                for (int i = 0; i < _am.Value; i++) { n++; r.Add(Tuple.Create(i < _mono.Count && _mono[i].Name.Length > 0 ? _mono[i].Name : "Aux " + n, false)); }
-                for (int i = 0; i < _as.Value; i++) { n++; r.Add(Tuple.Create(i < _st.Count && _st[i].Name.Length > 0 ? _st[i].Name : "Aux " + n, true)); }
+                for (int i = 0; i < _am.Value; i++) { n++; r.Add(Tuple.Create(i < _mono.Count && _mono[i].Name.Length > 0 ? _mono[i].Name : "Aux " + n, 1)); }
+                for (int i = 0; i < _as.Value; i++) { n++; r.Add(Tuple.Create(i < _st.Count && _st[i].Name.Length > 0 ? _st[i].Name : "Aux " + n, 2)); }
             }
             else
             {
                 int mw = Read().MasterWidth();
-                r.Add(Tuple.Create(mw > 2 ? "Master (" + GroupRow.Format(mw) + ")" : "Master", true));
+                r.Add(Tuple.Create(mw > 2 ? "Master (" + GroupRow.Format(mw) + ")" : "Master", mw));
                 int n = 0;
-                for (int i = mw > 2 ? 0 : 1; i < _gs.Value; i++) r.Add(Tuple.Create("Group " + (++n), true));
-                for (int i = 0; i < _gm.Value; i++) r.Add(Tuple.Create("Group " + (++n), false));
+                for (int i = mw > 2 ? 0 : 1; i < _gs.Value; i++) r.Add(Tuple.Create("Group " + (++n), 2));
+                for (int i = 0; i < _gm.Value; i++) r.Add(Tuple.Create("Group " + (++n), 1));
                 foreach (var f in new[] { Tuple.Create(3, _lcr.Value), Tuple.Create(4, _lcrs.Value), Tuple.Create(6, _five.Value) })
-                    for (int i = mw == f.Item1 ? 1 : 0; i < f.Item2; i++) r.Add(Tuple.Create("Group " + (++n) + " (" + GroupRow.Format(f.Item1) + ")", true));
+                    for (int i = mw == f.Item1 ? 1 : 0; i < f.Item2; i++) r.Add(Tuple.Create("Group " + (++n) + " (" + GroupRow.Format(f.Item1) + ")", f.Item1));
             }
             return r;
         }
@@ -552,7 +553,7 @@ namespace Rider2Q3.App
                 var row = new Grid { ColumnDefinitions = new ColumnDefinitions("28,66,*"), Height = 21, Background = i == _sel ? White : RowBg };
                 row.Children.Add(Cell(Txt(" " + (i + 1), 12), 0));
                 row.Children.Add(Cell(Txt(" " + lines[i].Item1, 12, Black, false, 66), 1));
-                row.Children.Add(Cell(Txt(" " + (lines[i].Item2 ? "stereo" : "mono"), 12), 2));
+                row.Children.Add(Cell(Txt(" " + (lines[i].Item2 == 1 ? "mono" : lines[i].Item2 == 2 ? "stereo" : GroupRow.Format(lines[i].Item2)), 12), 2));
                 foreach (var t in row.Children.OfType<TextBlock>()) { t.VerticalAlignment = VerticalAlignment.Center; t.TextTrimming = TextTrimming.CharacterEllipsis; }
                 int idx = i;
                 row.PointerPressed += (s, e) => { _sel = idx; FillOrder(); };
@@ -567,7 +568,7 @@ namespace Rider2Q3.App
             _del.Live = _sel >= 0 && !(grp && _sel == 0) && !(_orderKind == "ch" && lines.Count <= 1);
         }
 
-        static bool SameWidth(int a, int b, List<Tuple<string, bool>> l) { return l[a].Item2 == l[b].Item2; }
+        static bool SameWidth(int a, int b, List<Tuple<string, int>> l) { return l[a].Item2 == l[b].Item2; }
 
         void CloseOrder()
         {
@@ -593,7 +594,7 @@ namespace Rider2Q3.App
                 var l = stereo ? _st : _mono; var box = stereo ? _as : _am;
                 if (box.Value >= box.Max) return;
                 int first = stereo ? _am.Value : 0;
-                int at = _sel >= 0 && lines[_sel].Item2 == stereo ? _sel - first + 1 : box.Value;
+                int at = _sel >= 0 && (lines[_sel].Item2 > 1) == stereo ? _sel - first + 1 : box.Value;
                 l.Insert(Math.Min(at, l.Count), StructItem.Blank(stereo));
                 box.Value++; _sel = first + at;
             }
@@ -619,7 +620,7 @@ namespace Rider2Q3.App
             }
             else if (_orderKind == "aux")
             {
-                bool stereo = lines[_sel].Item2;
+                bool stereo = lines[_sel].Item2 > 1;
                 var l = stereo ? _st : _mono; var box = stereo ? _as : _am;
                 int i = stereo ? _sel - _am.Value : _sel;
                 if (i < l.Count) l.RemoveAt(i);
@@ -628,7 +629,12 @@ namespace Rider2Q3.App
             else
             {
                 if (_sel == 0) return;
-                if (lines[_sel].Item2) _gs.Value--; else _gm.Value--;
+                int w = lines[_sel].Item2;
+                if (w == 1) _gm.Value--;
+                else if (w == 2) _gs.Value--;
+                else if (w == 3) _lcr.Value--;
+                else if (w == 4) _lcrs.Value--;
+                else if (w == 6) _five.Value--;
             }
             Counted();
         }
@@ -640,7 +646,7 @@ namespace Rider2Q3.App
             if (_sel < 0 || j < 0 || j >= lines.Count || (_orderKind != "ch" && !SameWidth(_sel, j, lines)) || _orderKind == "grp") return;
             List<StructItem> l; int off;
             if (_orderKind == "ch") { l = _ch; off = 0; Grow(_ch, _in.Value, false); }
-            else if (lines[_sel].Item2) { l = _st; off = _am.Value; Grow(_st, _as.Value, true); }
+            else if (lines[_sel].Item2 > 1) { l = _st; off = _am.Value; Grow(_st, _as.Value, true); }
             else { l = _mono; off = 0; Grow(_mono, _am.Value, false); }
             var v = l[_sel - off]; l.RemoveAt(_sel - off); l.Insert(j - off, v);
             _sel = j;
@@ -704,10 +710,27 @@ namespace Rider2Q3.App
             return k;
         }
 
+        static string KeyTip(string name)
+        {
+            switch (name)
+            {
+                case "in.clear": return "Written to the showfile: clears input channels before applying your list.";
+                case "in.auto": return "Channels from your list are patched from the list; unused channels stay unpatched.";
+                case "aux.clear": return "Written to the showfile: clears aux busses before applying your mixes.";
+                case "aux.auto": return "Written to the showfile: auxes that carry a mix and have no output socket take the next free sockets. Unused auxes stay unpatched.";
+                case "grp.clear": return "Written to the showfile: clears group busses before applying your groups.";
+                case "grp.auto": return "Written to the showfile: groups from the Groups page with no output socket take the next free sockets. Unused groups stay unpatched.";
+                case "mi.auto": return "Written to the showfile: auto-routes matrix inputs from groups when none are set.";
+                case "mo.auto": return "Written to the showfile: matrix outputs with a name or sends and no socket take the next free sockets. Unused ones stay unpatched.";
+                case "sdrack": return "Written to the showfile: resets rack preamps to 0 dB / 48V off before applying gains.";
+                default: return NoFile;
+            }
+        }
+
         QKey Toggle(string name, string t, double x, double y, double w, double h, double size = 10.5)
         {
             var k = QK(t, w, h, () => Flip(name), size);
-            ToolTip.SetTip(k, NoFile);
+            ToolTip.SetTip(k, KeyTip(name));
             _tog[name] = k;
             Put(k, x, y);
             return k;

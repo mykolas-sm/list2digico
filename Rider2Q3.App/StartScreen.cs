@@ -118,7 +118,7 @@ namespace Rider2Q3.App
     {
         Grid _start;
         ContentControl _startBody;
-        ProjectData _blank;
+        string _blankJson;
         Action<string> _startDrop;      // what a file dropped on the start screen does (depends on the view)
 
         static readonly IBrush StartIcon = new SolidColorBrush(Color.Parse("#B9B9F2"));
@@ -126,9 +126,10 @@ namespace Rider2Q3.App
         Control StartLayer()
         {
             _startBody = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch };
-            var brandText = new TextBlock { Text = "List2DiGiCo", FontSize = 15, FontWeight = FontWeight.SemiBold, Foreground = Ui.Lavender, VerticalAlignment = VerticalAlignment.Center };
+            var brandText = new TextBlock { Text = "List2DiGiCo", FontFamily = Ui.Tight, FontSize = 16, FontWeight = FontWeight.Bold, Foreground = Ui.Lavender, VerticalAlignment = VerticalAlignment.Center };
             var brandLogo = Ui.Logo("logo-mark.png", 26);
-            var brand = brandLogo != null ? (Control)Ui.Row(10, brandLogo, brandText) : brandText;
+            var brandVer = new TextBlock { Text = "V" + BootScreen.AppVersion, FontSize = 12, Foreground = Ui.Dim, VerticalAlignment = VerticalAlignment.Center };
+            var brand = brandLogo != null ? (Control)Ui.Row(10, brandLogo, brandText, brandVer) : Ui.Row(10, brandText, brandVer);
             brand.Margin = new Thickness(32, OperatingSystem.IsMacOS() ? 30 : 18, 0, 0);
             brand.IsHitTestVisible = false; brand.VerticalAlignment = VerticalAlignment.Top; brand.HorizontalAlignment = HorizontalAlignment.Left;
             _start = new Grid { Background = Ui.Bg, IsVisible = false, RowDefinitions = new RowDefinitions("64,*") };
@@ -167,7 +168,7 @@ namespace Rider2Q3.App
             icon.HorizontalAlignment = HorizontalAlignment.Left;
             var body = Ui.Col(0,
                 icon,
-                new TextBlock { Text = title, FontSize = 21, FontWeight = FontWeight.Normal, Foreground = Ui.Ink, Margin = new Thickness(0, 26, 0, 8) },
+                new TextBlock { Text = title, FontFamily = Ui.Tight, FontSize = 22, FontWeight = FontWeight.Bold, Foreground = Ui.Ink, Margin = new Thickness(0, 26, 0, 8) },
                 new TextBlock { Text = text, FontSize = 13.5, Foreground = Ui.Dim, TextWrapping = TextWrapping.Wrap, LineHeight = 20 });
             var b = new Border
             {
@@ -187,7 +188,7 @@ namespace Rider2Q3.App
         Control ViewHead(string title, string sub, Action back)
         {
             var t = Ui.Col(4,
-                new TextBlock { Text = title, FontSize = 30, FontWeight = FontWeight.Light, Foreground = Ui.Ink },
+                new TextBlock { Text = title, FontFamily = Ui.Tight, FontSize = 30, FontWeight = FontWeight.Bold, Foreground = Ui.Ink },
                 new TextBlock { Text = sub, FontSize = 13.5, Foreground = Ui.Dim, TextWrapping = TextWrapping.Wrap });
             var row = new DockPanel { Margin = new Thickness(0, 0, 0, 28) };
             if (back != null)
@@ -275,7 +276,7 @@ namespace Rider2Q3.App
                 Tile(StartIcons.FolderFile(54, StartIcon), "Open project", "Open a List2DiGiCo project.", StartOpenView),
                 Tile(StartIcons.Gear(54, StartIcon), "Build", "Prepare the microphone / DI and stagebox database.", StartBuild));
             var words = Ui.Col(8,
-                new TextBlock { Text = "Start", FontSize = 40, FontWeight = FontWeight.Light, Foreground = Ui.Ink },
+                new TextBlock { Text = "Start", FontFamily = Ui.Tight, FontSize = 38, FontWeight = FontWeight.Bold, Foreground = Ui.Ink },
                 new TextBlock { Text = "From a band's input and output list to a Quantum showfile. Drop a list anywhere here to start a project with it.", FontSize = 14, Foreground = Ui.Dim, TextWrapping = TextWrapping.Wrap, MaxWidth = 640, HorizontalAlignment = HorizontalAlignment.Left });
             words.VerticalAlignment = VerticalAlignment.Center;
             var hero = Ui.Logo("logo-full.png", 112);
@@ -300,7 +301,7 @@ namespace Rider2Q3.App
             }
             StartView(page, p =>
             {
-                if (p.EndsWith(ProjectExt, StringComparison.OrdinalIgnoreCase)) { var t = StartOpen(p); }
+                if (IsProjectFile(p)) { var t = StartOpen(p); }
                 else StartNew(p);
             });
         }
@@ -430,12 +431,16 @@ namespace Rider2Q3.App
         /// <summary>Starts from an empty project, sets the template, imports the list and saves the project file.</summary>
         async Task CreateProject(string name, string template, string list, string path)
         {
-            if (_blank != null) Restore(_blank);
+            if (_blankJson != null) Restore(ProjectData.FromJson(_blankJson));
             _projectPath = null;
             if (template != null && template != _templatePath) { _templatePath = template; TemplateChanged(); }
             HideStart();
             ShowPage(0);
-            if (list != null) await ImportAsync(list);
+            if (list != null)
+            {
+                bool ok = await ImportAsync(list);
+                if (!ok) { _savedJson = SafeJson(); ShowStart(); return; }
+            }
             _title = name;
             UpdateSummary();
             if (WriteProject(path)) ResetUndo();
@@ -455,7 +460,7 @@ namespace Rider2Q3.App
             var sesKey = Ui.Key("Open a Quantum showfile…", async () => await PickAndOpen(true), "Read an existing .ses: its channels, auxes and groups fill the pages");
             var zone = DropZone(Ui.Col(16,
                 StartIcons.FolderFile(48, StartIcon),
-                new TextBlock { Text = "Drop a .r2q project here", FontSize = 16, Foreground = Ui.Ink, HorizontalAlignment = HorizontalAlignment.Center },
+                new TextBlock { Text = "Drop a .l2d project here", FontSize = 16, Foreground = Ui.Ink, HorizontalAlignment = HorizontalAlignment.Center },
                 Ui.Row(8, openKey, sesKey)), 300);
             ((Control)((StackPanel)zone.Children[1]).Children[0]).HorizontalAlignment = HorizontalAlignment.Center;
             zone.MinWidth = 520;
@@ -473,7 +478,7 @@ namespace Rider2Q3.App
             {
                 Title = ses ? "Open a Quantum showfile" : "Open a project",
                 FileTypeFilter = ses ? new[] { new FilePickerFileType("Quantum3 session") { Patterns = new[] { "*.ses" } } }
-                                     : new[] { new FilePickerFileType("List2DiGiCo project") { Patterns = new[] { "*" + ProjectExt } } }
+                                     : new[] { new FilePickerFileType("List2DiGiCo project") { Patterns = new[] { "*" + ProjectExt, "*" + LegacyProjectExt } } }
             });
             var p = f == null || f.Count == 0 ? null : f[0].TryGetLocalPath();
             if (p != null) await StartOpen(p);
@@ -482,7 +487,7 @@ namespace Rider2Q3.App
         /// <summary>Opens a project or showfile from the start screen; a list goes to the new-project form instead.</summary>
         async Task StartOpen(string path)
         {
-            if (path.EndsWith(ProjectExt, StringComparison.OrdinalIgnoreCase))
+            if (IsProjectFile(path))
             {
                 if (!File.Exists(path)) { Recents.Remove(path); StartOpenView(); return; }
                 HideStart();
@@ -518,7 +523,7 @@ namespace Rider2Q3.App
                 var line = MicGrid(
                     new TextBlock { Text = m.Desc, Foreground = Ui.Ink, FontSize = 14, TextTrimming = TextTrimming.CharacterEllipsis },
                     new TextBlock { Text = PresetDialog.Words(m.Pattern.ToString()), Foreground = Ui.Dim, FontSize = 12.5, TextTrimming = TextTrimming.CharacterEllipsis },
-                    new TextBlock { Text = Num.Fmt(m.Gain) + " dB", Foreground = Ui.Ink, FontSize = 13 },
+                    new TextBlock { Text = Num.Fmt(m.Gain) + " dB", FontFamily = Ui.Tight, FontWeight = FontWeight.SemiBold, Foreground = Ui.Ink, FontSize = 13.5 },
                     new TextBlock { Text = m.Phantom ? "48V" : "", Foreground = Ui.Red, FontSize = 12.5, FontWeight = FontWeight.SemiBold },
                     Ui.Row(4, edit, del));
                 var b = new Border { Child = line, Padding = new Thickness(14, 6), CornerRadius = new CornerRadius(8), Background = i % 2 == 0 ? Ui.CardBg : Brushes.Transparent };

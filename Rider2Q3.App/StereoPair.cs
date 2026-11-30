@@ -63,7 +63,7 @@ namespace Rider2Q3.App
                 return;
             }
 
-            var keep = _mixEdited ? MixCells().Where((c, k) => k < _inputs.Count && _inputs[k] != right).ToArray() : null;
+            var snap = SnapshotMix();
             left.NameR = right.Name;   // both names stay; the console gets the shared part (InputRow.ConsoleName)
             left.Stereo = true;
             right.Stereo = false;
@@ -75,7 +75,7 @@ namespace Rider2Q3.App
             if (gone != null) _inRows.Remove(gone);   // in place: the list keeps its scroll position
             RefreshInputs();
             SelectChannel(left);
-            BuildMix(keep); BuildPatch();
+            BuildMixFromSnapshot(snap, false); BuildPatch();
             UpdateSummary();
             var rs = SocketInfo.RightOf(left.Socket);
             var warn = right.Socket.Length > 0 && left.Socket.Length > 0 && right.Socket != rs
@@ -112,12 +112,12 @@ namespace Rider2Q3.App
             foreach (var x in _inputs) if (x.Ch > left.Ch) x.Ch++;
             right.Ch = left.Ch + 1;
 
-            string[][] keep = null;
-            if (_mixEdited)
+            var snap = SnapshotMix();
+            // copy the stereo channel's mix sends onto the newly split R channel
+            foreach (var o in _outputs)
             {
-                var cells = MixCells().ToList();
-                if (i < cells.Count) cells.Insert(i + 1, (string[])cells[i].Clone());
-                keep = cells.ToArray();
+                string val;
+                if (snap.TryGetValue(Tuple.Create(left, o), out val)) snap[Tuple.Create(right, o)] = val;
             }
             _inputs.Insert(i + 1, right);
             var nv = new InRow(right); nv.Edited += InputEdited;
@@ -125,7 +125,7 @@ namespace Rider2Q3.App
             _inRows.Insert(lv == null ? _inRows.Count : _inRows.IndexOf(lv) + 1, nv);
             RefreshInputs();
             SelectChannel(left);
-            BuildMix(keep); BuildPatch();
+            BuildMixFromSnapshot(snap, false); BuildPatch();
             UpdateSummary();
             Status("Split back into Ch " + left.Ch + " " + left.Name + " and Ch " + right.Ch + " " + right.Name + ".");
         }

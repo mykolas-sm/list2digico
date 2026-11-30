@@ -123,12 +123,42 @@ namespace Rider2Q3
             var sb = new StringBuilder();
             foreach (var c in d)
             {
-                if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.NonSpacingMark) continue;
-                sb.Append(c >= 32 && c < 127 ? c : '_');
+                var cat = System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c);
+                if (cat == System.Globalization.UnicodeCategory.NonSpacingMark) continue;
+                if (c >= 32 && c < 127) { sb.Append(c); continue; }
+                string sub = AsciiFor(c);
+                if (sub != null) sb.Append(sub);
+                else if (char.IsWhiteSpace(c)) sb.Append(' ');
+                else if (char.IsLetterOrDigit(c)) sb.Append('_');
+                // emoji (surrogates), symbols and control characters are dropped
             }
-            var t = sb.ToString();
+            var t = System.Text.RegularExpressions.Regex.Replace(sb.ToString(), " {2,}", " ").Trim();
             if (t.Length > NameField - 1) t = t.Substring(0, NameField - 1);
             return Encoding.ASCII.GetBytes(t);
+        }
+
+        /// <summary>ASCII stand-ins for letters and punctuation that have no accent-free decomposition.</summary>
+        static string AsciiFor(char c)
+        {
+            switch (c)
+            {
+                case 'ß': return "ss";
+                case 'ø': return "o"; case 'Ø': return "O";
+                case 'æ': return "ae"; case 'Æ': return "AE";
+                case 'œ': return "oe"; case 'Œ': return "OE";
+                case 'ł': return "l"; case 'Ł': return "L";
+                case 'đ': return "d"; case 'Đ': return "D";
+                case 'þ': return "th"; case 'Þ': return "TH";
+                case 'ı': return "i";
+                case '‘': case '’': case '‚': case '′': return "'";
+                case '“': case '”': case '„': case '″': return "\"";
+                case '–': case '—': case '−': case '‐': return "-";
+                case '×': return "x";
+                case '…': return "...";
+                case '°': return "deg";
+                case '½': return "1/2";
+                default: return null;
+            }
         }
 
         // ------------------------------------------------------------------ queries

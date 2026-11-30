@@ -12,12 +12,30 @@ namespace Rider2Q3.App
 {
     static class Draw
     {
-        static readonly Typeface Face = new Typeface(Ui.Font);
-
-        public static void Text(DrawingContext g, string s, double x, double y, double size, IBrush b, double align = 0, FontWeight w = FontWeight.Normal)
+        public static void Text(DrawingContext g, string s, double x, double y, double size, IBrush b, double align = 0, FontWeight w = FontWeight.Medium)
         {
-            var ft = new FormattedText(s, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface(Face.FontFamily, FontStyle.Normal, w), size, b);
+            var ft = new FormattedText(s ?? "", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface(Ui.Font, FontStyle.Normal, w), size, b);
             g.DrawText(ft, new Point(x - ft.Width * align, y));
+        }
+
+        public static void TightText(DrawingContext g, string s, double x, double y, double size, IBrush b, double align = 0, FontWeight w = FontWeight.SemiBold)
+        {
+            var ft = new FormattedText(s ?? "", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface(Ui.Tight, FontStyle.Normal, w), size, b);
+            g.DrawText(ft, new Point(x - ft.Width * align, y));
+        }
+
+        /// <summary>Draws wrapped text inside a bounding box (up to maxLines lines, with ellipsis when overflowing).</summary>
+        public static void TextWrap(DrawingContext g, string s, double x, double y, double maxWidth, double maxHeight, double size, IBrush b, TextAlignment align = TextAlignment.Center, FontWeight w = FontWeight.Medium, int maxLines = 2, bool tight = false)
+        {
+            var ft = new FormattedText(s ?? "", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface(tight ? Ui.Tight : Ui.Font, FontStyle.Normal, w), size, b)
+            {
+                MaxTextWidth = Math.Max(8, maxWidth),
+                MaxTextHeight = Math.Max(size, maxHeight),
+                MaxLineCount = maxLines,
+                TextAlignment = align,
+                Trimming = TextTrimming.CharacterEllipsis
+            };
+            g.DrawText(ft, new Point(x, y));
         }
 
         public static StreamGeometry Poly(IList<Point> pts, bool close)
@@ -64,7 +82,7 @@ namespace Rider2Q3.App
         public Knob(string label, double min, double max, double def, bool log = false, double step = 0)
         {
             Label = label; Min = min; Max = max; Default = def; Log = log; Step = step; _v = def;
-            Width = 58; Height = 74;
+            Width = 56; Height = 76;
             Cursor = new Cursor(StandardCursorType.SizeNorthSouth);
             ToolTip.SetTip(this, "Drag up / down (Shift = fine), mouse wheel, double-click = default");
         }
@@ -123,19 +141,19 @@ namespace Rider2Q3.App
         public override void Render(DrawingContext g)
         {
             double w = Bounds.Width;
-            var c = new Point(w / 2, 34);
-            double r = 17;
-            var dim = IsEnabled ? Ui.Dim : new SolidColorBrush(Color.Parse("#4A4E5C"));
-            Draw.Text(g, Label.ToUpperInvariant(), w / 2, 0, 9.5, dim, 0.5, FontWeight.SemiBold);
-            g.DrawGeometry(null, new Pen(new SolidColorBrush(Color.Parse("#2A2D37")), 4, lineCap: PenLineCap.Round), Draw.Arc(c, r, 135, 405));
+            var c = new Point(w / 2, 36);
+            double r = 16.5;
+            var dim = IsEnabled ? Ui.Label : new SolidColorBrush(Color.Parse("#555A6E"));
+            Draw.TightText(g, Label.ToUpperInvariant(), w / 2, 0, 11, dim, 0.5, FontWeight.Bold);
+            g.DrawGeometry(null, new Pen(new SolidColorBrush(Color.Parse("#2D3244")), 4, lineCap: PenLineCap.Round), Draw.Arc(c, r, 135, 405));
             double n = Norm(_v), a = 135 + 270 * n;
             double a0 = Min < 0 && Max > 0 && !Log ? 135 + 270 * Norm(0) : 135;
-            var ring = IsEnabled ? Ring : Color.Parse("#4A4E5C");
+            var ring = IsEnabled ? Ring : Color.Parse("#555A6E");
             if (Math.Abs(a - a0) > 0.5) g.DrawGeometry(null, new Pen(new SolidColorBrush(ring), 4, lineCap: PenLineCap.Round), Draw.Arc(c, r, a0, a));
-            g.DrawEllipse(new SolidColorBrush(Color.Parse("#1F2128")), new Pen(new SolidColorBrush(Color.Parse("#343846")), 1), c, r - 5, r - 5);
+            g.DrawEllipse(new SolidColorBrush(Color.Parse("#1F222E")), new Pen(new SolidColorBrush(Color.Parse("#3B4158")), 1), c, r - 5, r - 5);
             var tip = new Point(c.X + (r - 7) * Math.Cos(a * Math.PI / 180), c.Y + (r - 7) * Math.Sin(a * Math.PI / 180));
             g.DrawLine(new Pen(IsEnabled ? Ui.Ink : dim, 2, lineCap: PenLineCap.Round), c, tip);
-            Draw.Text(g, Format(_v), w / 2, 56, 11.5, IsEnabled ? Ui.Ink : dim, 0.5, FontWeight.SemiBold);
+            Draw.TightText(g, Format(_v), w / 2, 58, 12.5, IsEnabled ? Ui.Ink : dim, 0.5, FontWeight.Bold);
         }
     }
 
@@ -220,6 +238,7 @@ namespace Rider2Q3.App
 
         protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
         {
+            if (!IsEnabled) return;
             int h = Hit(e.GetPosition(this)); if (h >= 0) Selected = h;
             if (Selected >= 0)
             {
@@ -235,16 +254,16 @@ namespace Rider2Q3.App
             var b = Bounds;
             g.FillRectangle(Ui.Field, new Rect(0, 0, b.Width, b.Height), 8);
             var p = Plot;
-            var grid = new Pen(new SolidColorBrush(Color.Parse("#1D2029")), 1);
+            var grid = new Pen(new SolidColorBrush(Color.Parse("#232736")), 1);
             foreach (var f in new double[] { 50, 100, 200, 500, 1000, 2000, 5000, 10000 })
             {
                 g.DrawLine(grid, new Point(X(f), p.Top), new Point(X(f), p.Bottom));
-                Draw.Text(g, f >= 1000 ? (f / 1000) + "k" : f.ToString(CultureInfo.InvariantCulture), X(f), p.Bottom + 3, 10, Ui.Dim, 0.5);
+                Draw.TightText(g, f >= 1000 ? (f / 1000) + "k" : f.ToString(CultureInfo.InvariantCulture), X(f), p.Bottom + 3, 11, Ui.Dim, 0.5, FontWeight.SemiBold);
             }
             foreach (var db in new[] { -18, -12, -6, 0, 6, 12, 18 })
             {
-                g.DrawLine(db == 0 ? new Pen(new SolidColorBrush(Color.Parse("#3A3E4B")), 1) : grid, new Point(p.Left, Y(db)), new Point(p.Right, Y(db)));
-                Draw.Text(g, (db > 0 ? "+" : "") + db, p.Left - 6, Y(db) - 7, 10, Ui.Dim, 1);
+                g.DrawLine(db == 0 ? new Pen(new SolidColorBrush(Color.Parse("#454B60")), 1) : grid, new Point(p.Left, Y(db)), new Point(p.Right, Y(db)));
+                Draw.TightText(g, (db > 0 ? "+" : "") + db, p.Left - 6, Y(db) - 7, 11, Ui.Dim, 1, FontWeight.SemiBold);
             }
             // band fills, then the summed curve
             for (int k = 0; k < 4; k++)
@@ -265,7 +284,7 @@ namespace Rider2Q3.App
             var hp = HpfPt();
             var tri = new List<Point> { new Point(hp.X, hp.Y + 3), new Point(hp.X - 7, hp.Y + 15), new Point(hp.X + 7, hp.Y + 15) };
             g.DrawGeometry(Hpf > 0 ? Ui.Cyan : new SolidColorBrush(Color.Parse("#4A4E5C")), null, Draw.Poly(tri, true));
-            Draw.Text(g, "HPF", hp.X, hp.Y + 16, 9.5, Hpf > 0 ? Ui.Cyan : Ui.Dim, 0.5, FontWeight.SemiBold);
+            Draw.TightText(g, "HPF", hp.X, hp.Y + 16, 11, Hpf > 0 ? Ui.Cyan : Ui.Dim, 0.5, FontWeight.Bold);
 
             for (int k = 0; k < 4; k++)
             {
@@ -293,6 +312,18 @@ namespace Rider2Q3.App
             base.OnDataContextChanged(e);
         }
 
+        protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+        {
+            if (_row != null) _row.PropertyChanged -= RowChanged;
+            base.OnDetachedFromVisualTree(e);
+        }
+
+        protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+        {
+            base.OnAttachedToVisualTree(e);
+            if (_row != null) { _row.PropertyChanged -= RowChanged; _row.PropertyChanged += RowChanged; }
+        }
+
         void RowChanged(object s, PropertyChangedEventArgs e) { InvalidateVisual(); }
 
         public override void Render(DrawingContext g)
@@ -311,6 +342,149 @@ namespace Rider2Q3.App
                 pts.Add(new Point(x, mid - db / 12 * (mid - 2)));
             }
             if (pts.Count > 1) g.DrawGeometry(null, new Pen(e.On || hpf > 0 ? Ui.Cyan : Ui.Dim, 1.5), Draw.Poly(pts, false));
+        }
+    }
+
+    /// <summary>Interactive level cube for the Matrix page: wheel (±1 dB, Shift ±0.5 dB), vertical drag, double-click resets to off, right-click for presets.</summary>
+    public class MatrixLevelCell : Control
+    {
+        const double Min = -60, Max = 10;
+        double? _db;
+        bool _hover, _drag, _dragMoved;
+        double _dragStartY;
+        double? _dragStartDb;
+        readonly Action<double?> _onChange;
+
+        public MatrixLevelCell(double? initial, Action<double?> onChange)
+        {
+            _db = initial;
+            _onChange = onChange;
+            Height = 32;
+            MinWidth = 64;
+            Margin = new Thickness(2, 0);
+            Cursor = new Cursor(StandardCursorType.SizeNorthSouth);
+            ToolTip.SetTip(this, "Drag ↕ or scroll wheel to change level (Shift = 0.5 dB, Ctrl + wheel scrolls page). Double-click resets to off. Right-click for presets.");
+        }
+
+        void SetLevel(double? v)
+        {
+            if (v.HasValue)
+            {
+                if (v.Value < Min) v = null;
+                else v = Math.Round(Math.Max(Min, Math.Min(Max, v.Value)) * 2) / 2;
+            }
+            if (_db == v) return;
+            _db = v;
+            InvalidateVisual();
+            if (_onChange != null) _onChange(_db);
+        }
+
+        void StepBy(double delta)
+        {
+            if (!_db.HasValue)
+            {
+                if (delta > 0) SetLevel(Math.Min(Max, -30 + delta));
+                return;
+            }
+            SetLevel(_db.Value + delta);
+        }
+
+        protected override void OnPointerEntered(PointerEventArgs e) { _hover = true; InvalidateVisual(); }
+        protected override void OnPointerExited(PointerEventArgs e) { _hover = false; InvalidateVisual(); }
+
+        protected override void OnPointerPressed(PointerPressedEventArgs e)
+        {
+            var pt = e.GetCurrentPoint(this).Properties;
+            if (pt.IsRightButtonPressed)
+            {
+                var menu = new MenuFlyout();
+                Action<string, double?> add = (label, val) =>
+                {
+                    var mi = new MenuItem { Header = label };
+                    mi.Click += (s, ev) => SetLevel(val);
+                    menu.Items.Add(mi);
+                };
+                add("Off (reset)", null);
+                add("0 dB", 0);
+                add("−3 dB", -3);
+                add("−6 dB", -6);
+                add("−10 dB", -10);
+                add("−20 dB", -20);
+                menu.ShowAt(this, true);
+                e.Handled = true;
+                return;
+            }
+            if (!pt.IsLeftButtonPressed) return;
+            if (e.ClickCount == 2) { SetLevel(null); e.Handled = true; return; }
+            _drag = true;
+            _dragMoved = false;
+            _dragStartY = e.GetPosition(this).Y;
+            _dragStartDb = _db;
+            e.Pointer.Capture(this);
+            e.Handled = true;
+        }
+
+        protected override void OnPointerMoved(PointerEventArgs e)
+        {
+            if (!_drag) return;
+            double dy = _dragStartY - e.GetPosition(this).Y;
+            bool fine = (e.KeyModifiers & KeyModifiers.Shift) != 0;
+            double delta = Math.Round(dy / (fine ? 10 : 4) * (fine ? 2 : 1)) / (fine ? 2 : 1);
+            if (Math.Abs(dy) > 2) _dragMoved = true;
+            if (!_dragMoved) return;
+            if (!_dragStartDb.HasValue)
+            {
+                if (delta > 0) SetLevel(Math.Min(Max, -30 + delta));
+                else SetLevel(null);
+            }
+            else SetLevel(_dragStartDb.Value + delta);
+        }
+
+        protected override void OnPointerReleased(PointerReleasedEventArgs e)
+        {
+            if (!_drag) return;
+            _drag = false;
+            e.Pointer.Capture(null);
+        }
+
+        protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e) { _drag = false; }
+
+        protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
+        {
+            if ((e.KeyModifiers & KeyModifiers.Control) != 0) return;   // Ctrl + wheel scrolls the parent ScrollViewer
+            double step = (e.KeyModifiers & KeyModifiers.Shift) != 0 ? 0.5 : 1;
+            double dir = e.Delta.Y != 0 ? Math.Sign(e.Delta.Y) : Math.Sign(e.Delta.X);
+            if (dir != 0) StepBy(dir * step);
+            e.Handled = true;
+        }
+
+        static Color Shade(Color c, double f)
+        {
+            if (f >= 1) { double t = Math.Min(1, f - 1); return Color.FromRgb((byte)(c.R + (255 - c.R) * t), (byte)(c.G + (255 - c.G) * t), (byte)(c.B + (255 - c.B) * t)); }
+            double k = Math.Max(0, f);
+            return Color.FromRgb((byte)(c.R * k), (byte)(c.G * k), (byte)(c.B * k));
+        }
+
+        public override void Render(DrawingContext g)
+        {
+            var r = new Rect(0, 0, Bounds.Width, Bounds.Height).Deflate(new Thickness(1, 2));
+            if (r.Width <= 4 || r.Height <= 4) return;
+            double db = _db.HasValue ? _db.Value : double.NegativeInfinity;
+            var col = MixMatrix.LevelColor(db);
+            var face = new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+                GradientStops = { new GradientStop(Shade(col, 1.16), 0), new GradientStop(col, 0.45), new GradientStop(Shade(col, 0.78), 1) }
+            };
+            g.FillRectangle(new SolidColorBrush(Shade(col, 0.55)), r.Translate(new Vector(0, 1.2)), 5);
+            g.FillRectangle(face, r, 5);
+            g.DrawLine(new Pen(new SolidColorBrush(Color.FromArgb(80, 255, 255, 255)), 1), new Point(r.X + 4, r.Y + 0.75), new Point(r.Right - 4, r.Y + 0.75));
+            string txt = _db.HasValue ? (_db.Value > 0 ? "+" : "") + Num.Fmt(_db.Value) : "off";
+            double lum = (0.2126 * col.R + 0.7152 * col.G + 0.0722 * col.B) / 255.0;
+            IBrush ink = !_db.HasValue ? (IBrush)new SolidColorBrush(Color.Parse("#9AA2BD")) : lum > 0.46 ? new SolidColorBrush(Color.Parse("#0E1017")) : Brushes.White;
+            Draw.TightText(g, txt, r.Center.X, r.Y + r.Height / 2 - 8, 13, ink, 0.5, _db.HasValue ? FontWeight.Bold : FontWeight.SemiBold);
+            if (_hover || _drag)
+                g.DrawRectangle(null, new Pen(Ui.Lavender, 1.75), r.Inflate(0.5), 5, 5);
         }
     }
 }

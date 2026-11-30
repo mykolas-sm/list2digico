@@ -297,3 +297,25 @@ References made by Quantum3 from `default.ses` (6/6): `C:\Projects\grp7m.ses` (7
 - Card group names ("Mic 1-8", "Line 25-32", "AES 9-16") are two CRLF text lists before the objects: `[u32 length][text]`, inputs first, then outputs. Both start `Misc\r\nGraphic EQs\r\nEffects\r\nSpice Rack\r\n`; after the last `Local ...` line come 8 lines per port rack (empty line = empty slot). Outputs say `Line` / `AES` where the sockets say `Line out` / `AES out`. A length change needs the section table shift (`Splice`).
 - Verified in Quantum3: rack 1 set to 6 Mic + empty, and to 7 Line out (sockets renamed `1:Line out 25..56`) loads; Audio I/O shows the cards (MIC, DAC, AVIOM, AESIO), the new socket and group names, and an empty slot shows no sockets. An autosave keeps the codes and names. Patch refs are by object index, so renaming does not move patches.
 - Not checked: a real rack with different cards (the console may re-conform to the detected hardware, as `conform rack` does).
+
+## Aux display order (oracle 2026-11-30: `ao_base` = default, `o_ax_st` = aux order popup, all stereo moved above mono)
+- Quantum3 allows any mix of mono and stereo in the aux order popup (stereo above mono is fine).
+- Changes: aux name records (type 05) listed in the new display order (each keeps its internal idx); number = display position; default names renamed to the display number (object, blocks, trailer, "Aux n R"); aux R records reordered by their mains; bus slots (+84) re-run in record order (R after its main).
+- Every bus-keyed entry run is regrouped in display order: input sends (sec 2, 12 entries per aux) and sec 33 `21EA`. Object indexes and values do not change.
+- Quantum3 lights "rebuild banks vertically" when the aux order changes.
+- `Q3Session.SetAuxDisplayOrder` reproduces `o_ax_st` exactly (name records and every object parameter; CLI `--auxorder in out stereo`). Not yet loaded in Quantum3.
+
+## Unused channels and busses (writer policy, 2026-11-30)
+
+The Quantum3 oracle files show this behaviour:
+- `o_in_clear`: input "clear all" leaves every channel unpatched (source 0).
+- `o_mo_auto`, `o_grp_auto`, `o_aux_auto`: output auto-route patches every leg, used or not. All 24 matrix outs are patched.
+
+The writer differs from Quantum3 on purpose:
+- A channel that no list row uses gets source `0100` = 0. This includes the template's default "ch n ← Mic n" patch.
+- Output auto-route patches only the busses in use: auxes with a mix, groups from the Groups page, and matrix outputs with a name or sends.
+- The input auto-route key no longer patches unused channels.
+- Output sockets fed or claimed by a bus the show doesn't use are emptied (source `1200` = 0, and the `0EFE` claim released). That covers auxes without a mix, matrix outputs without a name, sends or socket, groups missing from the Groups page (only when the page has groups), and busses a restructure removed.
+- An aux leg that this write patched feeds only those sockets. The template's other sockets for that aux are emptied.
+
+Check a file with CLI `--patches in.ses out.txt`. It dumps the input patches, the output-socket sources and the bus claims.

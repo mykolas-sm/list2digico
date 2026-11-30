@@ -36,7 +36,15 @@ namespace Rider2Q3
         {
             var p = fallback.Copy();
             if (inputs != null && inputs.Count > 0)
-                p.Inputs = Clamp(Math.Max(inputs.Count, inputs.Max(r => r.Ch)), 1, MaxInputs);
+            {
+                // Highest valid channel number (an out-of-range number like 999 is moved to a free channel, so it must not
+                // grow the structure), capped so stereo channels (two processing paths each) still fit.
+                int byNumber = inputs.Select(r => r.Ch).Where(c => c >= 1 && c <= MaxInputs).DefaultIfEmpty(0).Max();
+                int want = Math.Max(inputs.Count, byNumber);
+                int room = Q3Session.MaxChannelPaths - inputs.Count(r => r.Stereo);
+                if (want > room) want = Math.Max(inputs.Count, room);
+                p.Inputs = Clamp(want, 1, MaxInputs);
+            }
             if (outputs != null && outputs.Count > 0)
             {
                 p.MonoAux = outputs.Count(o => !o.Stereo);
@@ -97,7 +105,7 @@ namespace Rider2Q3
         }
 
         /// <summary>Restructures the session, then writes names/filters/EQ/faders/pan/sends. Returns a log of what went where.
-        /// Quantum3 lists mono auxes before stereo ones, so mono mixes take Aux 1..m in list order and stereo mixes follow.</summary>
+        /// Mono mixes take the mono auxes and stereo mixes the stereo ones; the auxes are then shown in the mix list order.</summary>
         public static List<string> Apply(Q3Session s, SessionPlan plan, List<InputRow> inputs, List<OutputRow> mixes, double[,] sends, WriteOptions o,
             List<GroupRow> groups = null, MatrixSetup matrix = null)
         {
@@ -154,8 +162,22 @@ namespace Rider2Q3
                 var q = mixes[m].Stereo ? stereos : monos;
                 if (q.Count == 0) { log.Add("No " + (mixes[m].Stereo ? "stereo" : "mono") + " aux left for mix '" + mixes[m].Name + "'"); continue; }
                 auxOf[m] = q.Dequeue();
-                log.Add(string.Format("Mix {0} '{1}' -> Aux {2}{3}", mixes[m].Mix, mixes[m].Name, order.IndexOf(auxOf[m]) + 1, auxOf[m].Stereo ? " (stereo)" : ""));
             }
+            // the console shows the auxes in the mix list's order (mono and stereo in any order, as Session Structure "aux order" allows);
+            // auxes without a mix keep their place after them
+            var want = auxOf.Where(a => a != null).Select(a => a.Index).ToList();
+            bool sameOrder = order.Select(a => a.Index).Where(want.Contains).SequenceEqual(want);
+            want.AddRange(order.Select(a => a.Index).Where(i => !want.Contains(i)));
+            if (!sameOrder)
+            {
+                s.SetAuxDisplayOrder(want);
+                order = s.AuxOrder();
+                for (int m = 0; m < mixes.Count; m++) if (auxOf[m] != null) { int ix = auxOf[m].Index; auxOf[m] = order.First(a => a.Index == ix); }
+                log.Add("Aux order: " + string.Join(", ", order.Select(a => a.Stereo ? "st" : "mono")));
+            }
+            for (int m = 0; m < mixes.Count; m++)
+                if (auxOf[m] != null)
+                    log.Add(string.Format("Mix {0} '{1}' -> Aux {2}{3}", mixes[m].Mix, mixes[m].Name, order.IndexOf(auxOf[m]) + 1, auxOf[m].Stereo ? " (stereo)" : ""));
 
             const byte IN = Q3Session.TypeInput;
             for (int i = 0; i < inputs.Count; i++)
@@ -211,13 +233,16 @@ namespace Rider2Q3
                 if (o.AuxNames && !string.IsNullOrWhiteSpace(mixes[m].ConsoleName())) s.SetName(Q3Session.TypeAux, a.Index, mixes[m].ConsoleName().Trim());
                 if (o.Faders) s.SetParam(Q3Session.TypeAux, a.Index, Q3Params.SecFader, Q3Params.Fader, 0, 0f);
             }
-            if (o.Patch || o.Preamp) PatchAndPreamp(s, inputs, chanOf, mixes, auxOf, o, log);
-            if (o.ClearInputs && o.AutoInputs) AutoRouteInputs(s, chanOf, log);
+            var fed = new Dictionary<Tuple<byte, int>, HashSet<string>>();   // sockets this write patched, per aux leg
+            if (o.Patch || o.Preamp) PatchAndPreamp(s, inputs, chanOf, mixes, auxOf, o, log, fed);
+            // unused channels stay unpatched (as after Quantum3's input "clear all"); input auto-route never patches channels the list does not use
+            if (o.Patch) UnpatchUnused(s, chanOf, log);
             var gslot = groups != null && groups.Count > 0 ? ApplyGroups(s, inputs, chanOf, groups, o, log) : null;
             if (matrix != null && matrix.InUse) ApplyMatrix(s, matrix, gslot, auxOf, o, log);
             else if (o.AutoMatrixIns) AutoMatrixInputs(s, log);
             if (o.DirectOutsPre) log.Add("Direct outs pre-fader on " + s.SetDirectOutsPre(true) + " channels");
-            if (o.Patch) AutoRoute(s, o, log);
+            if (o.Patch) AutoRoute(s, o, log, auxOf, gslot, matrix);
+            if (o.Patch) UnpatchUnusedOutputs(s, fed, auxOf, gslot, matrix, log);
             if (o.SampleRate > 0) log.Add(s.SetSampleRate(o.SampleRate) ? "Sample rate: " + (s.SampleRate / 1000) + " kHz" : "Sample rate not written: unexpected header layout");
             if (o.Title != null) log.Add(s.SetTitle(o.Title) ? "Session title: " + s.Title : "Session title not written: unexpected header layout");
             return log;
@@ -226,13 +251,9 @@ namespace Rider2Q3
         /// <summary>Input patch + analog gain/48V on the patched socket, and aux outputs onto their sockets.
         /// Rows without a socket take the default order (mic sockets of rack 1, 2, 3 ..., then line, then AES) by channel number.</summary>
         /// <summary>Input auto-route: channels the list leaves empty get rack input n (Quantum3's input order).</summary>
-        static void AutoRouteInputs(Q3Session s, int[] chanOf, List<string> log)
-        {
-            int n = s.AutoPatchInputs(new HashSet<int>(chanOf.Where(c => c >= 0)));
-            if (n > 0) log.Add("Input auto-route: " + n + " empty channels patched to rack input n");
-        }
 
-        static void PatchAndPreamp(Q3Session s, List<InputRow> inputs, int[] chanOf, List<OutputRow> mixes, Q3Session.AuxInfo[] auxOf, WriteOptions o, List<string> log)
+        static void PatchAndPreamp(Q3Session s, List<InputRow> inputs, int[] chanOf, List<OutputRow> mixes, Q3Session.AuxInfo[] auxOf, WriteOptions o, List<string> log,
+            Dictionary<Tuple<byte, int>, HashSet<string>> fed)
         {
             var ins = s.Sockets(false);
             var byName = new Dictionary<string, SocketInfo>();
@@ -248,7 +269,12 @@ namespace Rider2Q3
                 SocketInfo sock = null;
                 if (!string.IsNullOrEmpty(r.Socket) && !byName.TryGetValue(r.Socket, out sock))
                     log.Add("Ch " + (ch + 1) + ": socket '" + r.Socket + "' is not in this template");
-                if (sock == null && string.IsNullOrEmpty(r.Socket)) sock = ch < order.Count ? order[ch] : null;
+                if (sock == null && string.IsNullOrEmpty(r.Socket))
+                {
+                    // no socket given: channel n → nth socket, shifted by the R legs of stereo channels before it
+                    int k = ch + Enumerable.Range(0, inputs.Count).Count(j => inputs[j].Stereo && chanOf[j] >= 0 && chanOf[j] < ch);
+                    sock = k < order.Count ? order[k] : null;
+                }
                 if (sock == null) { log.Add("Ch " + (ch + 1) + " '" + r.Name + "': no socket"); continue; }
                 string other;
                 if (taken.TryGetValue(sock.Name, out other)) log.Add("Ch " + (ch + 1) + " '" + r.Name + "' shares " + SocketInfo.Display(sock.Name) + " with " + other + " (one preamp: last gain wins)");
@@ -283,13 +309,20 @@ namespace Rider2Q3
                     var oo = Patcher.OutputOrder(outs);
                     socks = mixes[m].BoxOuts.Take(a.Stereo ? 2 : 1).Select(b => b > 0 && b <= oo.Count ? oo[b - 1].Name : "").ToList();
                 }
-                for (int k = 0; k < socks.Count; k++)
+                for (int k = 0; k < socks.Count && k < (a.Stereo ? 2 : 1); k++)
                 {
                     SocketInfo so;
                     if (string.IsNullOrEmpty(socks[k])) continue;
                     if (!outByName.TryGetValue(socks[k], out so)) { log.Add("Mix '" + mixes[m].Name + "': output socket '" + socks[k] + "' is not in this template"); continue; }
                     bool right = k == 1 && a.Stereo;
-                    if (s.PatchOutput(so, right ? Q3Session.TypeBusRight : Q3Session.TypeAux, right ? a.RightIndex : a.Index)) n++;
+                    var key = Tuple.Create(right ? Q3Session.TypeBusRight : Q3Session.TypeAux, right ? a.RightIndex : a.Index);
+                    if (s.PatchOutput(so, key.Item1, key.Item2))
+                    {
+                        n++;
+                        HashSet<string> set;
+                        if (!fed.TryGetValue(key, out set)) fed[key] = set = new HashSet<string>();
+                        set.Add(so.Name);
+                    }
                 }
             }
             log.Add("Patch: " + n + " output sockets fed from auxes");
@@ -395,6 +428,61 @@ namespace Rider2Q3
             log.Add(string.Format("Matrix: {0} inputs fed, {1} sends on", fed, sendsOn));
         }
 
+        /// <summary>Output sockets fed (or claimed) by a bus the show does not use are emptied: auxes without a mix, matrix outputs without a
+        /// name or sends, and groups missing from the Groups page (only when the page has groups). Quantum3 keeps unused busses unpatched
+        /// after "clear all"; this keeps a template's or an earlier auto-route's leftovers out of the show.</summary>
+        static void UnpatchUnusedOutputs(Q3Session s, Dictionary<Tuple<byte, int>, HashSet<string>> only, Q3Session.AuxInfo[] auxOf, Q3Session.AuxInfo[] gslot, MatrixSetup matrix, List<string> log)
+        {
+            var keep = new HashSet<Tuple<byte, int>>();
+            var known = new HashSet<Tuple<byte, int>>();   // existing busses this check decides on
+            var open = new HashSet<Tuple<byte, int>>();    // groups and their legs when the Groups page is empty: left as they are
+            if (gslot == null) foreach (var g in s.GroupOrder()) { open.Add(Tuple.Create(Q3Session.TypeGroup, g.Index)); foreach (var l in g.Legs) open.Add(Tuple.Create(Q3Session.TypeBusRight, l)); }
+            var busTypes = new HashSet<byte> { Q3Session.TypeAux, Q3Session.TypeGroup, Q3Session.TypeBusRight, Q3Session.TypeMatrixOut };
+            // a source or claim is dropped when it names a bus type we know, is not kept and is not left open (this also drops busses a restructure removed)
+            Func<Tuple<byte, int>, bool> gone = k => k != null && busTypes.Contains(k.Item1) && !keep.Contains(k) && !open.Contains(k);
+            Action<IEnumerable<Q3Session.AuxInfo>, byte, HashSet<int>> mark = (all, type, used) =>
+            {
+                foreach (var a in all)
+                {
+                    bool u = used.Contains(a.Index);
+                    foreach (var k in new[] { Tuple.Create(type, a.Index) }.Concat(a.Legs.Select(l => Tuple.Create(Q3Session.TypeBusRight, l))))
+                    { known.Add(k); if (u) keep.Add(k); }
+                }
+            };
+            Func<Q3Session.AuxInfo[], HashSet<int>> idx = arr => new HashSet<int>(arr == null ? Enumerable.Empty<int>() : arr.Where(a => a != null).Select(a => a.Index));
+            mark(s.AuxOrder(), Q3Session.TypeAux, idx(auxOf));
+            if (gslot != null) mark(s.GroupOrder(), Q3Session.TypeGroup, idx(gslot));
+            for (int j = 0; j < s.Count(Q3Session.TypeMatrixOut); j++)
+            {
+                var k = Tuple.Create(Q3Session.TypeMatrixOut, j);
+                known.Add(k);
+                if (matrix != null && j < matrix.Outputs.Count && (matrix.Outputs[j].Sends.Count > 0 || matrix.Outputs[j].Name.Trim().Length > 0 || matrix.Outputs[j].Socket.Length > 0)) keep.Add(k);
+            }
+            // an aux leg this write patched feeds only those sockets (the template's other sockets for it are emptied)
+            var claims = s.OutputClaims();
+            int n = 0;
+            foreach (var so in s.Sockets(true))
+            {
+                Tuple<byte, int> src = s.OutputSource(so), claim;
+                claims.TryGetValue(Q3Session.Ref(so.Type, so.Index), out claim);
+                HashSet<string> allowed;
+                bool stray = src != null && only.TryGetValue(src, out allowed) && !allowed.Contains(so.Name);
+                bool drop = gone(src) || gone(claim) || stray;
+                if (drop && s.UnpatchOutput(so)) n++;
+            }
+            if (n > 0) log.Add("Patch: " + n + " output sockets of unused busses emptied");
+        }
+
+        /// <summary>Channels no list row uses lose their input patch (the template's default "channel n &lt;- rack input n" included).</summary>
+        static void UnpatchUnused(Q3Session s, int[] chanOf, List<string> log)
+        {
+            var keep = new HashSet<int>(chanOf.Where(c => c >= 0));
+            int n = 0;
+            for (int ch = 0; ch < s.Count(Q3Session.TypeInput); ch++)
+                if (!keep.Contains(ch) && s.InputPatch(ch) != null && s.UnpatchInput(ch)) n++;
+            if (n > 0) log.Add("Patch: " + n + " unused channels left unpatched");
+        }
+
         /// <summary>Quantum3 auto-route of matrix inputs: the groups in order, both legs of a stereo group.</summary>
         static void AutoMatrixInputs(Q3Session s, List<string> log)
         {
@@ -404,8 +492,10 @@ namespace Rider2Q3
             log.Add("Matrix inputs auto-routed from " + k + " group legs");
         }
 
-        /// <summary>Quantum3 auto-route of outputs: every bus leg that feeds no socket yet takes the next free output (line, AES, Aviom).</summary>
-        static void AutoRoute(Q3Session s, WriteOptions o, List<string> log)
+        /// <summary>Auto-route of outputs: each bus leg the show uses (an aux with a mix, a group on the Groups page, a matrix output with a
+        /// name or sends) that feeds no socket yet takes the next free output (line, AES, Aviom). Quantum3's own auto-route patches every
+        /// leg, used or not; unused busses stay unpatched here.</summary>
+        static void AutoRoute(Q3Session s, WriteOptions o, List<string> log, Q3Session.AuxInfo[] auxOf, Q3Session.AuxInfo[] gslot, MatrixSetup matrix)
         {
             if (!o.AutoAuxOuts && !o.AutoGroupOuts && !o.AutoMatrixOuts) return;
             var free = new Queue<SocketInfo>(Patcher.OutputOrder(s.Sockets(true)).Where(x => !x.Name.StartsWith("0:") && s.IsOutputFree(x)));
@@ -419,9 +509,13 @@ namespace Rider2Q3
             {
                 foreach (var a in list) { take(type, a.Index); foreach (var leg in a.Legs) take(Q3Session.TypeBusRight, leg); }
             };
-            if (o.AutoAuxOuts) legs(s.AuxOrder(), Q3Session.TypeAux);
-            if (o.AutoGroupOuts) legs(s.GroupOrder(), Q3Session.TypeGroup);
-            if (o.AutoMatrixOuts) for (int j = 0; j < s.Count(Q3Session.TypeMatrixOut); j++) take(Q3Session.TypeMatrixOut, j);
+            Func<Q3Session.AuxInfo[], HashSet<int>> used = arr => new HashSet<int>(arr == null ? Enumerable.Empty<int>() : arr.Where(a => a != null).Select(a => a.Index));
+            var auxUsed = used(auxOf); var grpUsed = used(gslot);
+            if (o.AutoAuxOuts) legs(s.AuxOrder().Where(a => auxUsed.Contains(a.Index)).ToList(), Q3Session.TypeAux);
+            if (o.AutoGroupOuts) legs(s.GroupOrder().Where(a => grpUsed.Contains(a.Index)).ToList(), Q3Session.TypeGroup);
+            if (o.AutoMatrixOuts && matrix != null)
+                for (int j = 0; j < s.Count(Q3Session.TypeMatrixOut) && j < matrix.Outputs.Count; j++)
+                    if (matrix.Outputs[j].Sends.Count > 0 || matrix.Outputs[j].Name.Trim().Length > 0) take(Q3Session.TypeMatrixOut, j);
             log.Add("Auto-route: " + n + " outputs patched" + (free.Count == 0 ? " (no free outputs left)" : ""));
         }
 

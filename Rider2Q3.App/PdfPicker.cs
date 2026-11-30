@@ -45,14 +45,19 @@ namespace Rider2Q3.App
             _scroll = new ScrollViewer { Content = _stack, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, Background = Ui.Bg };
             WireDrawing();
 
-            var help = new TextBlock
-            {
-                Text = "Each outlined box is one table: cyan reads as the input list, amber as the output list. Click a column's label to say what it holds. " +
-                       "Drag a line to move a column edge, double-click in a box to add one, right-click a line to remove it. Drag on empty paper to mark a table the app missed.",
-                Foreground = Ui.Ink, FontSize = 13, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(18, 14, 18, 12)
-            };
+            var helpBar = new DockPanel { Margin = new Thickness(18, 12, 18, 10) };
+            var helpKey = Ui.HelpKey("PDF column picker",
+                Tuple.Create("Cyan / Amber", "Cyan boxes read as Inputs, Amber boxes read as Outputs"),
+                Tuple.Create("Column chip", "Click a column label above the box to assign what it holds"),
+                Tuple.Create("Drag divider", "Move a column edge; double-click in a box to add one; right-click to remove"),
+                Tuple.Create("Drag paper", "Draw a box around a table the app missed; Delete removes selected table"),
+                Tuple.Create("Page Up / Down", "Switch pages (or Ctrl + Left / Right)"));
+            DockPanel.SetDock(helpKey, Dock.Right);
+            helpBar.Children.Add(helpKey);
+            helpBar.Children.Add(new TextBlock { Text = "Cyan = inputs, Amber = outputs. Click column labels to assign fields, or drag edges to adjust.", Foreground = Ui.Dim, FontSize = 13, VerticalAlignment = VerticalAlignment.Center });
+            var help = helpBar;
 
-            var zoom = Ui.Row(4, Ui.Key("−", () => Zoom(1 / 1.2), "Zoom out"), _zoomText, Ui.Key("+", () => Zoom(1.2), "Zoom in"), Ui.Key("Fit width", FitWidth));
+            var zoom = Ui.Row(6, Ui.Key("−", () => Zoom(1 / 1.2), "Zoom out", "iconbtn"), _zoomText, Ui.Key("+", () => Zoom(1.2), "Zoom in", "iconbtn"), Ui.Key("Fit width", FitWidth));
             var side = new ScrollViewer
             {
                 Content = Ui.Col(16, Section("Pages", _pages), Section("Table", _tablePane), Section("Zoom", zoom)),
@@ -68,7 +73,7 @@ namespace Rider2Q3.App
 
             KeyDown += (s, e) =>
             {
-                if (e.Source is TextBox) return;
+                if (Ui.IsTyping(e.Source, this)) return;
                 if ((e.Key == Key.Delete || e.Key == Key.Back) && _sel != null) { RemoveTable(_sel); e.Handled = true; }
                 else if (e.Key == Key.PageDown || e.Key == Key.Right && (e.KeyModifiers & KeyModifiers.Control) != 0) { GoPage(_page + 1); e.Handled = true; }
                 else if (e.Key == Key.PageUp || e.Key == Key.Left && (e.KeyModifiers & KeyModifiers.Control) != 0) { GoPage(_page - 1); e.Handled = true; }
@@ -94,7 +99,7 @@ namespace Rider2Q3.App
 
         // ------------------------------------------------------------ geometry
 
-        double[] Box { get { return _doc.Pages[Math.Max(0, Math.Min(_doc.Pages.Count - 1, _page - 1))]; } }
+        double[] Box { get { return _doc.Pages.Count == 0 ? new double[] { 0, 0, 595, 842 } : _doc.Pages[Math.Max(0, Math.Min(_doc.Pages.Count - 1, _page - 1))]; } }
         double PX(double x) { return (x - Box[0]) * _s; }
         double PY(double y) { return (Box[3] - y) * _s; }
         double FromX(double px) { return px / _s + Box[0]; }
@@ -478,11 +483,14 @@ namespace Rider2Q3.App
             _tablePane.Children.Add(Ui.Row(6, inB, outB));
 
             var lines = PdfLayout.LinesIn(_doc, r);
-            var hdrText = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Foreground = Ui.Ink, FontSize = 12.5, Width = 190, TextWrapping = TextWrapping.Wrap,
+            var hdrText = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Foreground = Ui.Ink, FontSize = 12.5, TextWrapping = TextWrapping.Wrap,
                 Text = r.HeaderLines == 0 ? "Every line is read" : "Top " + r.HeaderLines + " line" + (r.HeaderLines == 1 ? "" : "s") + " skipped (shaded)" };
-            _tablePane.Children.Add(Ui.Row(6,
-                Ui.Key("−", () => { r.HeaderLines = Math.Max(0, r.HeaderLines - 1); Changed(); }, "Read one more line at the top"), hdrText,
-                Ui.Key("+", () => { r.HeaderLines = Math.Min(lines.Count, r.HeaderLines + 1); Changed(); }, "Skip one more line at the top (titles, the header)")));
+            var hdrRow = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), ColumnSpacing = 8 };
+            var hm = Ui.Key("−", () => { r.HeaderLines = Math.Max(0, r.HeaderLines - 1); Changed(); }, "Read one more line at the top", "iconbtn");
+            var hp = Ui.Key("+", () => { r.HeaderLines = Math.Min(lines.Count, r.HeaderLines + 1); Changed(); }, "Skip one more line at the top (titles, the header)", "iconbtn");
+            Grid.SetColumn(hdrText, 1); Grid.SetColumn(hp, 2);
+            hdrRow.Children.Add(hm); hdrRow.Children.Add(hdrText); hdrRow.Children.Add(hp);
+            _tablePane.Children.Add(hdrRow);
 
             var again = Ui.Key("Guess columns again", () => { PdfLayout.Suggest(_doc, r); Changed(); }, "Find the column edges and labels again for this box");
             var copy = Ui.Key("Same columns on other pages", () => CopyToPages(r), "Use these column edges and labels for this list on every other page");

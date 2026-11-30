@@ -26,18 +26,20 @@ namespace Rider2Q3.App
                 { Setters = { new Avalonia.Styling.Setter(ContentControl.VerticalContentAlignmentProperty, VerticalAlignment.Center) } });
             foreach (var cls in new[] { "typedbox", "pick" })
                 g.Styles.Add(new Avalonia.Styling.Style(x => Avalonia.Styling.Selectors.Class(Avalonia.Styling.Selectors.OfType<Border>(x), cls))
-                    { Setters = { new Avalonia.Styling.Setter(Layoutable.HeightProperty, 24.0) } });
+                    { Setters = { new Avalonia.Styling.Setter(Layoutable.HeightProperty, 28.0) } });
         }
 
-        /// <summary>Output sockets: L, plus R under it on a stereo mix. Picking L fills R with the next socket when it is free.</summary>
+        /// <summary>Output sockets: L, plus R under it on a stereo mix. Fixed 22px badge column keeps mono and stereo dropdowns uniformly aligned on both sides.</summary>
         Control OutSocketsCell()
         {
             Func<string, int, Control> leg = (tag, i) =>
             {
                 var pc = new PickCell(i == 0 ? "OutLText" : "OutRText", o => SocketItems(SockItem.Out, false), (o, it) => PickOut((OutRow)o, i, (SockItem)it.Value), placeholder: "not patched");
-                var t = new TextBlock { Text = tag, Foreground = Ui.Lavender, FontWeight = FontWeight.SemiBold, FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0), Width = 12 };
+                pc.HorizontalAlignment = HorizontalAlignment.Stretch;
+                pc.Margin = new Thickness(0, 4, 4, 4);
+                var t = new TextBlock { Text = tag, Foreground = Ui.Lavender, FontWeight = FontWeight.SemiBold, FontSize = 11.5, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
                 t.Bind(Visual.IsVisibleProperty, new Binding("Stereo"));
-                var g = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
+                var g = new Grid { ColumnDefinitions = new ColumnDefinitions("22,*") };
                 Grid.SetColumn(pc, 1);
                 g.Children.Add(t); g.Children.Add(pc);
                 return g;
@@ -77,8 +79,7 @@ namespace Rider2Q3.App
                 Status("Aux " + me.Mix + " " + me.Name + " is now stereo: pick its R socket. No L / R mix next to it to join.");
                 return;
             }
-            int ri = _outputs.IndexOf(right);
-            var keep = _mixEdited ? MixCells().Select(c => c.Where((v, m) => m != ri).ToArray()).ToArray() : null;
+            var snap = SnapshotMix();
             var l = left.Sockets.Count > 0 ? left.Sockets[0] : ""; var r = right.Sockets.Count > 0 ? right.Sockets[0] : "";
             left.Sockets = l.Length > 0 || r.Length > 0 ? new List<string> { l, r } : new List<string>();
             left.BoxOuts.AddRange(right.BoxOuts); left.BoxOuts.Sort();
@@ -92,7 +93,7 @@ namespace Rider2Q3.App
             RefreshOutputs();
             var lv = _outRows.FirstOrDefault(x => x.R == left);
             if (lv != null) _gOut.SelectedItem = lv;
-            BuildMix(keep); BuildPatch(); UpdateSummary();
+            BuildMixFromSnapshot(snap, false); BuildPatch(); UpdateSummary();
             Status(left.Name + " + " + right.Name + " are now one stereo mix: Aux " + left.Mix + ". Mixes after it moved up one.");
         }
 
@@ -120,15 +121,19 @@ namespace Rider2Q3.App
             foreach (var x in _outputs) if (x.Mix > left.Mix) x.Mix++;
             right.Mix = left.Mix + 1;
 
-            string[][] keep = null;
-            if (_mixEdited) keep = MixCells().Select(c => { var l = c.ToList(); if (i < l.Count) l.Insert(i + 1, l[i]); return l.ToArray(); }).ToArray();
+            var snap = SnapshotMix();
+            foreach (var inp in _inputs)
+            {
+                string val;
+                if (snap.TryGetValue(Tuple.Create(inp, left), out val)) snap[Tuple.Create(inp, right)] = val;
+            }
             _outputs.Insert(i + 1, right);
             var nv = new OutRow(right) { Kind = KindOf(right) }; nv.Edited += OutputEdited;
             var lv = _outRows.FirstOrDefault(x => x.R == left);
             _outRows.Insert(lv == null ? _outRows.Count : _outRows.IndexOf(lv) + 1, nv);
             RefreshOutputs();
             if (lv != null) _gOut.SelectedItem = lv;
-            BuildMix(keep); BuildPatch(); UpdateSummary();
+            BuildMixFromSnapshot(snap, false); BuildPatch(); UpdateSummary();
             Status("Split back into Aux " + left.Mix + " " + left.Name + " and Aux " + right.Mix + " " + right.Name + ".");
         }
     }

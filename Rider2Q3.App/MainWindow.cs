@@ -33,13 +33,18 @@ namespace Rider2Q3.App
         ObservableCollection<MixRow> _mixRows = new ObservableCollection<MixRow>();
         List<SocketInfo> _inSock = new List<SocketInfo>(), _outSock = new List<SocketInfo>();
 
-        DataGrid _gIn, _gOut, _gPatch;
+        DataGrid _gIn, _gOut, _gPatchIn, _gPatchOut;
+        List<InputRow> _mixInRef = new List<InputRow>();
+        List<OutputRow> _mixOutRef = new List<OutputRow>();
+        Expander _logExpander;
+        Grid _patchProgress;
         MixMatrix _mx;
         TextBlock _mxInfo;
         StripView _strip;
         IndexPick _cbInStart, _cbOutStart;
         TextBox _log;
-        TextBlock _status, _infoSession, _infoTemplate, _infoConsole, _infoList, _lblStructure, _lblTemplate, _mixEmpty;
+        TextBlock _status, _infoPillText, _lblStructure, _lblTemplate, _mixEmpty;
+        Border _infoPill;
         readonly Dictionary<string, ToggleButton> _opt = new Dictionary<string, ToggleButton>();
         readonly List<Button> _pageKeys = new List<Button>();
         readonly List<Control> _pages = new List<Control>();
@@ -56,7 +61,7 @@ namespace Rider2Q3.App
             Icon = Ui.AppIcon();
             // the dark top bar is the title bar (system caption buttons stay)
             ExtendClientAreaToDecorationsHint = true;
-            ExtendClientAreaTitleBarHeightHint = 64;
+            ExtendClientAreaTitleBarHeightHint = 56;
             Width = 1520; Height = 960; MinWidth = 1120; MinHeight = 700;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
@@ -72,7 +77,7 @@ namespace Rider2Q3.App
             AddPage(pages, "Mixes", "", "Send levels from every channel to every mix", _pgMix = MixPage(), true);
             AddPage(pages, "Groups", "", "Group busses and which channels feed them", _pgGroups = GroupsPage(), false);
             AddPage(pages, "Matrix", "", "Matrix inputs, outputs and send levels", _pgMatrix = MatrixPage(), false);
-            AddPage(pages, "Patch", "", "Every socket, gain and 48V in one sheet", _pgPatch = PatchPage(), true);
+            AddPage(pages, "Patch", "", "Inputs on the left, outputs on the right", _pgPatch = PatchPage(), false);
             AddPage(pages, "Build", "", "Template, structure and what goes into the showfile", _pgBuild = BuildPage(), false);
             var structure = NavKey("Structure", "", EditStructure, "Session structure (Ctrl+T)");
             structure.Margin = new Thickness(0, 0, 0, 16); structure.HorizontalAlignment = HorizontalAlignment.Center;
@@ -105,7 +110,9 @@ namespace Rider2Q3.App
                 if (p != null && !StartDropped(p)) ImportFile(p);
             });
             KeyDown += OnKey;
-            Opened += (s, e) => { StartUndo(); _blank = Capture(); if (Program.StartFile != null && File.Exists(Program.StartFile)) ImportFile(Program.StartFile); else ShowStart(); };
+            Opened += (s, e) => { AppLog.Snapshot = SafeJson; AppLog.ShowCrash = t => Alert.Show(this, "List2DiGiCo", t); StartUndo(); _blankJson = _savedJson = SafeJson(); if (Program.StartFile != null && File.Exists(Program.StartFile)) ImportFile(Program.StartFile); else ShowStart(); };
+            Closing += OnWindowClosing;
+            Closed += (s, e) => { if (_undoTimer != null) _undoTimer.Stop(); };
         }
 
         // ------------------------------------------------------------ shell
@@ -125,7 +132,7 @@ namespace Rider2Q3.App
                 Child = logo ?? new TextBlock { Text = "L2", FontWeight = FontWeight.Bold, FontSize = 16, Foreground = Ui.Navy, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
                 Margin = new Thickness(0, OperatingSystem.IsMacOS() ? 40 : 14, 0, 18), HorizontalAlignment = HorizontalAlignment.Center
             };
-            ToolTip.SetTip(mark, "List2DiGiCo: input / output list to Quantum showfile");
+            ToolTip.SetTip(mark, "List2DiGiCo V" + BootScreen.AppVersion + ": input / output list to Quantum showfile");
             _keysPanel = new StackPanel { Spacing = 4, HorizontalAlignment = HorizontalAlignment.Center };
             var d = new DockPanel { LastChildFill = true };
             DockPanel.SetDock(mark, Avalonia.Controls.Dock.Top);
@@ -136,36 +143,39 @@ namespace Rider2Q3.App
 
         static Button NavKey(string text, string glyph, Action click, string tip)
         {
-            var b = new Button { Content = Ui.Col(4, Ui.Icon(glyph, 19, text.Substring(0, 1)), new TextBlock { Text = text, FontSize = 11.5, HorizontalAlignment = HorizontalAlignment.Center }) };
+            var b = new Button { Content = Ui.Col(4, Ui.Icon(glyph, 19, text.Substring(0, 1)), new TextBlock { Text = text, FontFamily = Ui.Tight, FontSize = 12, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center }) };
             b.Classes.Add("nav");
             b.Click += (s, e) => click();
             ToolTip.SetTip(b, tip);
             return b;
         }
 
-        /// <summary>Page header: title and what the page is for, the session at a glance, and the file actions (it is also the title bar).</summary>
+        /// <summary>Compact page header: page title, single session summary pill (full details in tooltip), and file actions on one aligned row.</summary>
         Control Header()
         {
-            _pageTitle = new TextBlock { FontSize = 28, FontWeight = FontWeight.Light, Foreground = Ui.Ink };
-            _pageSub = new TextBlock { FontSize = 13, Foreground = Ui.Dim, Margin = new Thickness(0, 2, 0, 0) };
-            Func<string, TextBlock, Control> pair = (label, value) =>
+            _pageTitle = new TextBlock { FontFamily = Ui.Tight, FontSize = 26, FontWeight = FontWeight.Bold, Foreground = Ui.Ink, VerticalAlignment = VerticalAlignment.Center };
+            _pageSub = new TextBlock { FontSize = 12.5, Foreground = Ui.Dim, IsVisible = false };
+            _infoPillText = new TextBlock { Foreground = Ui.Cyan, FontFamily = Ui.Tight, FontSize = 13, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+            _infoPill = new Border
             {
-                value.Foreground = Ui.Cyan; value.FontSize = 12.5; value.VerticalAlignment = VerticalAlignment.Center;
-                var l = new TextBlock { Text = label, Foreground = Ui.Dim, FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center };
-                return new Border { Background = Ui.Panel, CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 4), Child = Ui.Row(6, l, value) };
+                Background = Ui.Panel, BorderBrush = Ui.Line, BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 5), Margin = new Thickness(14, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center, Child = _infoPillText
             };
-            _infoSession = new TextBlock(); _infoTemplate = new TextBlock(); _infoConsole = new TextBlock(); _infoList = new TextBlock();
-            var info = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) };
-            foreach (var c in new[] { pair("Session", _infoSession), pair("List", _infoList), pair("Console", _infoConsole), pair("Template", _infoTemplate) }) { c.Margin = new Thickness(0, 0, 8, 6); info.Children.Add(c); }
+
+            var left = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(_infoPill, 1);
+            _infoPill.HorizontalAlignment = HorizontalAlignment.Left;
+            left.Children.Add(_pageTitle); left.Children.Add(_infoPill);
 
             var actions = Ui.Row(8,
-                Ui.Key("Open…", () => ImportFile(null), "A list (PDF, Excel, CSV, TSV), a project (.r2q) or an existing showfile (.ses) (Ctrl+O). You can also drop a file on the window."),
+                Ui.Key("Open…", () => ImportFile(null), "A list (PDF, Excel, CSV, TSV), a project (.l2d) or an existing showfile (.ses) (Ctrl+O). You can also drop a file on the window."),
                 Ui.Key("Paste", PasteAny, "Paste cells copied from Excel or Google Sheets (Ctrl+Shift+V)"),
                 Ui.Key("Save showfile", SaveShowfile, "Write the Quantum3 .ses file (Ctrl+S)", "lav"));
-            actions.VerticalAlignment = VerticalAlignment.Top;
-            actions.Margin = new Thickness(0, OperatingSystem.IsWindows() ? 44 : 4, 0, 0);
-            var left = Ui.Col(0, _pageTitle, _pageSub, info);
-            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 18, 20, 10) };
+            actions.VerticalAlignment = VerticalAlignment.Center;
+            actions.Margin = new Thickness(12, 0, OperatingSystem.IsWindows() ? 136 : 0, 0);
+
+            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 14, 20, 12), MinHeight = 42 };
             Grid.SetColumn(actions, 1);
             g.Children.Add(left); g.Children.Add(actions);
             return g;
@@ -193,7 +203,7 @@ namespace Rider2Q3.App
             for (int k = 0; k < _pages.Count; k++) { _hosts[k].IsVisible = k == i; _pageKeys[k].Classes.Set("on", k == i); }
             _pageTitle.Text = _pageText[i][0]; _pageSub.Text = _pageText[i][1];
             var p = _pages[i];
-            if (p == _pgMix && !_mixEdited) BuildMix();
+            if (p == _pgMix && (_mixRows.Count != _inputs.Count || (_mixRows.Count > 0 && _mixRows[0].Count != _outputs.Count))) BuildMixFromSnapshot(SnapshotMix(), false);
             if (p == _pgGroups) BuildGroups();
             if (p == _pgMatrix) BuildMatrix();
             if (p == _pgPatch) BuildPatch();
@@ -209,8 +219,9 @@ namespace Rider2Q3.App
                 if (e.Key == Key.Escape) { e.Handled = true; if (HasWork) HideStart(); else StartHome(); }
                 return;
             }
+            bool typing = Ui.IsTyping(e.Source, this);
             bool cmd = (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0;
-            if (!cmd && e.Key == Key.Delete && !(e.Source is TextBox))
+            if (!cmd && e.Key == Key.Delete && !typing)
             {
                 if (_hosts[0].IsVisible && _gIn.SelectedItems.Count > 0) { DeleteChannels(); e.Handled = true; }
                 else if (_hosts[1].IsVisible && _gOut.SelectedItems.Count > 0) { DeleteMixes(); e.Handled = true; }
@@ -218,7 +229,6 @@ namespace Rider2Q3.App
             }
             if (!cmd) return;
             bool shift = (e.KeyModifiers & KeyModifiers.Shift) != 0;
-            bool typing = e.Source is TextBox;
             if (e.Key == Key.O) ImportFile(null);
             else if (e.Key == Key.S && shift) SaveProject(false);
             else if (e.Key == Key.S) SaveShowfile();
@@ -256,26 +266,6 @@ namespace Rider2Q3.App
             return c;
         }
 
-        /// <summary>How the grid is edited: ✎ cells are typed, ▾ cells are chosen from a list.</summary>
-        static Control Legend(bool multi = false)
-        {
-            Func<string, string, IBrush, Control> one = (mark, text, b) =>
-            {
-                var m = new Border { Background = Ui.Raised, CornerRadius = new CornerRadius(5), Width = 22, Height = 22, Child = new TextBlock { Text = mark, Foreground = b, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FontSize = 12 } };
-                return Ui.Row(6, m, new TextBlock { Text = text, Foreground = Ui.Dim, FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center });
-            };
-            var p = Ui.Row(16, one("✎", "click and type", Ui.Ink), one("▾", "click and choose", Ui.Lavender));
-            if (multi)
-            {
-                var m = one("⇧", "Shift / Ctrl + click rows to edit several at once", Ui.Lavender);
-                ToolTip.SetTip(m, "Select several channels (Shift + click a range, Ctrl + click single rows, Ctrl + A all). Then a mic, role or 48V chosen on one of them, or set in the bar above the list, goes to all of them.");
-                p.Children.Add(m);
-            }
-            p.Margin = new Thickness(10, 0, 0, 0);
-            p.VerticalAlignment = VerticalAlignment.Center; p.MinHeight = 36;
-            return p;
-        }
-
         static TextBlock Hint(string t)
         {
             var h = Ui.Text(t, "dim", 12);
@@ -286,12 +276,15 @@ namespace Rider2Q3.App
 
         static DataGrid NewGrid()
         {
-            return new DataGrid
+            var g = new DataGrid
             {
                 AutoGenerateColumns = false, CanUserReorderColumns = false, CanUserSortColumns = false, CanUserResizeColumns = true,
-                SelectionMode = DataGridSelectionMode.Extended, HeadersVisibility = DataGridHeadersVisibility.Column, RowHeight = 34,
+                SelectionMode = DataGridSelectionMode.Extended, HeadersVisibility = DataGridHeadersVisibility.Column, RowHeight = 40,
                 Margin = new Thickness(16, 0, 16, 12)
             };
+            // faint zebra: recycled rows get their class from their current index
+            g.LoadingRow += (s, e) => e.Row.Classes.Set("alt", e.Row.Index % 2 == 1);
+            return g;
         }
 
         static DataGridTextColumn TextCol(string header, string path, double width = 0, bool readOnly = false)
@@ -311,9 +304,10 @@ namespace Rider2Q3.App
         /// <summary>Channel / aux number chip in the scribble-strip colour.</summary>
         static Control Chip(string numberPath, string brushPath)
         {
-            var t = new TextBlock { FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FontSize = 12.5 };
+            var t = new TextBlock { FontFamily = Ui.Tight, FontWeight = FontWeight.ExtraBold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FontSize = 13 };
             t.Bind(TextBlock.TextProperty, new Binding(numberPath) { StringFormat = "{0:00}" });
             var b = new Border { CornerRadius = new CornerRadius(5), MinWidth = 36, Padding = new Thickness(5, 0), Height = 24, Child = t, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(8, 0, 0, 0) };
+            b.Classes.Add("addon-chnum");   // FollowPanel lines the "+ add" key up with this
             if (brushPath.StartsWith("#")) b.Background = new SolidColorBrush(Color.Parse(brushPath));
             else b.Bind(Border.BackgroundProperty, new Binding(brushPath));
             return b;
@@ -361,8 +355,8 @@ namespace Rider2Q3.App
                 t.HorizontalAlignment = HorizontalAlignment.Center;
                 return t;
             }));
-            _gIn.Columns.Add(TypedCol(_gIn, "Gain dB", "Gain", 76, o => ((InRow)o).Gain, (o, v) => ((InRow)o).Gain = v, "Analog gain, -20 to +60 dB"));
-            _gIn.Columns.Add(TypedCol(_gIn, "HPF Hz", "Hpf", 74, o => ((InRow)o).Hpf, (o, v) => ((InRow)o).Hpf = v, "20 to 1000 Hz, or off"));
+            _gIn.Columns.Add(TypedCol(_gIn, "Gain dB", "Gain", 78, o => ((InRow)o).Gain, (o, v) => ((InRow)o).Gain = v, "Analog gain, -20 to +60 dB", mono: true));
+            _gIn.Columns.Add(TypedCol(_gIn, "HPF Hz", "Hpf", 76, o => ((InRow)o).Hpf, (o, v) => ((InRow)o).Hpf = v, "20 to 1000 Hz, or off", mono: true));
             _gIn.Columns.Add(TemplateCol<InRow>("EQ", 92, r => { var m = new MiniEq { Margin = new Thickness(6, 0), VerticalAlignment = VerticalAlignment.Center, Cursor = new Cursor(StandardCursorType.Hand) }; ToolTip.SetTip(m, "Click to edit HPF and EQ in the channel strip"); m.PointerPressed += (s, e) => ShowStrip(true); return m; }));
             _gIn.Columns.Add(PickCol("Role", 112, () => new PickCell("Role", o => _lib.Roles.Select(x => x.Role).Distinct().Select(x => new PickItem { Text = x, Value = x }),
                 (o, it) => { foreach (var r in Targets((InRow)o)) RoleChosen(r, (string)it.Value); BulkStatus((InRow)o, "role " + it.Value); }, "+ Add role…", o => AddRole((InRow)o), "none")));
@@ -382,27 +376,44 @@ namespace Rider2Q3.App
 
             _strip = new StripView(_lib);
             _strip.SetSockets(SockItem.In);
+            _strip.Changed += () => { UpdateSummary(); BuildPatch(); };
             _strip.Prev += () => MoveSel(-1);
             _strip.Next += () => MoveSel(1);
             _strip.CopyToRole += CopyToRole;
             var side = new ScrollViewer { Content = _strip, Margin = new Thickness(0, 0, 14, 14), VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
 
+            var inArea = new FollowPanel(_gIn, UiAdd.Line("+ Channel", AddChannel, "Add a new input channel after the last one"), "Ch");
             var body = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-            Grid.SetColumn(_gIn, 0); Grid.SetColumn(side, 1);
-            body.Children.Add(_gIn); body.Children.Add(side);
+            Grid.SetColumn(inArea, 0); Grid.SetColumn(side, 1);
+            body.Children.Add(inArea); body.Children.Add(side);
 
             var stripKey = Ui.Toggle("Channel strip");
             stripKey.IsChecked = false; side.IsVisible = false; _stripKey = stripKey;
             stripKey.MinHeight = 36;
             stripKey.IsCheckedChanged += (s, e) => side.IsVisible = stripKey.IsChecked == true;
             ToolTip.SetTip(stripKey, "Show or hide the channel strip (EQ, gain, HPF of the selected channel)");
+            var moreMenu = new MenuFlyout();
+            var miOrder = new MenuItem { Header = "Channel order…" };
+            miOrder.Click += async (s, e) => Status(await ChannelOrder());
+            var miReapply = new MenuItem { Header = "Re-apply rules from config" };
+            miReapply.Click += (s, e) => { ReloadLib(); Reanalyze(); };
+            var miFolder = new MenuItem { Header = "Open rules folder" };
+            miFolder.Click += (s, e) => OpenConfig();
+            var miLogs = new MenuItem { Header = "Open log folder" };
+            miLogs.Click += (s, e) => OpenLogs();
+            moreMenu.Items.Add(miOrder); moreMenu.Items.Add(miReapply); moreMenu.Items.Add(miFolder); moreMenu.Items.Add(miLogs);
+            var moreBtn = Ui.Key("More ▾", () => { }, "Channel order, re-apply rules, rules folder");
+            moreBtn.Flyout = moreMenu;
             var bar = Toolbar(
-                Ui.Key("+ Channel", AddChannel), Ui.Key("Delete", DeleteChannels, "Delete the selected channels"),
-                Ui.Key("Channel order…", async () => Status(await ChannelOrder())),
-                Ui.Key("Re-apply rules", () => { ReloadLib(); Reanalyze(); }, "Mic gain / 48V and role HPF + EQ from the config files"),
-                Ui.Key("Rules folder", OpenConfig, "Mic and instrument rule files"),
+                Ui.Key("+ Channel", AddChannel),
+                Ui.Key("Delete", DeleteChannels, "Delete the selected channels (Delete key)"),
                 stripKey,
-                Legend(true));
+                moreBtn,
+                Ui.HelpKey("Inputs",
+                    Tuple.Create("✎ cells", "Click and type; Enter confirms, Esc cancels"),
+                    Tuple.Create("▾ cells", "Click to pick from a searchable list"),
+                    Tuple.Create("Multi-select", "Tick checkboxes or Shift/Ctrl + click rows to edit mic, 48V, gain, HPF, role or notes on all at once"),
+                    Tuple.Create("EQ curve", "Click any mini EQ cell to open the channel strip")));
             _bulkBar = new Border
             {
                 IsVisible = false, Margin = new Thickness(16, 0, 34, 10), Padding = new Thickness(14, 10), CornerRadius = new CornerRadius(8),
@@ -427,17 +438,23 @@ namespace Rider2Q3.App
                 ToolTip.SetTip(t, "Stereo joins this mix with its L / R partner row (e.g. Drums L + Drums R): one aux, two output sockets");
                 return t;
             }));
-            _gOut.Columns.Add(TypedCol(_gOut, "Stagebox outs", "Outs", 120, o => ((OutRow)o).Outs, (o, v) => ((OutRow)o).Outs = v, "The list's stagebox output numbers, e.g. 5, 6"));
-            _gOut.Columns.Add(PickCol("Output sockets", 400, OutSocketsCell));
+            _gOut.Columns.Add(TypedCol(_gOut, "Stagebox outs", "Outs", 122, o => ((OutRow)o).Outs, (o, v) => ((OutRow)o).Outs = v, "The list's stagebox output numbers, e.g. 5, 6", mono: true));
+            _gOut.Columns.Add(PickCol("Output sockets", 280, OutSocketsCell));
             _gOut.Columns.Add(TextCol("Mix type", "Kind", 0, true));
             _gOut.Columns[_gOut.Columns.Count - 1].Width = new DataGridLength(1, DataGridLengthUnitType.Star);
             _gOut.Columns.Add(BinCol(o => { _gOut.SelectedItem = o; DeleteMixes(); }, "Delete this mix (Delete key deletes the selected mixes)"));
             _gOut.ItemsSource = _outRows;
-            var bar = Toolbar(Ui.Key("+ Mix", AddMix), Ui.Key("Delete", DeleteMixes, "Delete the selected mixes"),
-                              Ui.Key("Aux order…", async () => Status(await AuxOrder())),
-                              Legend(),
-                              Hint("Stereo joins a mix's L and R rows into one stereo aux. Picking L fills R with the next socket when it is free. The mix type comes from the name."));
-            return Ui.Dock(bar, _gOut);
+            var bar = Toolbar(
+                Ui.Key("+ Mix", AddMix),
+                Ui.Key("Delete", DeleteMixes, "Delete the selected mixes (Delete key)"),
+                Ui.Key("Aux order…", async () => Status(await AuxOrder())),
+                Ui.Key("Stereo first", () => Status(WidthFirst(true)), "Stereo mixes take the first auxes, mono mixes follow"),
+                Ui.Key("Mono first", () => Status(WidthFirst(false)), "Mono mixes take the first auxes, stereo mixes follow (the Quantum3 default)"),
+                Ui.HelpKey("Outputs",
+                    Tuple.Create("Stereo", "Joins a mix's L and R rows into one stereo aux (two output sockets)"),
+                    Tuple.Create("Auto-R", "Picking the L output socket fills R with the next socket when it is free"),
+                    Tuple.Create("Mix type", "Detected automatically from the mix name to suggest monitor mixes")));
+            return Ui.Dock(bar, new FollowPanel(_gOut, UiAdd.Line("+ Mix", AddMix, "Add a new monitor mix after the last one"), "Aux"));
         }
 
         static readonly IValueConverter MixBack = new FuncValueConverter<string, IBrush>(v =>
@@ -467,26 +484,27 @@ namespace Rider2Q3.App
             _pre.Click += (s, e) => Status("Aux sends will be written " + (_pre.IsChecked == true ? "pre-fader." : "post-fader."));
             Button fold = null;
             fold = Ui.Key("Fold all families", () => { var f = !_mx.AllFolded; _mx.FoldAll(f); fold.Content = f ? "Unfold all families" : "Fold all families"; }, "Fold every instrument family into one row; a folded row trims the whole family");
-            var bar = Toolbar(Ui.Key("Rebuild mixes", () => { _mixEdited = false; BuildMix(); Status("Monitor mixes rebuilt from the rules."); }, "Discard edits and rebuild from the rules"), _pre, fold);
-
-            // how to change a level, always in view
-            Func<string, string, Control> how = (key, text) =>
-            {
-                var k = new Border { Background = Ui.Raised, CornerRadius = new CornerRadius(6), Padding = new Thickness(8, 3), Child = new TextBlock { Text = key, FontWeight = FontWeight.SemiBold, FontSize = 12, Foreground = Ui.Lavender } };
-                return Ui.Row(7, k, new TextBlock { Text = text, FontSize = 12.5, Foreground = Ui.Ink, VerticalAlignment = VerticalAlignment.Center });
-            };
-            var tips = new WrapPanel();
-            foreach (var c in new[] { how("Wheel", "on a level: ±1 dB (Shift: ½ dB)"), how("Drag ↕", "on a level: up louder, down quieter"), how("Double-click", "type a level"), how("Right-click", "off / 0 dB / presets"), how("Click a family", "fold it; a folded row moves the whole family") })
-            { c.Margin = new Thickness(0, 0, 18, 6); tips.Children.Add(c); }
-            // colour key of the level cubes
             var ramp = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative) };
             for (int k = 0; k <= 14; k++) { double db = -60 + k * 5; ramp.GradientStops.Add(new GradientStop(MixMatrix.LevelColor(k == 0 ? double.NegativeInfinity : db), k / 14.0)); }
-            var key = Ui.Row(7, new TextBlock { Text = "off / −60", FontSize = 12, Foreground = Ui.Dim, VerticalAlignment = VerticalAlignment.Center },
-                new Border { Width = 160, Height = 12, CornerRadius = new CornerRadius(3), Background = ramp, VerticalAlignment = VerticalAlignment.Center },
-                new TextBlock { Text = "0 dB green · +10 dB red", FontSize = 12, Foreground = Ui.Dim, VerticalAlignment = VerticalAlignment.Center });
-            key.Margin = new Thickness(0, 0, 18, 6);
-            tips.Children.Add(key);
-            var banner = new Border { Background = Ui.Glow(40), BorderBrush = Ui.Line, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(14, 9, 14, 3), Margin = new Thickness(16, 0, 16, 10), Child = tips };
+            var legend = Ui.Row(7,
+                new TextBlock { Text = "off", FontSize = 12, Foreground = Ui.Dim, VerticalAlignment = VerticalAlignment.Center },
+                new Border { Width = 120, Height = 11, CornerRadius = new CornerRadius(3), Background = ramp, VerticalAlignment = VerticalAlignment.Center },
+                new TextBlock { Text = "0 dB · +10", FontSize = 12, Foreground = Ui.Dim, VerticalAlignment = VerticalAlignment.Center });
+            legend.VerticalAlignment = VerticalAlignment.Center;
+            legend.Margin = new Thickness(8, 0, 0, 0);
+
+            var bar = Toolbar(
+                Ui.Key("Auto-suggest mixes", () => { _mixEdited = true; BuildMix(null, false); Status("Monitor mixes suggested from the rules."); }, "Fill every cell with rule-based starting mixes (overwrites current sends)"),
+                Ui.Key("Clear all", () => { _mixEdited = true; BuildMix(null, true); Status("All monitor mix sends cleared to off."); }, "Reset every monitor mix send to off"),
+                _pre,
+                fold,
+                legend,
+                Ui.HelpKey("Monitor mixes",
+                    Tuple.Create("Wheel", "±1 dB over a cell (hold Shift for 0.5 dB; Ctrl + wheel scrolls)"),
+                    Tuple.Create("Drag ↕", "Drag up for louder, down for quieter (Shift for fine control)"),
+                    Tuple.Create("Double-click", "Type an exact level in dB or 'off'"),
+                    Tuple.Create("Right-click", "Quick presets (off / 0 dB / −5 / −10 / −20 dB)"),
+                    Tuple.Create("Family row", "Click a family header to fold it; drag/wheel trims the whole family")));
 
             _mxInfo = new TextBlock { Foreground = Ui.Cyan, FontSize = 13, Margin = new Thickness(18, 8, 16, 12), Text = " " };
             _mx.Hover += s => _mxInfo.Text = s ?? " ";
@@ -497,12 +515,16 @@ namespace Rider2Q3.App
             vbar.Scroll += (s, e) => _mx.ScrollTo(hbar.Value, vbar.Value);
             hbar.Scroll += (s, e) => _mx.ScrollTo(hbar.Value, vbar.Value);
             var overlay = new Canvas();
+            Action cancelInline = null;
+            _mx.Scrolled += () => { if (cancelInline != null) cancelInline(); };
             _mx.TypeRequest += (line, col, rect) =>
             {
+                if (cancelInline != null) cancelInline();
                 var tb = new TextBox { Width = rect.Width, Height = rect.Height, MinHeight = 0, Padding = new Thickness(4, 2), HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center, Text = _mx.CellText(line, col) };
                 Canvas.SetLeft(tb, rect.X); Canvas.SetTop(tb, rect.Y);
                 bool done = false;
-                Action<bool> finish = ok => { if (done) return; done = true; if (ok) _mx.SetTyped(line, col, tb.Text); overlay.Children.Remove(tb); _mx.Focus(); };
+                Action<bool> finish = ok => { if (done) return; done = true; cancelInline = null; if (ok) _mx.SetTyped(line, col, tb.Text); overlay.Children.Remove(tb); _mx.Focus(); };
+                cancelInline = () => finish(true);
                 tb.KeyDown += (s, e) => { if (e.Key == Key.Enter) { finish(true); e.Handled = true; } else if (e.Key == Key.Escape) { finish(false); e.Handled = true; } };
                 tb.LostFocus += (s, e) => finish(true);
                 overlay.Children.Add(tb);
@@ -511,128 +533,266 @@ namespace Rider2Q3.App
             var area = new Grid { RowDefinitions = new RowDefinitions("*,Auto"), ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(16, 0, 10, 0) };
             Grid.SetColumn(vbar, 1); Grid.SetRow(hbar, 1);
             area.Children.Add(_mx); area.Children.Add(overlay); area.Children.Add(vbar); area.Children.Add(hbar); area.Children.Add(_mixEmpty);
-            return Ui.Dock(Ui.Col(0, bar, banner), area, _mxInfo);
+            return Ui.Dock(bar, area, _mxInfo);
+        }
+
+        /// <summary>ST toggle bound to the row's Stereo: the same join / split and L / R naming as the Inputs and Outputs pages.</summary>
+        static DataGridTemplateColumn StCol<T>(string tip)
+        {
+            return TemplateCol<T>("ST", 64, r =>
+            {
+                var t = Ui.Toggle("ST", "small");
+                t.Bind(ToggleButton.IsCheckedProperty, new Binding("Stereo") { Mode = BindingMode.TwoWay });
+                t.HorizontalAlignment = HorizontalAlignment.Center;
+                ToolTip.SetTip(t, tip);
+                return t;
+            });
+        }
+
+        static DataGridTemplateColumn WarnCol<T>()
+        {
+            return TemplateCol<T>("", 34, r =>
+            {
+                var b = new Border
+                {
+                    Width = 20, Height = 20, CornerRadius = new CornerRadius(10), Background = Ui.Red,
+                    HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                    Child = new TextBlock { Text = "!", Foreground = Brushes.White, FontWeight = FontWeight.Bold, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
+                };
+                b.Bind(ToolTip.TipProperty, new Binding("PatchWarn"));
+                b.Bind(Visual.IsVisibleProperty, new Binding("PatchWarn") { Converter = StringConverters.IsNotNullOrEmpty });
+                return b;
+            });
         }
 
         Control PatchPage()
         {
-            _cbInStart = new IndexPick { Width = 190 };
-            _cbOutStart = new IndexPick { Width = 190 };
+            _cbInStart = new IndexPick { Width = 175 };
+            _cbOutStart = new IndexPick { Width = 175 };
             FillStarts();
-            _gPatch = NewGrid();
-            _gPatch.IsReadOnly = true;
-            _gPatch.Columns.Add(TextCol("Signal", "Signal", 260, true));
-            _gPatch.Columns.Add(TemplateCol<PatchRow>("Socket", 200, r =>
+
+            // Left: editable Input Patch grid (bound live to _inRows)
+            _gPatchIn = NewGrid();
+            _gPatchIn.Margin = new Thickness(12, 0, 12, 8);
+            WireTyped(_gPatchIn);
+            TallRows(_gPatchIn);
+            _gPatchIn.Columns.Add(TemplateCol<InRow>("Ch", 64, r => Chip("ChText", "RoleBrush")));
+            _gPatchIn.Columns.Add(TypedCol(_gPatchIn, "Signal", "Name", 136, o => ((InRow)o).Name, (o, v) => ((InRow)o).Name = v, "Channel name (syncs with Inputs)",
+                "NameR", o => ((InRow)o).NameR, (o, v) => ((InRow)o).NameR = v));
+            _gPatchIn.Columns.Add(PickCol("Socket", 175, InputCell));
+            _gPatchIn.Columns.Add(StCol<InRow>("Stereo channel: this line and the next socket become L / R (names follow the L / R scheme, as on Inputs)"));
+            _gPatchIn.Columns.Add(TypedCol(_gPatchIn, "Gain dB", "Gain", 78, o => ((InRow)o).Gain, (o, v) => ((InRow)o).Gain = v, "Analog gain, -20 to +60 dB", mono: true));
+            _gPatchIn.Columns.Add(TemplateCol<InRow>("48V", 70, r =>
             {
-                var t = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0), Text = r == null ? "" : r.Socket };
-                if (r != null && r.Socket == "not patched") t.Foreground = Ui.Dim;
+                var t = Ui.Toggle("48V", "red small");
+                t.Bind(ToggleButton.IsCheckedProperty, new Binding("Phantom") { Mode = BindingMode.TwoWay });
+                t.HorizontalAlignment = HorizontalAlignment.Center;
                 return t;
             }));
-            _gPatch.Columns.Add(TextCol("Gain dB", "Gain", 104, true));
-            _gPatch.Columns.Add(TemplateCol<PatchRow>("48V", 70, r =>
+            _gPatchIn.Columns.Add(TypedCol(_gPatchIn, "Notes", "Notes", 0, o => ((InRow)o).Notes, (o, v) => ((InRow)o).Notes = v, "Stage / patch notes"));
+            _gPatchIn.Columns.Add(WarnCol<InRow>());
+            _gPatchIn.ItemsSource = _inRows;
+
+            // Right: editable Output Patch grid (bound live to _outRows)
+            _gPatchOut = NewGrid();
+            _gPatchOut.Margin = new Thickness(12, 0, 12, 8);
+            WireTyped(_gPatchOut);
+            TallRows(_gPatchOut);
+            _gPatchOut.Columns.Add(TemplateCol<OutRow>("Aux", 64, r => Chip("Aux", "#3A4A8C")));
+            _gPatchOut.Columns.Add(TypedCol(_gPatchOut, "Signal", "Name", 144, o => ((OutRow)o).Name, (o, v) => ((OutRow)o).Name = v, "Mix name (syncs with Outputs)",
+                "NameR", o => ((OutRow)o).NameR, (o, v) => ((OutRow)o).NameR = v));
+            _gPatchOut.Columns.Add(PickCol("Socket", 215, OutSocketsCell));
+            _gPatchOut.Columns.Add(StCol<OutRow>("Stereo mix: one aux on two output sockets (names follow the L / R scheme, as on Outputs)"));
+            _gPatchOut.Columns.Add(TypedCol(_gPatchOut, "Notes", "Notes", 0, o => ((OutRow)o).Notes, (o, v) => ((OutRow)o).Notes = v, "Output / stage notes"));
+            _gPatchOut.Columns.Add(WarnCol<OutRow>());
+            _gPatchOut.ItemsSource = _outRows;
+
+            var inHead = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(16, 14, 16, 8) };
+            var inTitle = Ui.Text("Inputs", "h"); inTitle.Margin = new Thickness(0, 0, 16, 4);
+            var inLbl = Ui.Text("Ch 1 at", "label"); inLbl.Margin = new Thickness(0, 0, 6, 4);
+            _cbInStart.Margin = new Thickness(0, 0, 8, 4);
+            var inAuto = Ui.Key("Auto patch", () => { int i = Math.Max(0, _cbInStart.SelectedIndex); Patcher.AutoInputs(_inputs, _inSock, i); RefreshInputs(); BuildPatch(); Status("Inputs patched by channel number from " + _cbInStart.SelectedItem + "."); });
+            inAuto.Margin = new Thickness(0, 0, 0, 4);
+            inHead.Children.Add(inTitle); inHead.Children.Add(inLbl); inHead.Children.Add(_cbInStart); inHead.Children.Add(inAuto);
+
+            var outHead = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(16, 14, 16, 8) };
+            var outTitle = Ui.Text("Outputs", "h"); outTitle.Margin = new Thickness(0, 0, 16, 4);
+            var outLbl = Ui.Text("Out 1 at", "label"); outLbl.Margin = new Thickness(0, 0, 6, 4);
+            _cbOutStart.Margin = new Thickness(0, 0, 8, 4);
+            var outAuto = Ui.Key("Auto patch", () => { int i = Math.Max(0, _cbOutStart.SelectedIndex); Patcher.AutoOutputs(_outputs, _outSock, i); RefreshOutputs(); BuildPatch(); Status("Outputs patched from the list's stagebox numbers, starting at " + _cbOutStart.SelectedItem + "."); });
+            outAuto.Margin = new Thickness(0, 0, 0, 4);
+            outHead.Children.Add(outTitle); outHead.Children.Add(outLbl); outHead.Children.Add(_cbOutStart); outHead.Children.Add(outAuto);
+
+            var leftCard = new Border
             {
-                var b = new Border { CornerRadius = new CornerRadius(4), Background = Ui.Red, Padding = new Thickness(7, 2), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = "48V", Foreground = Brushes.White, FontWeight = FontWeight.SemiBold, FontSize = 11 } };
-                b.IsVisible = r != null && r.Phantom;
-                return b;
-            }));
-            _gPatch.Columns.Add(TemplateCol<PatchRow>("Note", 0, r =>
+                Background = Ui.CardBg, BorderBrush = Ui.Line, BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(16), ClipToBounds = true, MinWidth = 420, Margin = new Thickness(0, 0, 4, 12),
+                Child = Ui.Dock(inHead, new FollowPanel(_gPatchIn, UiAdd.Line("+ Input", AddChannel, "Add an input line (a new input channel)"), "Ch"))
+            };
+            var rightCard = new Border
             {
-                var t = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0), Text = r == null ? "" : r.Note };
-                if (r != null && r.Note.Contains("twice")) t.Foreground = Ui.Red;
-                return t;
-            }));
+                Background = Ui.CardBg, BorderBrush = Ui.Line, BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(16), ClipToBounds = true, MinWidth = 340, Margin = new Thickness(4, 0, 0, 12),
+                Child = Ui.Dock(outHead, new FollowPanel(_gPatchOut, UiAdd.Line("+ Output", AddMix, "Add an output line (a new mix)"), "Aux"))
+            };
+            var split = new GridSplitter { ResizeDirection = GridResizeDirection.Columns, Margin = new Thickness(0, 8, 0, 20) };
+            var panes = new Grid { ColumnDefinitions = new ColumnDefinitions("1.25*,8,1*"), Margin = new Thickness(16, 0, 16, 0) };
+            Grid.SetColumn(split, 1); Grid.SetColumn(rightCard, 2);
+            panes.Children.Add(leftCard); panes.Children.Add(split); panes.Children.Add(rightCard);
+
             var bar = Toolbar(
-                Ui.Text("Ch 1 starts at", "label"), _cbInStart,
-                Ui.Key("Auto patch inputs", () => { int i = Math.Max(0, _cbInStart.SelectedIndex); Patcher.AutoInputs(_inputs, _inSock, i); RefreshInputs(); BuildPatch(); Status("Inputs patched by channel number from " + _cbInStart.SelectedItem + "."); }),
-                new Border { Width = 14 },
-                Ui.Text("Stagebox out 1 is", "label"), _cbOutStart,
-                Ui.Key("Auto patch outputs", () => { int i = Math.Max(0, _cbOutStart.SelectedIndex); Patcher.AutoOutputs(_outputs, _outSock, i); RefreshOutputs(); BuildPatch(); Status("Outputs patched from the list's stagebox numbers, starting at " + _cbOutStart.SelectedItem + "."); }),
-                new Border { Width = 14 },
-                Ui.Key("Export patch sheet…", ExportPatch, "CSV for the stage crew"),
-                Ui.Key("Stageboxes…", EditAudioIo, "Name the racks, set each one's stagebox type and the sockets in use (like Audio I/O on the console)", "lav"));
-            var hint = Hint("Patch, gain and 48V are written into the showfile. Change single sockets on the Inputs and Outputs pages or in the channel strip.");
-            hint.Margin = new Thickness(16, 0, 16, 10);
-            return Ui.Dock(Ui.Col(0, bar, hint), _gPatch);
+                Ui.Key("Stageboxes…", EditAudioIo, "Name the racks, set each one's stagebox type and the sockets in use (like Audio I/O on the console)", "lav"),
+                Ui.Key("Export patch sheet…", ExportPatch, "Export CSV patch sheet for the stage crew"),
+                Ui.HelpKey("Patch sheet",
+                    Tuple.Create("Live editing", "Edit Signal, Socket, Gain, 48V and Notes right here — changes sync immediately with Inputs and Outputs."),
+                    Tuple.Create("Auto patch", "Use the start picker on each side to patch all inputs or outputs in order."),
+                    Tuple.Create("Red ! badge", "Appears whenever two signals share the same physical socket.")));
+            return Ui.Dock(bar, panes);
         }
 
         Control BuildPage()
         {
-            _lblTemplate = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Ui.Cyan };
-            _lblStructure = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Ui.Cyan };
-            var tpl = Ui.Card(Ui.Col(10, Ui.Text("Template session", "h"), _lblTemplate, Ui.Row(8, Ui.Key("Use another template…", PickTemplate), Ui.Key("Built-in default", () => { _templatePath = Paths.TemplatePath; TemplateChanged(); }))));
-            var st = Ui.Card(Ui.Col(10, Ui.Text("Session structure", "h"), _lblStructure, Ui.Key("Session structure…", EditStructure)));
-            var proj = Ui.Card(Ui.Col(10, Ui.Text("Project", "h"),
-                new TextBlock { Text = "A project keeps everything set up here (lists, mixes, groups, matrix, structure, stageboxes) to reopen later. Undo: Ctrl+Z, redo: Ctrl+Y.", TextWrapping = TextWrapping.Wrap, Foreground = Ui.Dim, FontSize = 12.5 },
-                Ui.Row(8, Ui.Key("Open…", () => ImportFile(null), "A list, a project (.r2q) or an existing showfile (.ses) (Ctrl+O)"),
-                    Ui.Key("Save project", () => SaveProject(false), "Ctrl+Shift+S"), Ui.Key("Save project as…", () => SaveProject(true)))));
+            // 1. Calm, unified summary strip (one card, 4 clean columns)
+            _statCh = new TextBlock(); _statChSub = new TextBlock();
+            _statMix = new TextBlock(); _statMixSub = new TextBlock();
+            _statPatch = new TextBlock(); _statPatchSub = new TextBlock();
+            _statGrp = new TextBlock(); _statGrpSub = new TextBlock();
 
-            // what goes into the file: one tile per option, title + what it means
-            var tiles = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), ColumnSpacing = 10, RowSpacing = 10 };
-            Action<string, string, string> opt = (key, text, sub) =>
-            {
-                var dot = new Border { Width = 18, Height = 18, CornerRadius = new CornerRadius(9), BorderThickness = new Thickness(2), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 1, 0, 0),
-                    Child = new TextBlock { Text = "✓", FontSize = 11, FontWeight = FontWeight.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
-                dot.Classes.Add("dot");
-                var words = Ui.Col(2, new TextBlock { Text = text, FontSize = 14, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap },
-                                      new TextBlock { Text = sub, FontSize = 12, TextWrapping = TextWrapping.Wrap, Opacity = 0.75 });
-                var g = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = 10 };
-                Grid.SetColumn(words, 1);
-                g.Children.Add(dot); g.Children.Add(words);
-                var t = new ToggleButton { IsChecked = true, Content = g };
-                t.Classes.Add("opt");
-                _opt[key] = t;
-                int i = tiles.Children.Count;
-                if (i % 2 == 0) tiles.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-                Grid.SetRow(t, i / 2); Grid.SetColumn(t, i % 2);
-                tiles.Children.Add(t);
-            };
-            opt("names", "Channel names", "Every input's name on its strip");
-            opt("eq", "HPF and EQ", "From the rules or as you set them");
-            opt("patch", "Patch", "Input and output sockets");
-            opt("preamp", "Gain and 48V", "On the socket each channel uses");
-            opt("auxnames", "Aux names", "Mix names and widths");
-            opt("sends", "Monitor mixes", "All aux send levels");
-            opt("faders", "Faders at 0 dB", "Inputs and auxes");
-            opt("pan", "Pan L / R pairs", "Names ending in L or R");
-            opt("title", "Session title", "As set in Session structure");
-            var save = Ui.Key("Save showfile (.ses)…", SaveShowfile, "Ctrl+S", "go");
-            save.HorizontalAlignment = HorizontalAlignment.Stretch; save.HorizontalContentAlignment = HorizontalAlignment.Center; save.Height = 48; save.FontSize = 15;
-            var write = Ui.Card(Ui.Col(14, Ui.Text("Write into the showfile", "h"), tiles, save), 18);
+            _patchProgress = new Grid { Height = 6, ColumnDefinitions = new ColumnDefinitions("0*,1*") };
+            _patchProgress.Children.Add(new Border { Background = Ui.Cyan, CornerRadius = new CornerRadius(3) });
+            var patchTrack = new Border { Background = Ui.Raised, CornerRadius = new CornerRadius(3), Height = 6, Margin = new Thickness(0, 8, 12, 0), ClipToBounds = true, Child = _patchProgress };
 
-            // the session at a glance
-            Func<string, TextBlock, TextBlock, Control, Control> stat = (label, big, sub, extra) =>
+            Func<string, TextBlock, TextBlock, Control, Control> metric = (label, big, sub, extra) =>
             {
-                big.FontSize = 38; big.FontWeight = FontWeight.Light; big.Foreground = Ui.Ink; big.Margin = new Thickness(0, 4, 0, 0);
+                big.FontSize = 26; big.FontFamily = Ui.Tight; big.FontWeight = FontWeight.Bold; big.Foreground = Ui.Ink; big.Margin = new Thickness(0, 3, 0, 2);
                 sub.FontSize = 12.5; sub.Foreground = Ui.Dim; sub.TextWrapping = TextWrapping.Wrap;
-                var col = Ui.Col(2, new TextBlock { Text = label, FontSize = 13, Foreground = Ui.Ink }, big, sub);
-                if (extra != null) { extra.Margin = new Thickness(0, 10, 0, 0); col.Children.Add(extra); }
-                var c = Ui.Card(col, 18);
-                c.Background = Ui.CardBg;
-                return new Panel { Children = { c, new Border { CornerRadius = new CornerRadius(16), Background = Ui.Glow(55), IsHitTestVisible = false } } };
+                var col = Ui.Col(0, Ui.Text(label, "label"), big, sub);
+                if (extra != null) col.Children.Add(extra);
+                return col;
             };
-            _statCh = new TextBlock(); _statChSub = new TextBlock(); _statMix = new TextBlock(); _statMixSub = new TextBlock();
-            _statPatch = new TextBlock(); _statPatchSub = new TextBlock(); _statGrp = new TextBlock(); _statGrpSub = new TextBlock();
-            _patchBar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Height = 10 };
-            var stats = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*,*,*"), ColumnSpacing = 14 };
-            var tiles4 = new[] { stat("Input channels", _statCh, _statChSub, null), stat("Monitor mixes", _statMix, _statMixSub, null), stat("Patched", _statPatch, _statPatchSub, _patchBar), stat("Groups", _statGrp, _statGrpSub, null) };
-            for (int k = 0; k < 4; k++) { Grid.SetColumn(tiles4[k], k); stats.Children.Add(tiles4[k]); }
 
-            _log = new TextBox { IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap, FontFamily = new FontFamily("Cascadia Mono,Consolas,Menlo,monospace"), FontSize = 12, Foreground = new SolidColorBrush(Color.Parse("#9FE0B0")), BorderThickness = new Thickness(0), Background = Ui.Field, Height = 220 };
-            var logCard = Ui.Card(Ui.Col(10, Ui.Text("Write log", "h"), _log), 18);
+            var summaryGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,1,*,1,*,1,*"), ColumnSpacing = 16 };
+            Func<Border> sep = () => new Border { Width = 1, Background = Ui.Line, Margin = new Thickness(0, 4) };
+            var m0 = metric("Inputs", _statCh, _statChSub, null);
+            var m1 = metric("Monitor mixes", _statMix, _statMixSub, null);
+            var m2 = metric("Patched sockets", _statPatch, _statPatchSub, patchTrack);
+            var m3 = metric("Groups & rate", _statGrp, _statGrpSub, null);
+            Grid.SetColumn(m0, 0);
+            var s1 = sep(); Grid.SetColumn(s1, 1);
+            Grid.SetColumn(m1, 2);
+            var s2 = sep(); Grid.SetColumn(s2, 3);
+            Grid.SetColumn(m2, 4);
+            var s3 = sep(); Grid.SetColumn(s3, 5);
+            Grid.SetColumn(m3, 6);
+            summaryGrid.Children.Add(m0); summaryGrid.Children.Add(s1);
+            summaryGrid.Children.Add(m1); summaryGrid.Children.Add(s2);
+            summaryGrid.Children.Add(m2); summaryGrid.Children.Add(s3);
+            summaryGrid.Children.Add(m3);
+            var summaryCard = Ui.Card(summaryGrid, 18);
 
-            var right = Ui.Col(14, proj, tpl, st);
-            var mid = new Grid { ColumnDefinitions = new ColumnDefinitions("3*,2*"), ColumnSpacing = 14 };
-            Grid.SetColumn(right, 1);
-            mid.Children.Add(write); mid.Children.Add(right);
-            var page = Ui.Col(14, stats, mid, logCard);
-            page.Margin = new Thickness(0, 0, 14, 16);
+            // 2. Left card: clean grouped showfile checklist + primary Export CTA
+            Action<StackPanel, string, string, string> addOpt = (host, key, text, sub) =>
+            {
+                var cb = new CheckBox
+                {
+                    IsChecked = true, Cursor = new Cursor(StandardCursorType.Hand),
+                    Content = Ui.Col(1,
+                        new TextBlock { Text = text, FontSize = 14, FontWeight = FontWeight.Bold, Foreground = Ui.Ink },
+                        new TextBlock { Text = sub, FontSize = 12, Foreground = Ui.Dim, TextWrapping = TextWrapping.Wrap }),
+                    Margin = new Thickness(0, 2, 0, 4)
+                };
+                _opt[key] = cb;
+                host.Children.Add(cb);
+            };
+
+            var grpInputs = Ui.Col(4, Ui.Text("INPUTS & PATCH", "label"));
+            addOpt(grpInputs, "names", "Channel names", "Write channel names onto strips");
+            addOpt(grpInputs, "eq", "HPF & EQ", "Write filters and 4-band EQ settings");
+            addOpt(grpInputs, "patch", "Socket patch", "Patch input and output sockets");
+            addOpt(grpInputs, "preamp", "Preamp gain & 48V", "Set analog gain and phantom on patched sockets");
+            addOpt(grpInputs, "pan", "Pan L / R pairs", "Hard-pan mono channels ending in L / R");
+
+            var grpConsole = Ui.Col(4, Ui.Text("MIXES & CONSOLE", "label"));
+            addOpt(grpConsole, "auxnames", "Aux names & widths", "Write mix names and mono/stereo widths");
+            addOpt(grpConsole, "sends", "Monitor mix sends", "Write all levels from the Mixes page");
+            addOpt(grpConsole, "faders", "Faders at 0 dB", "Set input and aux faders to 0 dB");
+            addOpt(grpConsole, "title", "Session title", "Write title from Session Structure");
+
+            var cols2 = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), ColumnSpacing = 22 };
+            Grid.SetColumn(grpConsole, 1);
+            cols2.Children.Add(grpInputs); cols2.Children.Add(grpConsole);
+
+            var allNone = Ui.Row(4,
+                Ui.Key("All", () => { foreach (var t in _opt.Values) t.IsChecked = true; }, "Include everything", "quiet iconbtn"),
+                Ui.Key("None", () => { foreach (var t in _opt.Values) t.IsChecked = false; }, "Uncheck all", "quiet iconbtn"));
+            var writeHead = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+            Grid.SetColumn(allNone, 1);
+            writeHead.Children.Add(Ui.Text("Showfile export", "h"));
+            writeHead.Children.Add(allNone);
+
+            var save = Ui.Key("Save showfile (.ses)…", SaveShowfile, "Ctrl+S", "go");
+            save.HorizontalAlignment = HorizontalAlignment.Stretch; save.HorizontalContentAlignment = HorizontalAlignment.Center;
+            save.Height = 46; save.FontSize = 15; save.Margin = new Thickness(0, 6, 0, 0);
+            var writeCard = Ui.Card(Ui.Col(16, writeHead, cols2, save), 20);
+
+            // 3. Right card: unified Session & Project settings (1 clean card with dividers)
+            _lblStructure = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Ui.Cyan, FontSize = 13 };
+            _lblTemplate = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Ui.Ink, FontSize = 13 };
+            Func<Border> hdiv = () => new Border { Height = 1, Background = Ui.Line, Margin = new Thickness(0, 4) };
+
+            var secStruct = Ui.Col(8,
+                Ui.Text("SESSION STRUCTURE", "label"),
+                _lblStructure,
+                Ui.Key("Edit structure…", EditStructure, "Channel/bus counts, sample rate, title (Ctrl+T)"));
+            var secTpl = Ui.Col(8,
+                Ui.Text("BASE TEMPLATE", "label"),
+                _lblTemplate,
+                Ui.Row(8, Ui.Key("Choose template…", PickTemplate), Ui.Key("Built-in default", () => { _templatePath = Paths.TemplatePath; TemplateChanged(); }, null, "quiet")));
+            var secProj = Ui.Col(8,
+                Ui.Text("PROJECT FILE (.L2D)", "label"),
+                new TextBlock { Text = "Saves your lists, mixes, groups, matrix, and stageboxes to reopen later.", TextWrapping = TextWrapping.Wrap, Foreground = Ui.Dim, FontSize = 12.5 },
+                Ui.Row(8,
+                    Ui.Key("Save project", () => SaveProject(false), "Ctrl+Shift+S", "lav"),
+                    Ui.Key("Save as…", () => SaveProject(true)),
+                    Ui.Key("Open…", () => ImportFile(null), "Ctrl+O", "quiet")));
+
+            var setupCard = Ui.Card(Ui.Col(14, Ui.Text("Session & project", "h"), secStruct, hdiv(), secTpl, hdiv(), secProj), 20);
+
+            var mid = new Grid { ColumnDefinitions = new ColumnDefinitions("1.2*,1*"), ColumnSpacing = 18 };
+            Grid.SetColumn(setupCard, 1);
+            mid.Children.Add(writeCard); mid.Children.Add(setupCard);
+
+            // 4. Collapsible write log (quiet until you export a showfile)
+            _log = new TextBox
+            {
+                IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap,
+                FontFamily = Ui.Mono, FontSize = 12.5,
+                Foreground = new SolidColorBrush(Color.Parse("#A8E8BA")), BorderThickness = new Thickness(0),
+                Background = Ui.Field, Height = 200, Watermark = "Save a showfile to inspect the detailed write log."
+            };
+            _logExpander = new Expander
+            {
+                Header = Ui.Text("Write log", "h"),
+                IsExpanded = false,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                Background = Ui.CardBg,
+                BorderBrush = Ui.Line,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(14),
+                Padding = new Thickness(14, 10),
+                Content = _log
+            };
+
+            var page = Ui.Col(18, summaryCard, mid, _logExpander);
+            page.Margin = new Thickness(0, 0, 16, 20);
+            page.MaxWidth = 1260;
+            page.HorizontalAlignment = HorizontalAlignment.Stretch;
             return new ScrollViewer { Content = page, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         }
 
         TextBlock _statCh, _statChSub, _statMix, _statMixSub, _statPatch, _statPatchSub, _statGrp, _statGrpSub;
-        StackPanel _patchBar;
 
-        /// <summary>Build page numbers; the patch bar has one pill per tenth: cyan = patched.</summary>
+        /// <summary>Updates the Build page summary strip.</summary>
         void UpdateStats()
         {
             if (_statCh == null) return;
@@ -644,15 +804,14 @@ namespace Rider2Q3.App
             int need = _inputs.Count + _outputs.Sum(o => o.Stereo ? 2 : 1);
             int done = _inputs.Count(r => r.Socket.Length > 0) + _outputs.Sum(o => o.Sockets.Take(o.Stereo ? 2 : 1).Count(x => x.Length > 0));
             _statPatch.Text = need == 0 ? "–" : done + " / " + need;
-            _statPatchSub.Text = need == 0 ? "nothing to patch yet" : need - done == 0 ? "every input and output has a socket" : (need - done) + " not patched yet";
-            _patchBar.Children.Clear();
-            for (int k = 0; k < 10; k++)
+            _statPatchSub.Text = need == 0 ? "nothing to patch yet" : need - done == 0 ? "all sockets patched" : (need - done) + " remaining";
+            if (_patchProgress != null)
             {
-                bool on = need > 0 && done * 10 >= (k + 1) * need;
-                _patchBar.Children.Add(new Border { Width = 22, Height = 8, CornerRadius = new CornerRadius(4), Background = on ? Ui.Cyan : Ui.Raised });
+                _patchProgress.ColumnDefinitions[0].Width = new GridLength(need == 0 ? 0 : done, GridUnitType.Star);
+                _patchProgress.ColumnDefinitions[1].Width = new GridLength(need == 0 ? 1 : Math.Max(0, need - done), GridUnitType.Star);
             }
-            _statGrp.Text = _groups.Count.ToString();
-            _statGrpSub.Text = _groups.Count(g => g.Master) > 0 ? "Master + " + (_groups.Count - 1) + " groups" : "groups";
+            _statGrp.Text = _groups.Count + "  ·  " + (Rate() / 1000) + " kHz";
+            _statGrpSub.Text = _groups.Count(g => g.Master) > 0 ? "Master + " + (_groups.Count - 1) + " sub-groups" : "groups";
         }
 
         // ------------------------------------------------------------ sockets
@@ -704,8 +863,8 @@ namespace Rider2Q3.App
                     Title = "Open a list, a project or a showfile", AllowMultiple = false,
                     FileTypeFilter = new[]
                     {
-                        new FilePickerFileType("Lists, projects, showfiles") { Patterns = new[] { "*.pdf", "*.xlsx", "*.xlsm", "*.csv", "*.tsv", "*.txt", "*" + ProjectExt, "*.ses" } },
-                        new FilePickerFileType("Rider2Q3 project") { Patterns = new[] { "*" + ProjectExt } },
+                        new FilePickerFileType("Lists, projects, showfiles") { Patterns = new[] { "*.pdf", "*.xlsx", "*.xlsm", "*.csv", "*.tsv", "*.txt", "*" + ProjectExt, "*" + LegacyProjectExt, "*.ses" } },
+                        new FilePickerFileType("List2DiGiCo project") { Patterns = new[] { "*" + ProjectExt, "*" + LegacyProjectExt } },
                         new FilePickerFileType("Quantum3 showfile") { Patterns = new[] { "*.ses" } },
                         FilePickerFileTypes.All
                     }
@@ -714,7 +873,7 @@ namespace Rider2Q3.App
                 f = files[0].TryGetLocalPath();
                 if (f == null) return false;
             }
-            if (f.EndsWith(ProjectExt, StringComparison.OrdinalIgnoreCase)) { await OpenProject(f); return true; }
+            if (IsProjectFile(f)) { await OpenProject(f); return true; }
             if (f.EndsWith(".ses", StringComparison.OrdinalIgnoreCase)) { await OpenShowfile(f); return true; }
             try
             {
@@ -760,11 +919,13 @@ namespace Rider2Q3.App
             var d = new ImportDialog(split, source);
             if (!await d.ShowDialog<bool>(this)) { Status("Import cancelled."); return false; }
             bool useIn = d.ImportInputs && split.Inputs.Count > 0, useOut = d.ImportOutputs && split.Outputs.Count > 0;
+            bool hadBoth = _inputs.Count > 0 && _outputs.Count > 0;
+            var snap = hadBoth && !(useIn && useOut) ? SnapshotMix() : null;
             if (useIn) LoadInputs(split.Inputs, d.InCols, d.JoinPairs, d.Renumber);
             if (useOut) LoadOutputs(split.Outputs, d.OutCols, d.JoinPairs);
             _plan = null;
-            _mixEdited = false;
-            BuildMix();
+            if (snap != null) BuildMixFromSnapshot(snap, false);
+            else { BuildMix(); _mixEdited = _inputs.Count > 0 && _outputs.Count > 0; }
             BuildPatch();
             UpdateSummary();
             ShowPage(0);
@@ -777,6 +938,7 @@ namespace Rider2Q3.App
         {
             _inputs = ListParser.ParseInputs(rows, cols, renumber);
             foreach (var r in _inputs) Analyzer.Apply(r, _lib);
+            Analyzer.ApplyContext(_inputs, _lib);
             Patcher.AutoInputs(_inputs, _inSock, Math.Max(0, _cbInStart.SelectedIndex));
             _pairs.Clear();
             if (join) StereoPairs.JoinInputs(_inputs);   // after patching: each channel keeps the input its list row had
@@ -794,10 +956,13 @@ namespace Rider2Q3.App
 
         void Reanalyze()
         {
+            var snap = SnapshotMix();
             foreach (var r in _inputs) Analyzer.Apply(r, _lib);
+            Analyzer.ApplyContext(_inputs, _lib);
             RefreshInputs();
-            _mixEdited = false; BuildMix();
-            Status("Rules re-applied from the config files.");
+            BuildMixFromSnapshot(snap, false);
+            BuildPatch();
+            Status("Mic and EQ rules re-applied (monitor mixes kept).");
         }
 
         // ------------------------------------------------------------ rows
@@ -809,8 +974,10 @@ namespace Rider2Q3.App
             var sel = _gIn.SelectedIndex;
             _inRows.Clear();
             _gIn.ItemsSource = null;
+            if (_gPatchIn != null) _gPatchIn.ItemsSource = null;
             foreach (var r in _inputs) { var v = new InRow(r); v.Edited += InputEdited; _inRows.Add(v); }
             _gIn.ItemsSource = _inRows;
+            if (_gPatchIn != null) _gPatchIn.ItemsSource = _inRows;
             if (_inRows.Count > 0) { _gIn.SelectedIndex = Math.Max(0, Math.Min(_inRows.Count - 1, sel)); _gIn.ScrollIntoView(_gIn.SelectedItem, null); }
             _strip.Bind(_gIn.SelectedItem as InRow);
         }
@@ -819,8 +986,10 @@ namespace Rider2Q3.App
         {
             _outRows.Clear();
             _gOut.ItemsSource = null;
+            if (_gPatchOut != null) _gPatchOut.ItemsSource = null;
             foreach (var o in _outputs) { var v = new OutRow(o) { Kind = KindOf(o) }; v.Edited += OutputEdited; _outRows.Add(v); }
             _gOut.ItemsSource = _outRows;
+            if (_gPatchOut != null) _gPatchOut.ItemsSource = _outRows;
         }
 
         void RefreshInputs() { foreach (var r in _inRows) r.Refresh(); _strip.Bind(_strip.Row); }
@@ -919,17 +1088,20 @@ namespace Rider2Q3.App
             Func<Func<InRow, string>, string> same = f => sel.Select(f).Distinct().Count() == 1 ? f(sel[0]) : null;   // null = the selected channels differ
             Func<string, Control, Control> field = (label, c) =>
                 Ui.Row(8, new TextBlock { Text = label, Foreground = Ui.Label, FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center }, c);
-            Func<string, double, string, Action<InRow, string>, TextBox> box = (text, w, tip, set) =>
+            Func<string, double, string, bool, Action<InRow, string>, TextBox> box = (text, w, tip, allowEmpty, set) =>
             {
                 var tb = new TextBox { Text = text ?? "", Width = w, Watermark = text == null ? "mixed" : null, VerticalAlignment = VerticalAlignment.Center };
                 ToolTip.SetTip(tb, tip + ". Enter sets it on every selected channel.");
+                bool committed = false;
                 Action commit = () =>
                 {
+                    if (committed) return;
                     var v = (tb.Text ?? "").Trim();
-                    if (v.Length == 0 || v == (text ?? "")) return;
+                    if ((!allowEmpty && v.Length == 0) || v == (text ?? "")) return;
+                    committed = true;
                     _fanning = true;
                     try { foreach (var r in SelectedIns()) set(r, v); } finally { _fanning = false; }
-                    Status(sel.Count + " channels set.");
+                    Status(sel.Count + " channels updated.");
                     UpdateBulkBar();
                 };
                 tb.KeyDown += (s, e) => { if (e.Key == Key.Enter) { e.Handled = true; commit(); } };
@@ -955,9 +1127,9 @@ namespace Rider2Q3.App
                 try { foreach (var r in SelectedIns()) r.Phantom = on; } finally { _fanning = false; }
             };
 
-            var gain = box(same(r => r.Gain), 60, "Analog gain, -20 to +60 dB", (r, v) => r.Gain = v);
-            var hpf = box(same(r => r.Hpf), 60, "HPF, 20 to 1000 Hz, or off", (r, v) => r.Hpf = v);
-            var notes = box(same(r => r.Notes), 180, "Notes", (r, v) => r.Notes = v);
+            var gain = box(same(r => r.Gain), 64, "Analog gain, -20 to +60 dB", false, (r, v) => r.Gain = v);
+            var hpf = box(same(r => r.Hpf), 64, "HPF, 20 to 1000 Hz, or off", false, (r, v) => r.Hpf = v);
+            var notes = box(same(r => r.Notes), 180, "Notes (clear and press Enter to remove)", true, (r, v) => r.Notes = v);
 
             var count = new TextBlock { Text = sel.Count + " channels selected", FontWeight = FontWeight.SemiBold, Foreground = Ui.Ink, FontSize = 13.5, VerticalAlignment = VerticalAlignment.Center };
             var clear = Ui.Key("Select one", () => _gIn.SelectedItem = SelectedIns().FirstOrDefault(), "Keep only the first selected channel", "quiet");
@@ -981,7 +1153,8 @@ namespace Rider2Q3.App
             if (prop == "Name" && (row.R.Role == "" || row.R.Role == "default")) { Analyzer.Apply(row.R, _lib); row.Refresh(); }
             if (prop == "Stereo") StereoToggled(row);
             if (_strip.Row == row && !_strip.IsKeyboardFocusWithin) _strip.Bind(row);
-            if (prop == "Name" || prop == "Role" || prop == "Ch") BuildMix(_mixEdited ? MixCells() : null);
+            if (prop == "Name" || prop == "Role" || prop == "Ch") BuildMixFromSnapshot(SnapshotMix(), false);
+            if (prop == "Socket" || prop == "Stereo") BuildPatch();
             UpdateSummary();
         }
 
@@ -989,8 +1162,8 @@ namespace Rider2Q3.App
         {
             if (prop == "Stereo") StereoOutToggled(row);
             if (prop == "Name") row.Kind = KindOf(row.R);
-            // typed / loaded levels survive a rename or width change (only the headers change)
-            if (prop == "Name" || prop == "Stereo") BuildMix(_mixEdited ? MixCells() : null);
+            if (prop == "Name" || prop == "Stereo") BuildMixFromSnapshot(SnapshotMix(), false);
+            if (prop == "OutL" || prop == "OutR" || prop == "Stereo") BuildPatch();
             UpdateSummary();
         }
 
@@ -1017,15 +1190,22 @@ namespace Rider2Q3.App
 
         void AddChannel()
         {
+            var snap = SnapshotMix();
             int ch = _inputs.Count == 0 ? 1 : _inputs.Max(x => x.Ch) + 1;
             var r = new InputRow { Ch = ch, Name = "Ch " + ch };
-            if (ch - 1 < _inSock.Count) r.Socket = _inSock[ch - 1].Name;
+            var used = new HashSet<string>(_inputs.Where(x => x.Socket.Length > 0).Select(x => x.Socket));
+            foreach (var x in _inputs.Where(x => x.Stereo && x.Socket.Length > 0)) used.Add(SocketInfo.RightOf(x.Socket));
+            var free = _inSock.FirstOrDefault(s => !used.Contains(s.Name));
+            if (free != null) r.Socket = free.Name;
             Analyzer.Apply(r, _lib);
             _inputs.Add(r);
-            RebuildInputRows();
-            _gIn.SelectedIndex = _inRows.Count - 1;
-            _gIn.ScrollIntoView(_gIn.SelectedItem, null);
-            BuildMix(_mixEdited ? MixCells() : null);   // the new channel's row comes from the rules
+            var v = new InRow(r); v.Edited += InputEdited;
+            _inRows.Add(v);
+            _gIn.SelectedItem = v;
+            _gIn.ScrollIntoView(v, null);
+            if (_gPatchIn != null && _gPatchIn.IsEffectivelyVisible) { _gPatchIn.SelectedItem = v; _gPatchIn.ScrollIntoView(v, null); }
+            BuildMixFromSnapshot(snap, false);
+            BuildPatch();
             UpdateSummary();
         }
 
@@ -1033,14 +1213,15 @@ namespace Rider2Q3.App
         {
             var sel = _gIn.SelectedItems.OfType<InRow>().ToList();
             if (sel.Count == 0) return;
-            var gone = new HashSet<InputRow>(sel.Select(r => r.R));
-            var keep = _mixEdited ? MixCells().Where((c, i) => i < _inputs.Count && !gone.Contains(_inputs[i])).ToArray() : null;
+            var snap = SnapshotMix();
             // remove in place: the list keeps its scroll position and the next row takes the selection
             int at = sel.Select(r => _inRows.IndexOf(r)).Where(k => k >= 0).DefaultIfEmpty(0).Min();
             foreach (var r in sel) { _inputs.Remove(r.R); _inRows.Remove(r); }
             if (_inRows.Count > 0) _gIn.SelectedIndex = Math.Min(at, _inRows.Count - 1);
             _strip.Bind(_gIn.SelectedItem as InRow);
-            BuildMix(keep);
+            UpdateBulkBar();
+            BuildMixFromSnapshot(snap, false);
+            BuildPatch();
             UpdateSummary();
             Status(sel.Count + " channel(s) deleted.");
         }
@@ -1050,63 +1231,136 @@ namespace Rider2Q3.App
             if (_inputs.Count == 0) return "Import an input list first.";
             var d = new OrderDialog("Channel order", _inputs.Count, i => "Ch " + _inputs[i].Ch + "    " + _inputs[i].Name, "Select a source and move it (Alt+Up / Alt+Down). Channel numbers stay in sequence.");
             if (!await d.ShowDialog<bool>(this)) return "Channel order unchanged.";
+            var snap = SnapshotMix();
             var chans = _inputs.Select(r => r.Ch).OrderBy(c => c).ToList();
             var re = d.Order.Select(i => _inputs[i]).ToList();
             for (int k = 0; k < re.Count; k++) re[k].Ch = chans[k];
             _inputs = re;
-            RebuildInputRows(); _mixEdited = false; BuildMix(); BuildPatch();
-            return "Channel order changed (monitor mixes rebuilt).";
+            RebuildInputRows(); BuildMixFromSnapshot(snap, false); BuildPatch();
+            return "Channel order changed (monitor mixes kept).";
         }
 
         void AddMix()
         {
-            _outputs.Add(new OutputRow { Mix = _outputs.Count == 0 ? 1 : _outputs.Max(o => o.Mix) + 1, Name = "Mix " + (_outputs.Count + 1) });
-            RebuildOutputRows(); _mixEdited = false; BuildMix(); UpdateSummary();
+            var snap = SnapshotMix();
+            int mix = _outputs.Count == 0 ? 1 : _outputs.Max(x => x.Mix) + 1;
+            var o = new OutputRow { Mix = mix, Name = "Mix " + mix };
+            // like a new channel: the first output socket no mix, group or matrix output uses yet
+            var used = new HashSet<string>(_outputs.SelectMany(x => x.Sockets)
+                .Concat(_groups.SelectMany(g => g.Sockets))
+                .Concat(_matrix.Outputs.Select(m => m.Socket))
+                .Where(x => !string.IsNullOrEmpty(x)));
+            var free = _outSock.FirstOrDefault(s => !used.Contains(s.Name));
+            if (free != null) o.Sockets = new List<string> { free.Name };
+            _outputs.Add(o);
+            var v = new OutRow(o) { Kind = KindOf(o) }; v.Edited += OutputEdited;
+            _outRows.Add(v);
+            _gOut.SelectedItem = v;
+            _gOut.ScrollIntoView(v, null);
+            if (_gPatchOut != null && _gPatchOut.IsEffectivelyVisible) { _gPatchOut.SelectedItem = v; _gPatchOut.ScrollIntoView(v, null); }
+            BuildMixFromSnapshot(snap, false); BuildPatch(); UpdateSummary();
         }
 
         void DeleteMixes()
         {
             var sel = _gOut.SelectedItems.OfType<OutRow>().ToList();
             if (sel.Count == 0) return;
-            // typed levels of the other mixes survive (drop the deleted mixes' columns)
-            var goneIdx = new HashSet<int>(sel.Select(o => _outputs.IndexOf(o.R)));
-            var keep = _mixEdited ? MixCells().Select(c => c.Where((v, m) => !goneIdx.Contains(m)).ToArray()).ToArray() : null;
+            var snap = SnapshotMix();
             int at = sel.Select(o => _outRows.IndexOf(o)).Where(k => k >= 0).DefaultIfEmpty(0).Min();
             foreach (var o in sel) { _outputs.Remove(o.R); _outRows.Remove(o); }
             if (_outRows.Count > 0) _gOut.SelectedIndex = Math.Min(at, _outRows.Count - 1);
-            BuildMix(keep); UpdateSummary();
+            BuildMixFromSnapshot(snap, false); BuildPatch(); UpdateSummary();
             Status(sel.Count + " mix(es) deleted.");
         }
 
         async Task<string> AuxOrder()
         {
             if (_outputs.Count == 0) return "Import an output list first.";
-            var d = new OrderDialog("Aux order", _outputs.Count, i => _outputs[i].Name + (_outputs[i].Stereo ? "   (stereo)" : ""), "Mono mixes take the first auxes and stereo mixes follow (Quantum3 order).");
+            var d = new OrderDialog("Aux order", _outputs.Count, i => _outputs[i].Name + (_outputs[i].Stereo ? "   (stereo)" : ""), "The console shows the auxes in this order (stereo and mono can be mixed in any order).");
             if (!await d.ShowDialog<bool>(this)) return "Aux order unchanged.";
+            var snap = SnapshotMix();
             _outputs = d.Order.Select(i => _outputs[i]).ToList();
             for (int k = 0; k < _outputs.Count; k++) _outputs[k].Mix = k + 1;
-            RebuildOutputRows(); _mixEdited = false; BuildMix(); BuildPatch();
-            return "Aux order changed (monitor mixes rebuilt).";
+            RebuildOutputRows(); BuildMixFromSnapshot(snap, false); BuildPatch();
+            return "Aux order changed (monitor mixes kept).";
+        }
+
+        /// <summary>Stereo (or mono) mixes first, each group keeping its order. The showfile's aux display order follows the mix list.</summary>
+        string WidthFirst(bool stereo)
+        {
+            if (_outputs.Count == 0) return "Import an output list first.";
+            var next = _outputs.Where(o => o.Stereo == stereo).Concat(_outputs.Where(o => o.Stereo != stereo)).ToList();
+            if (next.SequenceEqual(_outputs)) return (stereo ? "Stereo" : "Mono") + " mixes are already first.";
+            var snap = SnapshotMix();
+            _outputs = next;
+            for (int k = 0; k < _outputs.Count; k++) _outputs[k].Mix = k + 1;
+            RebuildOutputRows(); BuildMixFromSnapshot(snap, false); BuildPatch(); UpdateSummary();
+            return (stereo ? "Stereo" : "Mono") + " mixes first: the console shows the auxes in this order (monitor mixes kept).";
         }
 
         // ------------------------------------------------------------ mixes + patch
 
-        /// <param name="keep">typed levels to show instead of the rules' (from a project or undo); used only when its size fits</param>
-        void BuildMix(string[][] keep = null)
+        /// <summary>Captures current monitor mix levels keyed by exact (InputRow, OutputRow) references so restructuring never resets mixes.</summary>
+        Dictionary<Tuple<InputRow, OutputRow>, string> SnapshotMix()
+        {
+            var map = new Dictionary<Tuple<InputRow, OutputRow>, string>();
+            int rc = Math.Min(_mixRows.Count, _mixInRef.Count);
+            for (int i = 0; i < rc; i++)
+            {
+                int cc = Math.Min(_mixRows[i].Count, _mixOutRef.Count);
+                for (int m = 0; m < cc; m++)
+                    map[Tuple.Create(_mixInRef[i], _mixOutRef[m])] = _mixRows[i][m];
+            }
+            return map;
+        }
+
+        /// <summary>Rebuilds the mix grid while preserving every existing (channel, mix) level. New channels/auxes start at "off" unless newUseRules is true.</summary>
+        void BuildMixFromSnapshot(Dictionary<Tuple<InputRow, OutputRow>, string> snap, bool newUseRules)
         {
             if (_mx == null) return;
-            var sends = MixEngine.Generate(_inputs, _outputs, _lib);
-            // a kept row is used when it has one cell per mix; other rows (e.g. a new channel) come from the rules
-            if (keep != null && !keep.Any(k => k != null && k.Length == _outputs.Count)) { keep = null; _mixEdited = false; }
+            var sends = newUseRules ? MixEngine.Generate(_inputs, _outputs, _lib) : null;
+            var rows = new ObservableCollection<MixRow>();
+            for (int i = 0; i < _inputs.Count; i++)
+            {
+                var cells = new string[_outputs.Count];
+                for (int m = 0; m < _outputs.Count; m++)
+                {
+                    string v;
+                    if (snap != null && snap.TryGetValue(Tuple.Create(_inputs[i], _outputs[m]), out v))
+                        cells[m] = v;
+                    else if (sends != null)
+                        cells[m] = double.IsNegativeInfinity(sends[i, m]) ? "off" : sends[i, m].ToString("0", CultureInfo.InvariantCulture);
+                    else
+                        cells[m] = "off";
+                }
+                rows.Add(new MixRow(_inputs[i].Ch, _inputs[i].ConsoleName(), new SolidColorBrush(Ui.RoleColor(_inputs[i].Role)), cells));
+            }
+            _mixRows = rows;
+            _mixInRef = _inputs.ToList();
+            _mixOutRef = _outputs.ToList();
+            if (_inputs.Count > 0 && _outputs.Count > 0) _mixEdited = true;
+            _mx.SetData(rows.ToList(), _outputs.ToList(), _inputs.Select(r => r.Role).ToList());
+            _mixEmpty.IsVisible = rows.Count == 0 || _outputs.Count == 0;
+        }
+
+        /// <param name="keep">typed levels to show instead of the rules' (from a project or undo); used only when its size fits</param>
+        void BuildMix(string[][] keep = null, bool allOff = false)
+        {
+            if (_mx == null) return;
+            var sends = allOff ? null : MixEngine.Generate(_inputs, _outputs, _lib);
+            if (keep != null && !keep.Any(k => k != null && k.Length == _outputs.Count)) keep = null;
             var rows = new ObservableCollection<MixRow>();
             for (int i = 0; i < _inputs.Count; i++)
             {
                 var cells = new string[_outputs.Count];
                 bool kept = keep != null && i < keep.Length && keep[i] != null && keep[i].Length == _outputs.Count;
-                for (int m = 0; m < _outputs.Count; m++) cells[m] = kept ? keep[i][m] : double.IsNegativeInfinity(sends[i, m]) ? "off" : sends[i, m].ToString("0", CultureInfo.InvariantCulture);
+                for (int m = 0; m < _outputs.Count; m++)
+                    cells[m] = kept ? keep[i][m] : allOff ? "off" : double.IsNegativeInfinity(sends[i, m]) ? "off" : sends[i, m].ToString("0", CultureInfo.InvariantCulture);
                 rows.Add(new MixRow(_inputs[i].Ch, _inputs[i].ConsoleName(), new SolidColorBrush(Ui.RoleColor(_inputs[i].Role)), cells));
             }
             _mixRows = rows;
+            _mixInRef = _inputs.ToList();
+            _mixOutRef = _outputs.ToList();
             _mx.SetData(rows.ToList(), _outputs.ToList(), _inputs.Select(r => r.Role).ToList());
             _mixEmpty.IsVisible = rows.Count == 0 || _outputs.Count == 0;
         }
@@ -1126,12 +1380,59 @@ namespace Rider2Q3.App
 
         void BuildPatch()
         {
-            if (_gPatch == null) return;
-            _gPatch.ItemsSource = Patcher.Lines(_inputs, _outputs).Select(l => new PatchRow
+            // compute live duplicate-socket warnings for the split Patch grids (Inputs left, Outputs right)
+            var inUsers = new Dictionary<string, List<string>>();
+            Action<Dictionary<string, List<string>>, string, string> track = (d, sock, who) =>
             {
-                Signal = l.What, Socket = l.Socket.Length > 0 ? SockItem.Label(l.Socket) : "not patched",
-                Gain = l.Output ? "" : l.Gain.ToString("0.#", CultureInfo.InvariantCulture), Phantom = !l.Output && l.Phantom, Output = l.Output, Note = l.Note ?? ""
-            }).ToList();
+                if (string.IsNullOrEmpty(sock)) return;
+                List<string> list;
+                if (!d.TryGetValue(sock, out list)) d[sock] = list = new List<string>();
+                list.Add(who);
+            };
+            foreach (var r in _inRows)
+            {
+                var w = "Ch " + r.Ch + " " + r.Name;
+                track(inUsers, r.R.Socket, r.Stereo ? w + " L" : w);
+                if (r.Stereo) track(inUsers, SocketInfo.RightOf(r.R.Socket), w + " R");
+            }
+            foreach (var r in _inRows)
+            {
+                var msgs = new List<string>();
+                List<string> u;
+                if (r.R.Socket.Length > 0 && inUsers.TryGetValue(r.R.Socket, out u) && u.Count > 1)
+                    msgs.Add(SockItem.Label(r.R.Socket) + " used twice (" + string.Join(", ", u) + ")");
+                var rs = r.Stereo ? SocketInfo.RightOf(r.R.Socket) : "";
+                if (rs.Length > 0 && inUsers.TryGetValue(rs, out u) && u.Count > 1)
+                    msgs.Add("R socket " + SockItem.Label(rs) + " used twice (" + string.Join(", ", u) + ")");
+                r.PatchWarn = string.Join("\n", msgs);
+            }
+
+            var outUsers = new Dictionary<string, List<string>>();
+            foreach (var o in _outRows)
+            {
+                var w = "Aux " + o.Aux + " " + o.Name;
+                int legs = o.Stereo ? 2 : 1;
+                for (int k = 0; k < legs && k < o.R.Sockets.Count; k++)
+                    track(outUsers, o.R.Sockets[k], o.Stereo ? w + (k == 0 ? " L" : " R") : w);
+            }
+            foreach (var g in _groups)
+                for (int k = 0; k < g.Legs() && k < g.Sockets.Count; k++)
+                    track(outUsers, g.Sockets[k], "Group " + g.Name + (g.Legs() > 1 ? " #" + (k + 1) : ""));
+            foreach (var m in _matrix.Outputs)
+                track(outUsers, m.Socket, "Matrix " + m.Name);
+            foreach (var o in _outRows)
+            {
+                var msgs = new List<string>();
+                int legs = o.Stereo ? 2 : 1;
+                for (int k = 0; k < legs && k < o.R.Sockets.Count; k++)
+                {
+                    List<string> u;
+                    var s = o.R.Sockets[k];
+                    if (s.Length > 0 && outUsers.TryGetValue(s, out u) && u.Count > 1)
+                        msgs.Add(SockItem.Label(s) + " used twice (" + string.Join(", ", u) + ")");
+                }
+                o.PatchWarn = string.Join("\n", msgs);
+            }
         }
 
         async void ExportPatch()
@@ -1143,9 +1444,10 @@ namespace Rider2Q3.App
             });
             var path = f == null ? null : f.TryGetLocalPath();
             if (path == null) return;
+            Func<string, string> csv = v => { v = (v ?? "").Replace("\r", " ").Replace("\n", " "); return v.IndexOfAny(new[] { ';', '"', ',' }) >= 0 ? "\"" + v.Replace("\"", "\"\"") + "\"" : v; };
             var sb = new StringBuilder("Signal;Socket;Gain dB;48V;Note\r\n");
             foreach (var l in Patcher.Lines(_inputs, _outputs))
-                sb.AppendLine(string.Join(";", l.What, l.Socket.Length > 0 ? SockItem.Label(l.Socket) : "not patched", l.Output ? "" : l.Gain.ToString("0.#", CultureInfo.InvariantCulture), !l.Output && l.Phantom ? "ON" : "", l.Note));
+                sb.AppendLine(string.Join(";", csv(l.What), csv(l.Socket.Length > 0 ? SockItem.Label(l.Socket) : "not patched"), csv(l.Output ? "" : l.Gain.ToString("0.#", CultureInfo.InvariantCulture)), !l.Output && l.Phantom ? "ON" : "", csv(l.Note)));
             File.WriteAllText(path, sb.ToString(), new UTF8Encoding(true));
             Status("Patch sheet saved: " + path);
         }
@@ -1183,18 +1485,25 @@ namespace Rider2Q3.App
 
         void UpdateSummary()
         {
-            if (_infoSession == null) return;
+            if (_infoPillText == null) return;
             UpdateStats();
             var p = CurrentPlan();
-            _infoSession.Text = _title.Length > 0 ? _title : "untitled";
-            _infoList.Text = string.Format("{0} inputs, {1} mixes ({2} stereo)", _inputs.Count, _outputs.Count, _outputs.Count(o => o.Stereo));
+            var session = _title.Length > 0 ? _title : "Untitled";
+            var rateKhz = (Rate() / 1000) + " kHz";
             var wide = (p.GroupLcr > 0 ? "+" + p.GroupLcr + " LCR" : "") + (p.GroupLcrs > 0 ? "+" + p.GroupLcrs + " LCRS" : "") + (p.Group51 > 0 ? "+" + p.Group51 + " 5.1" : "");
-            _infoConsole.Text = (Rate() / 1000) + " kHz, " + string.Format("{0} ch, {1}+{2} aux, {3}+{4}{5} grp, {6} spare busses{7}", p.Inputs, p.MonoAux, p.StereoAux, p.GroupMono, p.GroupStereo, wide, p.SpareBusses(), _plan == null ? " (auto)" : " (set by you)");
             bool builtIn = _templatePath == Paths.TemplatePath;
-            _infoTemplate.Text = builtIn ? "built-in default (Quantum3 v22)" : Path.GetFileName(_templatePath);
+            var tplName = builtIn ? "Built-in default (Quantum3 v22)" : Path.GetFileName(_templatePath);
+            _infoPillText.Text = string.Format("{0}  ·  {1} in, {2} mix  ·  {3}", session, _inputs.Count, _outputs.Count, rateKhz);
+            var fullTip = string.Format("Session: {0}\nList: {1} inputs, {2} mixes ({3} stereo)\nConsole: {4}, {5} ch, {6}+{7} aux, {8}+{9}{10} grp, {11} spare busses{12}\nTemplate: {13}",
+                session, _inputs.Count, _outputs.Count, _outputs.Count(o => o.Stereo),
+                rateKhz, p.Inputs, p.MonoAux, p.StereoAux, p.GroupMono, p.GroupStereo, wide, p.SpareBusses(),
+                _plan == null ? " (auto)" : " (custom)", tplName);
+            ToolTip.SetTip(_infoPill, fullTip);
             if (_lblStructure != null)
             {
-                _lblStructure.Text = string.Format("{0} inputs, {1} mono + {2} stereo auxes, {3} + {4} groups{5}", p.Inputs, p.MonoAux, p.StereoAux, p.GroupMono, p.GroupStereo, _plan == null ? "  (from the list)" : "  (set by you)");
+                _lblStructure.Text = string.Format("{0}  ·  {1} inputs, {2} mono + {3} stereo auxes, {4}+{5}{6} groups, {7} spare busses{8}",
+                    rateKhz, p.Inputs, p.MonoAux, p.StereoAux, p.GroupMono, p.GroupStereo, wide, p.SpareBusses(),
+                    _plan == null ? "  (from list)" : "  (custom)");
                 _lblTemplate.Text = builtIn ? "Built-in DEFAULT ALL session (Quantum3 v22)" : _templatePath;
             }
         }
@@ -1220,12 +1529,13 @@ namespace Rider2Q3.App
             _title = d.SessionTitle;
             _rate = d.SampleRate;
             if (d.AuxSendsPre.HasValue) _pre.IsChecked = d.AuxSendsPre.Value;
+            var snap = SnapshotMix();
             bool chs = ApplyChannels(d.Channels), auxes = ApplyAuxes(d.Auxes);
             if (chs) RebuildInputRows();
             if (auxes) RebuildOutputRows();
-            if (chs || auxes) { _mixEdited = false; BuildMix(); BuildPatch(); }
+            if (chs || auxes) { BuildMixFromSnapshot(snap, false); BuildPatch(); }
             UpdateSummary();
-            Status("Session structure set." + (chs || auxes ? " Channel / aux order changed: monitor mixes rebuilt." : ""));
+            Status("Session structure updated." + (chs || auxes ? " Existing monitor mixes preserved." : ""));
         }
 
         /// <summary>Inputs by channel position for the Session Structure order list (gaps = empty channels; rows without a usable number go last).</summary>
@@ -1259,13 +1569,16 @@ namespace Rider2Q3.App
         bool ApplyAuxes(List<StructItem> items)
         {
             var outs = new List<OutputRow>();
-            foreach (var stereo in new[] { false, true })
+            // keep the current width order (stereo first stays stereo first)
+            bool stFirst = _outputs.Count > 0 && _outputs[0].Stereo;
+            foreach (var stereo in stFirst ? new[] { true, false } : new[] { false, true })
             {
                 var part = items.Where(i => i.Stereo == stereo).ToList();
                 int last = part.FindLastIndex(i => i.Src >= 0);
                 for (int k = 0; k <= last; k++)
                     outs.Add(part[k].Src >= 0 ? _outputs[part[k].Src] : new OutputRow { Name = "Aux " + (items.IndexOf(part[k]) + 1), StereoOverride = stereo });
             }
+            // only the widths' own orders count: an interleaved mono / stereo order from "Aux order…" is kept when nothing else changed
             bool changed = outs.Count != _outputs.Count
                 || !outs.Where(o => !o.Stereo).SequenceEqual(_outputs.Where(o => !o.Stereo))
                 || !outs.Where(o => o.Stereo).SequenceEqual(_outputs.Where(o => o.Stereo));
@@ -1320,18 +1633,32 @@ namespace Rider2Q3.App
                 RackDefault = _structKeys.Contains("sdrack"),
                 Title = On("title") ? (_title.Length > 0 ? _title : Path.GetFileNameWithoutExtension(path)) : null
             };
-            var sends = _mixEdited ? ReadMix() : MixEngine.Generate(_inputs, _outputs, _lib);
+            bool hasGrid = _mixRows.Count == _inputs.Count && (_mixRows.Count == 0 || _mixRows[0].Count == _outputs.Count);
+            var sends = (_mixEdited || hasGrid) ? ReadMix() : MixEngine.Generate(_inputs, _outputs, _lib);
             var log = ShowfileWriter.Apply(s, CurrentPlan(), _inputs, _outputs, sends, opt, _groups, _matrix);
             var tmp = path + ".tmp";
-            s.Save(tmp);
-            Q3Session.Load(tmp);   // re-parse what we wrote before replacing anything
-            if (File.Exists(path)) File.Delete(path);
-            File.Move(tmp, path);
+            try
+            {
+                s.Save(tmp);
+                Q3Session.Load(tmp);   // re-parse what we wrote before replacing anything
+                File.Move(tmp, path, true);
+            }
+            finally
+            {
+                if (File.Exists(tmp)) try { File.Delete(tmp); } catch { }
+            }
             Log("---- " + path);
             foreach (var l in log) Log(l);
+            if (_logExpander != null) _logExpander.IsExpanded = true;
         }
 
         // ------------------------------------------------------------ misc
+
+        async void OpenLogs()
+        {
+            try { Directory.CreateDirectory(AppLog.Dir); await Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(AppLog.Dir)); }
+            catch (Exception ex) { await Error(ex); }
+        }
 
         async void OpenConfig()
         {
@@ -1341,6 +1668,7 @@ namespace Rider2Q3.App
 
         void Log(string s)
         {
+            AppLog.Info("write | " + s);
             if (_log == null) return;
             var t = _log.Text ?? "";
             if (t.Length > 400000) t = "";
@@ -1351,12 +1679,14 @@ namespace Rider2Q3.App
         void Status(string s, bool warn = false)
         {
             if (s == null) return;
+            if (warn) AppLog.Warn(s); else AppLog.Info(s);
             _status.Text = s;
             _status.Foreground = warn ? Ui.Red : Ui.Ink;
         }
 
         Task Error(Exception ex)
         {
+            AppLog.Error("action", ex);
             Status("Error: " + ex.Message, true);
             return Alert.Show(this, "Rider2Q3", ex.Message);
         }
