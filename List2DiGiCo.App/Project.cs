@@ -58,8 +58,10 @@ namespace List2DiGiCo.App
                 r.Hpf = r.Hpf > 0 ? clamp(r.Hpf, 20, 1000, 0) : 0;
                 r.Groups = (r.Groups ?? new List<int> { 0 }).Where(g => g >= 0 && g < Math.Max(1, Groups.Count)).Distinct().ToList();
             }
+            int topMix = Outputs.Select(o => o.Mix).DefaultIfEmpty(0).Max();
             foreach (var o in Outputs)
             {
+                if (o.Mix < 1) o.Mix = ++topMix;   // like Ch: the app never makes aux 0 or -5, a hand-edited file can
                 o.Name = o.Name ?? ""; o.NameR = o.NameR ?? ""; o.Notes = o.Notes ?? "";
                 o.BoxOuts = o.BoxOuts ?? new List<int>();
                 o.Sockets = (o.Sockets ?? new List<string>()).Select(x => x ?? "").ToList();
