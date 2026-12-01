@@ -8,7 +8,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-latest   # macos-14 images are retired
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
