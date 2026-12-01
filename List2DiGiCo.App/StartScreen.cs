@@ -213,7 +213,7 @@ namespace List2DiGiCo.App
             return b;
         }
 
-        Control ViewHead(string title, string sub, Action back)
+        Control ViewHead(string title, string sub, Action back, string backText = "Back")
         {
             var t = Ui.Col(4,
                 new TextBlock { Text = title, FontFamily = Ui.Tight, FontSize = 30, FontWeight = FontWeight.Bold, Foreground = Ui.Ink },
@@ -221,7 +221,7 @@ namespace List2DiGiCo.App
             var row = new DockPanel { Margin = new Thickness(0, 0, 0, 28) };
             if (back != null)
             {
-                var k = Ui.Key("Back", back, "Back (Esc)");
+                var k = Ui.Key(backText, back, backText == "Back" ? "Back (Esc)" : backText);
                 k.VerticalAlignment = VerticalAlignment.Top; k.Margin = new Thickness(0, 6, 22, 0);
                 DockPanel.SetDock(k, Avalonia.Controls.Dock.Left);
                 row.Children.Add(k);
@@ -359,6 +359,12 @@ namespace List2DiGiCo.App
             var name = new TextBox { Watermark = "e.g. Band name, tour or venue", Width = 640, Height = 36, VerticalContentAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left, FontSize = 15 };
             if (listFile != null) name.Text = Path.GetFileNameWithoutExtension(listFile);
 
+            bool pulse = SessionPlan.Pulse; List<RackSetup> racks = null; string racksFor = null;
+            var std = Ui.Toggle("Quantum 338");
+            var pls = Ui.Toggle("Quantum 338 Pulse");
+            ToolTip.SetTip(pls, "The Pulse upgrade: 156 input channels, 72 aux/group busses. The showfile then loads only on a console with the Pulse extension");
+            var ioText = new TextBlock { FontSize = 12, Foreground = Ui.Dim, TextWrapping = TextWrapping.Wrap, MaxWidth = 640, HorizontalAlignment = HorizontalAlignment.Left };
+            var ioKey = Ui.Key("Set up Audio I/O…", () => { }, "Like Setup, Audio I/O on the console: per port the device type, connection, name and the sockets in use");
             var builtIn = Ui.Toggle("Quantum3, built-in session");
             var other = Ui.Toggle("Use one of my showfiles…");
             builtIn.IsChecked = true;
@@ -398,10 +404,24 @@ namespace List2DiGiCo.App
                 if (ses) tplText.Text = "The imported showfile is the template.";
                 else if (template != null) tplText.Text = template;
                 else tplText.Text = "The default Quantum3 session (software v22). The channel and bus count follow the list.";
+                var eff = ses ? list : template ?? Paths.TemplatePath;
+                if (eff != racksFor) { racks = ses || template != null ? null : new List<RackSetup> { new RackSetup { Rack = "0" } }; racksFor = eff; if (ses) { try { pulse = Q3Session.Load(eff).Pulse; } catch (Exception) { } } }
+                std.IsChecked = !pulse; pls.IsChecked = pulse;
+                ioText.Text = racks == null ? "Ports as in the " + (ses ? "showfile" : "session") + ". Add, remove and reorder ports here or later (Audio I/O on the Inputs page)."
+                    : PortsSummary(racks, pulse) + ".";
             };
             name.TextChanged += (s, e) => refresh();
             dir.TextChanged += (s, e) => refresh();
             listClear.Click += (s, e) => { list = null; refresh(); };
+            std.Click += (s, e) => { pulse = false; refresh(); };
+            pls.Click += (s, e) => { pulse = true; refresh(); };
+            ioKey.Click += async (s, e) =>
+            {
+                var d = await AskAudioIo(racksFor, racks ?? new List<RackSetup>(), pulse);
+                if (d == null) return;
+                racks = d.Result; pulse = d.Pulse;
+                refresh();
+            };
 
             builtIn.Click += (s, e) => { template = null; builtIn.IsChecked = true; other.IsChecked = false; refresh(); };
             other.Click += async (s, e) =>
@@ -453,14 +473,16 @@ namespace List2DiGiCo.App
                 err.IsVisible = false;
                 try { Directory.CreateDirectory(Path.GetDirectoryName(t)); }
                 catch (Exception ex) { err.Text = "Can't use that folder: " + ex.Message; err.IsVisible = true; return; }
-                await CreateProject((name.Text ?? "").Trim(), template, list, t);
+                await CreateProject((name.Text ?? "").Trim(), template, list, t, pulse, racks);
             };
 
             var page = Page(
-                ViewHead("New project", "Name it, pick the console, add the band's list and choose where it is saved.", StartHome),
+                ViewHead("New project", "Name it, pick the console and its Audio I/O, add the band's list and choose where it is saved.", StartHome),
                 Field("Project name", name),
-                Field("Console", Ui.Row(8, builtIn, other), null),
+                Field("Console", Ui.Row(8, std, pls), null),
+                Field("Session", Ui.Row(8, builtIn, other), null),
                 tplText,
+                Field("Audio I/O", Ui.Col(6, ioKey, ioText), null),
                 new Border { Height = 22 },
                 Field("Input / output list", zone),
                 Field("Save in", SaveRow(dir, browse)),
@@ -468,7 +490,9 @@ namespace List2DiGiCo.App
                 err,
                 Ui.Row(8, Ui.Key("Cancel", StartHome), create));
             ((Control)page.Children[page.Children.Count - 1]).Margin = new Thickness(0, 26, 0, 0);
-            ((Control)page.Children[2]).Margin = new Thickness(0, 0, 0, 8);
+            ((Control)page.Children[3]).Margin = new Thickness(0, 0, 0, 8);   // Session: its note sits right under it
+            tplText.Margin = new Thickness(0, 0, 0, 14);
+            ioText.Margin = new Thickness(0);
             page.KeyDown += (s, e) => { if (e.Key == Key.Enter && Ui.CmdDown(e.KeyModifiers) && create.IsEnabled) { e.Handled = true; create.Command = null; create.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent)); } };
             refresh();
             StartView(page, setList);
@@ -476,18 +500,24 @@ namespace List2DiGiCo.App
         }
 
         /// <summary>Starts from an empty project, sets the template, imports the list and saves the project file.</summary>
-        async Task CreateProject(string name, string template, string list, string path)
+        async Task CreateProject(string name, string template, string list, string path, bool pulse = false, List<RackSetup> racks = null)
         {
             if (!await MayReplaceProject(name)) return;
             if (_blankJson != null) Restore(ProjectData.FromJson(_blankJson));
             _projectPath = null; _openedShow = null; _matrixKeepPath = null; _matrixClearedPath = null;
-            if (template != null && template != _templatePath) { _templatePath = template; TemplateChanged(); }
+            if (template != null && template != _templatePath) _templatePath = template;
+            SessionPlan.Pulse = pulse;
+            if (racks != null) _racks = racks.Select(r => r.Copy()).ToList();
+            TemplateChanged();
             HideStart();
             ShowPage(0);
             if (list != null)
             {
                 bool ok = await ImportAsync(list);
                 if (!ok) { _savedJson = SafeJson(); ShowStart(); return; }
+                // a showfile list resets the console and ports to its own: the choices made here win
+                if (list.EndsWith(".ses", StringComparison.OrdinalIgnoreCase) && racks != null) { SessionPlan.Pulse = pulse; _racks = racks.Select(r => r.Copy()).ToList(); TemplateChanged(); }
+                else if (list.EndsWith(".ses", StringComparison.OrdinalIgnoreCase)) SessionPlan.Pulse = pulse;
             }
             _title = name;
             UpdateSummary();

@@ -46,6 +46,34 @@
     <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas, Menlo, monospace</FontFamily>
     <!-- Fluent theme default font: the bundled Inter (the Avalonia.Fonts.Inter package is not shipped) -->
     <FontFamily x:Key="ContentControlThemeFontFamily">fonts:App#Inter 18pt</FontFamily>
+    <!-- the app's own scroll bars: full width at all times, flush with the edge (Fluent's thumb stays a thin line until hovered) -->
+    <ControlTemplate x:Key="ScrollPage" TargetType="RepeatButton"><Border Background="Transparent" /></ControlTemplate>
+    <ControlTheme x:Key="{x:Type ScrollBar}" TargetType="ScrollBar">
+      <Setter Property="Background" Value="#141725" />
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}" Padding="3">
+            <Track Name="PART_Track" Orientation="{TemplateBinding Orientation}" Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
+                   Value="{TemplateBinding Value, Mode=TwoWay}" ViewportSize="{TemplateBinding ViewportSize}">
+              <Track.DecreaseButton><RepeatButton Name="PART_PageUpButton" Template="{StaticResource ScrollPage}" Focusable="False" /></Track.DecreaseButton>
+              <Track.IncreaseButton><RepeatButton Name="PART_PageDownButton" Template="{StaticResource ScrollPage}" Focusable="False" /></Track.IncreaseButton>
+              <Thumb Name="thumb">
+                <Thumb.Template><ControlTemplate><Border Background="{TemplateBinding Background}" CornerRadius="5" /></ControlTemplate></Thumb.Template>
+              </Thumb>
+            </Track>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:vertical"><Setter Property="Width" Value="16" /></Style>
+      <Style Selector="^:vertical /template/ Track#PART_Track"><Setter Property="IsDirectionReversed" Value="True" /></Style>
+      <Style Selector="^:horizontal"><Setter Property="Height" Value="16" /></Style>
+      <Style Selector="^ /template/ Thumb#thumb"><Setter Property="Background" Value="#555C80" /><Setter Property="MinHeight" Value="24" /><Setter Property="MinWidth" Value="24" /></Style>
+      <Style Selector="^:vertical /template/ Thumb#thumb"><Setter Property="MinWidth" Value="0" /></Style>
+      <Style Selector="^:horizontal /template/ Thumb#thumb"><Setter Property="MinHeight" Value="0" /></Style>
+      <Style Selector="^ /template/ Thumb#thumb:pointerover"><Setter Property="Background" Value="#7D85B5" /></Style>
+      <Style Selector="^ /template/ Thumb#thumb:pressed"><Setter Property="Background" Value="#B9B9F2" /></Style>
+    </ControlTheme>
   </Application.Resources>
 
   <Application.Styles>
@@ -433,7 +461,7 @@
       <Setter Property="FontFamily" Value="{StaticResource TightFont}" />
       <Setter Property="FontSize" Value="13" />
       <Setter Property="FontWeight" Value="Bold" />
-      <Setter Property="Padding" Value="8,0,4,0" />
+      <Setter Property="Padding" Value="8,0,4,0" />   <!-- lines up with the chips and toggles in the cells (cell padding 4 + their 4) -->
       <Setter Property="MinHeight" Value="40" />
       <Setter Property="SeparatorBrush" Value="Transparent" />
     </Style>
@@ -475,7 +503,7 @@
       <Setter Property="CornerRadius" Value="8" />
     </Style>
     <Style Selector="ScrollViewer">
-      <Setter Property="AllowAutoHide" Value="True" />
+      <Setter Property="AllowAutoHide" Value="False" />
     </Style>
     <Style Selector="ListBoxItem">
       <Setter Property="CornerRadius" Value="6" />

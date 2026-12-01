@@ -97,14 +97,6 @@ namespace List2DiGiCo.App
 
         protected override void OnPointerReleased(PointerReleasedEventArgs e) { base.OnPointerReleased(e); _drag = false; e.Pointer.Capture(null); }
 
-        protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
-        {
-            base.OnPointerWheelChanged(e);
-            if ((e.KeyModifiers & KeyModifiers.Control) != 0) return;   // Ctrl + wheel scrolls the strips
-            Nudge(Math.Sign(e.Delta.Y) * ((e.KeyModifiers & KeyModifiers.Shift) != 0 ? 0.5 : 1));
-            e.Handled = true;
-        }
-
         protected override void OnKeyDown(KeyEventArgs e)
         {
             base.OnKeyDown(e);
@@ -190,6 +182,14 @@ namespace List2DiGiCo.App
 
             _strips = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14, Margin = new Thickness(Ui.Space, 0, Ui.Space, Ui.Space) };
             var scroll = new ScrollViewer { Content = _strips, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled };
+            // the wheel scrolls the channels left / right (never the faders)
+            scroll.AddHandler(PointerWheelChangedEvent, (s, e) =>
+            {
+                double d = Math.Abs(e.Delta.X) > Math.Abs(e.Delta.Y) ? e.Delta.X : e.Delta.Y;
+                double max = Math.Max(0, scroll.Extent.Width - scroll.Viewport.Width);
+                scroll.Offset = new Vector(Math.Max(0, Math.Min(max, scroll.Offset.X - d * 120)), 0);
+                e.Handled = true;
+            }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
             Children.Add(scroll);
         }
 
@@ -233,8 +233,12 @@ namespace List2DiGiCo.App
                 var title = new Border
                 {
                     BorderBrush = colour, BorderThickness = new Thickness(0, 0, 0, 2), Padding = new Thickness(2, 0, 2, 5), Margin = new Thickness(0, 0, 0, 8),
-                    Child = new TextBlock { Text = fam + "  " + (i - start), FontFamily = Ui.Tight, FontSize = 12.5, FontWeight = FontWeight.Bold, Foreground = Ui.Label, TextTrimming = TextTrimming.CharacterEllipsis }
+                    Child = Ui.Row(8,
+                        new TextBlock { Text = fam, FontFamily = Ui.Tight, FontSize = 12.5, FontWeight = FontWeight.Bold, Foreground = Ui.Label, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center },
+                        new Border { Background = colour, CornerRadius = new CornerRadius(5), MinWidth = 24, Height = 20, Padding = new Thickness(6, 0), VerticalAlignment = VerticalAlignment.Center,
+                            Child = new TextBlock { Text = (i - start).ToString(), FontFamily = Ui.Tight, FontWeight = FontWeight.ExtraBold, FontSize = 12, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } })
                 };
+                ToolTip.SetTip(title, fam + ": " + (i - start) + " channel" + (i - start == 1 ? "" : "s") + " in this group");
                 var g = new Grid { RowDefinitions = new RowDefinitions("Auto,*") };
                 Grid.SetRow(group, 1);
                 g.Children.Add(title); g.Children.Add(group);
@@ -254,7 +258,7 @@ namespace List2DiGiCo.App
             var name = new TextBlock { Text = r.Name, FontSize = 12, Foreground = Ui.Ink, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis, Height = 32, Margin = new Thickness(0, 6, 0, 2) };
             ToolTip.SetTip(name, r.Name);
             st.Fader = new SendFader { HorizontalAlignment = HorizontalAlignment.Center };
-            ToolTip.SetTip(st.Fader, "Drag (Shift: fine), wheel ±1 dB, arrow keys; double-click for 0 dB");
+            ToolTip.SetTip(st.Fader, "Send level from channel " + r.Ch + " to this mix. Drag (Shift: fine), arrow keys ±1 dB, Page Up/Down ±6 dB; double-click for 0 dB. The mouse wheel scrolls the channels");
             st.Box = new TextBox { Width = 62, MinHeight = 0, Height = 28, Padding = new Thickness(4, 2), FontFamily = Ui.Tight, FontSize = 13, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
             st.On = Ui.Toggle("ON", "small green");
             st.On.HorizontalAlignment = HorizontalAlignment.Center; st.On.Width = 62; st.On.Margin = new Thickness(0, 6, 0, 0);
@@ -263,6 +267,9 @@ namespace List2DiGiCo.App
             st.Fader.Moved += db => Write(st, db);
             st.Box.KeyDown += (s, e) => { if (e.Key == Key.Enter) { Typed(st); e.Handled = true; } else if (e.Key == Key.Escape) { Show(st); e.Handled = true; } };
             st.Box.LostFocus += (s, e) => Typed(st);
+            Ui.SelectAllOnFocus(st.Box);
+            Avalonia.Automation.AutomationProperties.SetName(st.Box, "Send level: " + r.Ch.ToString("00") + " " + r.Name);
+            ToolTip.SetTip(st.Box, "Send level in dB: off, or −60 … +10. Click and type a number, or \"off\"; Enter sets it, Esc undoes");
             st.On.Click += (s, e) => Write(st, st.On.IsChecked == true ? st.Last : double.NegativeInfinity);
 
             var g = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*,Auto,Auto"), Width = 72 };

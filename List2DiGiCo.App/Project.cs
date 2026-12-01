@@ -29,6 +29,7 @@ namespace List2DiGiCo.App
         public string Template;                      // null = built-in default
         public Dictionary<string, bool> Options = new Dictionary<string, bool>();
         public List<RackSetup> Racks = new List<RackSetup>();   // Audio I/O: rack names, stagebox types, sockets in use
+        public bool Pulse;                                       // Quantum 338 Pulse console (156 channels)
         public bool FromShow;                        // started by opening Template (.ses): an untitled show stays untitled
         public bool KeepMatrix;                      // that show's matrix couldn't be shown: an empty Matrix page leaves it as in the file
         public bool ClearMatrix;                     // the user cleared that show's Matrix page: its matrix goes back to factory on write
@@ -114,6 +115,7 @@ namespace List2DiGiCo.App
                 Template = _templatePath == Paths.TemplatePath ? null : _templatePath,
                 Options = _opt.ToDictionary(kv => kv.Key, kv => kv.Value.IsChecked == true),
                 Racks = _racks,
+                Pulse = SessionPlan.Pulse,
                 FromShow = _openedShow != null && _openedShow == _templatePath,
                 KeepMatrix = _matrixKeepPath != null && _matrixKeepPath == _templatePath,
                 ClearMatrix = _matrixClearedPath != null && _matrixClearedPath == _templatePath
@@ -134,6 +136,7 @@ namespace List2DiGiCo.App
                 _structKeys = new HashSet<string>(p.StructKeys ?? new List<string>());
                 _title = p.Title ?? "";
                 _rate = p.Rate;
+                SessionPlan.Pulse = p.Pulse;
                 _pre.IsChecked = p.PreFader;
                 foreach (var kv in p.Options ?? new Dictionary<string, bool>()) { ToggleButton t; if (_opt.TryGetValue(kv.Key, out t)) t.IsChecked = kv.Value; }
 
@@ -251,6 +254,7 @@ namespace List2DiGiCo.App
             try
             {
                 var s = Q3Session.Load(path);
+                SessionPlan.Pulse = s.Pulse;
                 var r = await Task.Run(() => s.ReadShow());
                 _templatePath = path;
                 _racks = new List<RackSetup>();

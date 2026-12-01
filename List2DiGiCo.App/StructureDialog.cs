@@ -146,7 +146,7 @@ namespace List2DiGiCo.App
             RowLabel("group busses", 224);
             Toggle("grp.clear", "clear all", 89, 212, 55, 24);
             Toggle("grp.auto", "auto-route", 149, 212, 70, 24);
-            _gm = Count(241, 215, current.GroupMono, 0, 64);
+            _gm = Count(241, 215, current.GroupMono, 0, SessionPlan.MaxAuxMono);
             _gs = Count(285, 215, current.GroupStereo, 0, 32);
             _lcr = Count(329, 215, current.GroupLcr, 0, SessionPlan.MaxLcr); _lcrs = Count(373, 215, current.GroupLcrs, 0, SessionPlan.MaxLcrs); _five = Count(417, 215, current.Group51, 0, SessionPlan.Max51);
             Put(QK("group order", 77, 24, () => ShowOrder("grp")), 493, 212);

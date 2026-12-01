@@ -11,7 +11,7 @@
     <LangVersion>latest</LangVersion>
     <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
-    <Version>1.2.6</Version>
+    <Version>1.2.8</Version>
     <ApplicationIcon>Assets/app.ico</ApplicationIcon>
     <NoWarn>$(NoWarn);CS0168;CS0219;CS0414;CS0649;CS8632;CS0618</NoWarn>
   </PropertyGroup>
@@ -58,6 +58,9 @@
     <Compile Include="$(CoreDir)PdfLayout.cs" Link="Core\PdfLayout.cs" />
     <Compile Include="$(CoreDir)Racks.cs" Link="Core\Racks.cs" />
     <Compile Include="$(CoreDir)Q3Racks.cs" Link="Core\Q3Racks.cs" />
+    <Compile Include="$(CoreDir)Q3Ports.cs" Link="Core\Q3Ports.cs" />
+    <Compile Include="$(CoreDir)Q3PortEdit.cs" Link="Core\Q3PortEdit.cs" />
+    <Compile Include="$(CoreDir)Q3PortHex.cs" Link="Core\Q3PortHex.cs" />
     <Compile Include="$(CoreDir)Q3BusOrder.cs" Link="Core\Q3BusOrder.cs" />
     <Compile Include="$(CoreDir)Split.cs" Link="Core\Split.cs" />
     <Compile Include="$(CoreDir)EqState.cs" Link="Core\EqState.cs" />

@@ -38,6 +38,8 @@ namespace List2DiGiCo.App
             {
                 int n;
                 if (!r.Used || string.IsNullOrEmpty(r.Box) || !int.TryParse(r.Rack, out n) || n < 1) continue;
+                var dev = s.PortDeviceName(n);
+                if (dev != null && dev != "SD Rack") continue;   // other devices have fixed cards
                 var b = rl.Rack(r.Box);
                 if (b == null) continue;
                 var io = rl.Io(b);
@@ -107,9 +109,9 @@ namespace List2DiGiCo.App
                 Text = "Rack models and cards are in " + Path.Combine(_configDir, "rackmodels.txt") + " and cards.txt. A built stagebox shows up as a stagebox type in a project's Audio I/O.",
                 FontSize = 12, Foreground = Ui.Dim, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 22, 0, 0), MaxWidth = 1000, HorizontalAlignment = HorizontalAlignment.Left
             };
-            var page = Page(ViewHead("Stageboxes", "Pick a rack model, then click each slot to choose its card. The rack's budget caps what reaches the console.", StartBuild), body, note);
+            var page = Page(ViewHead("Stageboxes", "Pick a rack model, then click each slot to choose its card. The rack's budget caps what reaches the console.", _boxesClose ?? StartBuild, _boxesClose != null ? "Done" : "Back"), body, note);
             page.MaxWidth = 1500;
-            StartView(page, null);
+            if (_boxesHost != null) _boxesHost(page); else StartView(page, null);
         }
 
         void NewRack()

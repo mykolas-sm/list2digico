@@ -10,7 +10,7 @@ namespace List2DiGiCo
     public partial class Q3Session
     {
         const int HdrInputs = 38;
-        public const int MaxChannelPaths = 128;
+        public static int MaxChannelPaths { get { return SessionPlan.MaxInputs; } }
 
         /// <summary>Object index of each channel in display order (channel n = list[n-1]).</summary>
         public List<int> ChannelObjects()

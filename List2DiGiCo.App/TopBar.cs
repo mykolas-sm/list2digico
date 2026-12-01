@@ -53,10 +53,15 @@ namespace List2DiGiCo.App
             for (int i = 0; i < names.Length; i++) { int at = i; view.Items.Add(Item(names[i], () => { HideStart(); ShowPage(at); }, "Ctrl+" + (i + 1))); }
             view.Items.Add(new Separator());
             view.Items.Add(Item("Channel strip", () => { HideStart(); ShowPage(0); ShowStrip(_stripKey == null || _stripKey.IsChecked != true); }));
+            var infoItem = Item("Info view", () => { });
+            infoItem.ToggleType = MenuItemToggleType.CheckBox; infoItem.IsChecked = true;
+            infoItem.Click += (s, e) => ShowInfo(infoItem.IsChecked);
+            view.Items.Add(infoItem);
             menu.Items.Add(view);
             menu.Items.Add(Top("_Tools",
                 Item("Session structure…", EditStructure, "Ctrl+T"),
-                Item("Stageboxes…", () => { ShowStart(); StartBoxes(); }),
+                Item("Audio I/O…", EditAudioIo),
+                Item("Build stageboxes…", () => { ShowStart(); StartBoxes(); }),
                 Item("Microphone / DI database…", () => { ShowStart(); StartMics(); }),
                 null,
                 Item("Re-apply rules from config", () => { ReloadLib(); Reanalyze(); }),

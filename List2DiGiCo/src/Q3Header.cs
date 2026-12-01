@@ -30,12 +30,18 @@ namespace List2DiGiCo
             Buffer.BlockCopy(BitConverter.GetBytes((float)hz), 0, Data, RateAt, 4);
             Data[RateCodeAt] = (byte)(hz == 96000 ? 4 : 1);
             ushort from = (ushort)(hz == 96000 ? 64 : 32), to = (ushort)(hz == 96000 ? 32 : 64);
-            int s0 = SecEnd(2), s1 = Math.Min(SecEnd(3), Data.Length) - 4;
-            for (int i = Math.Max(2, s0); i < s1; i++)
-                if (Data[i] == 0x39 && Data[i + 1] == 0x02 && Data[i - 2] == 0x02 && BitConverter.ToUInt16(Data, i + 2) == from)
-                    Buffer.BlockCopy(BitConverter.GetBytes(to), 0, Data, i + 2, 2);
+            foreach (int r in PortRecords())
+                if (BitConverter.ToUInt16(Data, r + 4) == from)
+                    Buffer.BlockCopy(BitConverter.GetBytes(to), 0, Data, r + 4, 2);
             return true;
         }
+
+        /// <summary>Quantum 338 Pulse session (156 channels, 74 bus paths): bit 0x10 of header byte 37 (verified 2026-12-01: the only
+        /// change when Quantum3 with the Pulse extension saves a regular session). A Pulse session needs the Pulse extension to load.</summary>
+        public const int PulseAt = 37;
+        public const byte PulseBit = 0x10;
+        public bool Pulse { get { return Data.Length > PulseAt && (Data[PulseAt] & PulseBit) != 0; } }
+        public void SetPulse(bool on) { if (Data.Length > PulseAt) Data[PulseAt] = (byte)(on ? Data[PulseAt] | PulseBit : Data[PulseAt] & ~PulseBit); }
 
         bool TitleLayoutOk(out int len)
         {

@@ -13,8 +13,16 @@ namespace List2DiGiCo
         public int GroupMono = 6, GroupStereo = 6;     // stereo includes Master while Master is stereo
         public int GroupLcr, GroupLcrs, Group51;       // include Master when it has that format (Master takes the widest in use)
 
-        public const int MaxInputs = 128, MaxAuxMono = 64, BusBudget = 66;   // Quantum 338: 128 channels, 66 bus paths (aux + group, stereo = 2)
-        public const int MaxLcr = 21, MaxLcrs = 16, Max51 = 10;
+        /// <summary>Quantum 338 Pulse (verified in Quantum3 2026-12-01: Session Structure allows 156 channel paths and 74 bus paths).
+        /// One console per app session: set when a project opens or its console changes; the writer marks the file with it.</summary>
+        public static bool Pulse;
+        // Quantum 338: 128 channels, 66 bus paths (aux + group, stereo = 2); Pulse: 156 and 74. Surround group limits scale with the busses.
+        public static int MaxInputs { get { return Pulse ? 156 : 128; } }
+        public static int MaxAuxMono { get { return Pulse ? 72 : 64; } }
+        public static int BusBudget { get { return Pulse ? 74 : 66; } }
+        public static int MaxLcr { get { return Pulse ? 24 : 21; } }
+        public static int MaxLcrs { get { return Pulse ? 18 : 16; } }
+        public static int Max51 { get { return Pulse ? 12 : 10; } }
 
         /// <summary>Master's width: 6 with any 5.1, else 4 with any LCRS, else 3 with any LCR, else stereo.</summary>
         public int MasterWidth() { return Group51 > 0 ? 6 : GroupLcrs > 0 ? 4 : GroupLcr > 0 ? 3 : 2; }
@@ -257,6 +265,7 @@ namespace List2DiGiCo
             if (o.DirectOutsPre) log.Add("Direct outs pre-fader on " + s.SetDirectOutsPre(true) + " channels");
             if (o.Patch) AutoRoute(s, o, log, auxOf, gslot, matrix);
             if (o.Patch) UnpatchUnusedOutputs(s, fed, auxOf, gslot, matrix, log);
+            if (s.Pulse != SessionPlan.Pulse) { s.SetPulse(SessionPlan.Pulse); log.Add("Console: Quantum 338" + (SessionPlan.Pulse ? " Pulse (loads only with the Pulse extension)" : " (not Pulse)")); }
             if (o.SampleRate > 0) log.Add(s.SetSampleRate(o.SampleRate) ? "Sample rate: " + (s.SampleRate / 1000) + " kHz" : "Sample rate not written: unexpected header layout");
             if (o.Title != null) log.Add(s.SetTitle(o.Title) ? "Session title: " + s.Title : "Session title not written: unexpected header layout");
             return log;

@@ -22,16 +22,10 @@ namespace List2DiGiCo
         /// <summary>Offset of the 0x39 byte of each port rack's record, by rack number (1, 2, 3...).</summary>
         public Dictionary<int, int> RackRecords()
         {
+            // by port order: the device and connection bytes before 0x39 change with Audio I/O (Q3Ports.cs)
             var d = new Dictionary<int, int>();
-            int s0 = SecEnd(2), s1 = Math.Min(SecEnd(3), Data.Length) - 6 - 6 * 2 * RackSideSlots;
-            for (int i = Math.Max(2, s0); i < s1; i++)
-                if (Data[i] == 0x39 && Data[i + 1] == 0x02 && Data[i - 2] == 0x02 && (Data[i - 1] & 1) == 1)
-                {
-                    ushort ch = BitConverter.ToUInt16(Data, i + 2);
-                    if (ch != 64 && ch != 32) continue;
-                    int rack = (Data[i - 1] + 1) / 2;
-                    if (!d.ContainsKey(rack)) d[rack] = i;
-                }
+            var recs = PortRecords();
+            for (int k = 0; k < recs.Count; k++) d[k + 1] = recs[k] + 2;
             return d;
         }
 
@@ -101,7 +95,7 @@ namespace List2DiGiCo
             var lines = Encoding.ASCII.GetString(Data, at, len - 2).Split(new[] { "\r\n" }, StringSplitOptions.None).ToList();
             int first = lines.FindLastIndex(l => l.StartsWith("Local ", StringComparison.OrdinalIgnoreCase)) + 1;
             int start = first + RackSideSlots * (rack - 1);
-            if (first <= 0 || start + RackSideSlots > lines.Count) return false;
+            if (first <= 0 || start + RackSideSlots > lines.Count) return false;   // EnsureGroupSlots pads the lists for added ports
             for (int s = 0; s < RackSideSlots; s++) lines[start + s] = names[s] ?? "";
             var text = Encoding.ASCII.GetBytes(string.Join("\r\n", lines) + "\r\n");
             if (text.Length == len) { Buffer.BlockCopy(text, 0, Data, at, len); return true; }

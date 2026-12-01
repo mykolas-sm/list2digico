@@ -96,7 +96,11 @@ namespace List2DiGiCo.App
             var body = new Grid();
             body.Children.Add(shell);
             body.Children.Add(StartLayer());
-            _root = new Grid { RowDefinitions = new RowDefinitions("Auto,*") };
+            _root = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto") };
+            _info = new InfoView();
+            Grid.SetRow(_info, 2);
+            _root.Children.Add(_info);
+            ShowInfo(true);
             Grid.SetRow(body, 1);
             _root.Children.Add(TopBar()); _root.Children.Add(body);
             Content = _root;
@@ -169,7 +173,7 @@ namespace List2DiGiCo.App
         void AddPage(Grid host, string title, string icon, string sub, Control page, bool card)
         {
             int idx = _pages.Count;
-            var k = NavKey(title, icon, () => ShowPage(idx), title + " (Ctrl+" + (idx + 1) + ")");
+            var k = NavKey(title, icon, () => ShowPage(idx), "Opens the " + (title == "Mixes" ? "monitor mixes" : title) + " page: " + char.ToLowerInvariant(sub[0]) + sub.Substring(1) + ". Shortcut Ctrl+" + (idx + 1) + ".");
             _keysPanel.Children.Add(k);
             _pageKeys.Add(k);
             _pageText.Add(new[] { title == "Mixes" ? "Monitor mixes" : title, sub });
@@ -206,6 +210,8 @@ namespace List2DiGiCo.App
             }
             bool typing = Ui.IsTyping(e.Source, this);
             bool cmd = (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0;
+            // AltGr arrives as Ctrl+Alt on Windows: typing with it in a field is text, not a shortcut
+            if (typing && !Ui.Mac && (e.KeyModifiers & KeyModifiers.Alt) != 0) return;
             // the Mac keyboard's delete key is Backspace
             if (!cmd && (e.Key == Key.Delete || (Ui.Mac && e.Key == Key.Back)) && !typing)
             {
@@ -304,7 +310,7 @@ namespace List2DiGiCo.App
         {
             var t = new TextBlock { FontFamily = Ui.Tight, FontWeight = FontWeight.ExtraBold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FontSize = 13 };
             t.Bind(TextBlock.TextProperty, new Binding(numberPath) { StringFormat = "{0:00}" });
-            var b = new Border { CornerRadius = new CornerRadius(5), MinWidth = 36, Padding = new Thickness(5, 0), Height = 24, Child = t, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(8, 0, 0, 0) };
+            var b = new Border { CornerRadius = new CornerRadius(5), MinWidth = 36, Padding = new Thickness(5, 0), Height = 24, Child = t, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(4, 0, 0, 0) };
             b.Classes.Add("addon-chnum");   // FollowPanel lines the "+ add" key up with this
             if (brushPath.StartsWith("#")) b.Background = new SolidColorBrush(Color.Parse(brushPath));
             else b.Bind(Border.BackgroundProperty, new Binding(brushPath));
@@ -338,7 +344,7 @@ namespace List2DiGiCo.App
             {
                 var t = Ui.Toggle("ST", "small");
                 t.Bind(ToggleButton.IsCheckedProperty, new Binding("Stereo") { Mode = BindingMode.TwoWay });
-                t.HorizontalAlignment = HorizontalAlignment.Center;
+                t.HorizontalAlignment = HorizontalAlignment.Left; t.Margin = new Thickness(4, 0, 0, 0);   // under the header text
                 t.Bind(ToolTip.TipProperty, new Binding("RightText"));
                 return t;
             }));
@@ -350,7 +356,7 @@ namespace List2DiGiCo.App
             {
                 var t = Ui.Toggle("48V", "red small");
                 t.Bind(ToggleButton.IsCheckedProperty, new Binding("Phantom") { Mode = BindingMode.TwoWay });
-                t.HorizontalAlignment = HorizontalAlignment.Center;
+                t.HorizontalAlignment = HorizontalAlignment.Left; t.Margin = new Thickness(4, 0, 0, 0);   // under the header text
                 return t;
             }));
             _gIn.Columns.Add(TypedCol(_gIn, "Gain dB", "Gain", 84, o => ((InRow)o).Gain, (o, v) => ((InRow)o).Gain = v, "Analog gain, -20 to +60 dB", mono: true));
@@ -438,7 +444,7 @@ namespace List2DiGiCo.App
             {
                 var t = Ui.Toggle("Stereo", "small");
                 t.Bind(ToggleButton.IsCheckedProperty, new Binding("Stereo") { Mode = BindingMode.TwoWay });
-                t.HorizontalAlignment = HorizontalAlignment.Center;
+                t.HorizontalAlignment = HorizontalAlignment.Left; t.Margin = new Thickness(4, 0, 0, 0);   // under the header text
                 ToolTip.SetTip(t, "Stereo joins this mix with its L / R partner row (e.g. Drums L + Drums R): one aux, two output sockets");
                 return t;
             }));
@@ -510,7 +516,7 @@ namespace List2DiGiCo.App
             {
                 var t = Ui.Toggle("ST", "small");
                 t.Bind(ToggleButton.IsCheckedProperty, new Binding("Stereo") { Mode = BindingMode.TwoWay });
-                t.HorizontalAlignment = HorizontalAlignment.Center;
+                t.HorizontalAlignment = HorizontalAlignment.Left; t.Margin = new Thickness(4, 0, 0, 0);   // under the header text
                 ToolTip.SetTip(t, tip);
                 return t;
             });
@@ -553,7 +559,7 @@ namespace List2DiGiCo.App
             {
                 var t = Ui.Toggle("48V", "red small");
                 t.Bind(ToggleButton.IsCheckedProperty, new Binding("Phantom") { Mode = BindingMode.TwoWay });
-                t.HorizontalAlignment = HorizontalAlignment.Center;
+                t.HorizontalAlignment = HorizontalAlignment.Left; t.Margin = new Thickness(4, 0, 0, 0);   // under the header text
                 return t;
             }));
             _gPatchIn.Columns.Add(TypedCol(_gPatchIn, "Notes", "Notes", 0, o => ((InRow)o).Notes, (o, v) => ((InRow)o).Notes = v, "Stage / patch notes"));
@@ -600,7 +606,7 @@ namespace List2DiGiCo.App
             panes.Children.Add(leftCard); panes.Children.Add(split); panes.Children.Add(rightCard);
 
             var bar = Toolbar(
-                Ui.Key("Stageboxes…", EditAudioIo, "Name the racks, set each one's stagebox type and the sockets in use (like Audio I/O on the console)", "lav"),
+                Ui.Key("Audio I/O…", EditAudioIo, "Console model (Pulse or not) and per port: name, device type, connection, cards and the sockets in use - like Setup, Audio I/O on the console", "lav"),
                 Ui.Key("Export patch sheet…", ExportPatch, "Export CSV patch sheet for the stage crew"),
                 Ui.HelpKey("Patch sheet",
                     Tuple.Create("Live editing", "Edit Signal, Socket, Gain, 48V and Notes right here — changes sync immediately with Inputs and Outputs."),
@@ -1465,6 +1471,7 @@ namespace List2DiGiCo.App
         {
             if (!File.Exists(_templatePath)) throw new FileNotFoundException("Template session not found: " + _templatePath);
             var s = Q3Session.Load(_templatePath);
+            ApplyPorts(s, _racks, null);
             ConformBuiltRacks(s, null);
             return s;
         }
@@ -1666,9 +1673,11 @@ namespace List2DiGiCo.App
             var log = await Task.Run(() =>
             {
                 var s = Q3Session.Load(tplPath);
+                var portLog = new StringBuilder();
+                ApplyPorts(s, racks, portLog);
                 ConformBuiltRacks(s, null, racks);
                 List<string> l;
-                try { l = ShowfileWriter.Apply(s, plan, data.Inputs, data.Outputs, sends, opt, data.Groups, data.Matrix); }
+                try { l = ShowfileWriter.Apply(s, plan, data.Inputs, data.Outputs, sends, opt, data.Groups, data.Matrix); l.InsertRange(0, portLog.ToString().Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries)); }
                 catch (Exception ex) when (ex is InvalidDataException || ex is ArgumentException || ex is IndexOutOfRangeException)
                 {
                     // a damaged template parses but fails part way through the write ("Unexpected surface layout at 1234", or a read past

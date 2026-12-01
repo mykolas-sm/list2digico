@@ -120,6 +120,16 @@ namespace List2DiGiCo.App
             return t;
         }
 
+        /// <summary>Clicking into the box selects what is in it, so typing replaces it (no deleting "off" first).</summary>
+        public static void SelectAllOnFocus(TextBox t)
+        {
+            bool fresh = false;
+            t.GotFocus += (s, e) => { fresh = true; t.SelectAll(); Avalonia.Threading.Dispatcher.UIThread.Post(t.SelectAll); };
+            // the click that focused the box would put the caret where it landed: select again once it is released
+            t.AddHandler(InputElement.PointerReleasedEvent, (s, e) => { if (fresh) { fresh = false; t.SelectAll(); } }, Avalonia.Interactivity.RoutingStrategies.Tunnel | Avalonia.Interactivity.RoutingStrategies.Bubble, true);
+            t.LostFocus += (s, e) => fresh = false;
+        }
+
         public static Button Key(string text, Action click, string tip = null, string cls = null)
         {
             var b = new Button { Content = text };

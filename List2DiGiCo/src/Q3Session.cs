@@ -322,10 +322,10 @@ namespace List2DiGiCo
             for (int k = 1; k < field; k++) b[at + k] = k - 1 < bytes.Length ? bytes[k - 1] : (byte)0;
         }
 
-        /// <summary>Changes the number of input channels (1..128). New channels are copies of the last existing one, renamed "Ch n".</summary>
+        /// <summary>Changes the number of input channels (1..128, 156 on Pulse). New channels are copies of the last existing one, renamed "Ch n".</summary>
         public void SetInputCount(int n)
         {
-            if (n < 1 || n > 128) throw new ArgumentOutOfRangeException("n", "Quantum 338 supports 1..128 input channels");
+            if (n < 1 || n > MaxChannelPaths) throw new ArgumentOutOfRangeException("n", "Quantum 338 supports 1.." + MaxChannelPaths + " input channels");
             int m = Count(TypeInput);
             if (n == m) return;
 
@@ -605,7 +605,7 @@ namespace List2DiGiCo
         /// and removed from the end; default "Aux n" names are renumbered.</summary>
         public void SetAuxCount(int mono, int stereo)
         {
-            if (mono < 0 || stereo < 0 || mono + stereo < 1 || mono + 2 * stereo > 64) throw new ArgumentOutOfRangeException("mono", "Unsupported aux configuration");
+            if (mono < 0 || stereo < 0 || mono + stereo < 1 || mono + 2 * stereo > SessionPlan.MaxAuxMono) throw new ArgumentOutOfRangeException("mono", "Unsupported aux configuration");
             SetBusCount(AuxKind, mono, stereo);
         }
 
@@ -613,7 +613,7 @@ namespace List2DiGiCo
         /// Like Quantum3, removed groups leave their index unused (no renumbering of internal indexes).</summary>
         public void SetGroupCount(int mono, int stereo)
         {
-            if (mono < 0 || stereo < 1 || mono + 2 * stereo > 64) throw new ArgumentOutOfRangeException("stereo", "Unsupported group configuration (stereo includes Master)");
+            if (mono < 0 || stereo < 1 || mono + 2 * stereo > SessionPlan.MaxAuxMono) throw new ArgumentOutOfRangeException("stereo", "Unsupported group configuration (stereo includes Master)");
             SetBusCount(GroupKind, mono, stereo);
         }
 
