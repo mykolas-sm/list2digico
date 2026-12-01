@@ -1,0 +1,64 @@
+# Publishes the download page (site/) to GitHub Pages, with the latest release's files under downloads/.
+# The files are copied onto the site itself because a private repository's release files can't be downloaded by the public.
+# Runs after the Release workflow finishes, when site/ changes on main, or by hand (Actions > Download page > Run workflow).
+# One-time setup: repository Settings > Pages > Source: GitHub Actions.
+name: Download page
+
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  push:
+    branches: [main]
+    paths: ['site/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Page with the latest release's files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          cp -R site _site
+          mkdir -p _site/downloads
+          TAG="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir _site/downloads --pattern '*.exe' --pattern '*.zip'
+          cd _site/downloads
+          sha256sum * > SHA256SUMS.txt
+          mb() { awk -v b="$(stat -c %s "$1")" 'BEGIN { printf "%.1f", b / 1048576 }'; }
+          SETUP="$(ls *-Setup.exe | head -1)"
+          PORTABLE="$(ls *-portable.zip | head -1)"
+          MAC="$(ls *-universal.zip 2>/dev/null | head -1 || true)"
+          cd ..
+          # without a macOS build, drop the lines that offer it
+          if [ -z "$MAC" ]; then sed -i '/__MAC__/d' index.html; else sed -i "s/__MAC_MB__/$(mb downloads/$MAC)/g; s/__MAC__/$MAC/g" index.html; fi
+          sed -i "s/__VERSION__/${TAG#v}/g; s/__SETUP_MB__/$(mb downloads/$SETUP)/g; s/__SETUP__/$SETUP/g; s/__PORTABLE_MB__/$(mb downloads/$PORTABLE)/g; s/__PORTABLE__/$PORTABLE/g" index.html
+          ! grep -n '__[A-Z_]*__' index.html
+          ls -l downloads
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,6 +1,6 @@
 # Pushing a tag like v1.2.0 builds every download and publishes them as a GitHub Release:
 #   Windows: List2DiGiCo-<version>-Setup.exe and the portable zip (installer/build-release.ps1)
-#   macOS:   List2DiGiCo-<version>-universal.zip (Rider2Q3.App/macos/bundle.sh, ad-hoc signed)
+#   macOS:   List2DiGiCo-<version>-universal.zip (List2DiGiCo.App/macos/bundle.sh, ad-hoc signed)
 # Release text: .github/release-notes/<tag>.md when it exists, otherwise GitHub's generated notes.
 name: Release
 
@@ -37,12 +37,12 @@ jobs:
         with:
           dotnet-version: '8.0.x'
       - name: Bundle (universal)
-        working-directory: Rider2Q3.App
+        working-directory: List2DiGiCo.App
         run: sh macos/bundle.sh universal
       - uses: actions/upload-artifact@v4
         with:
           name: macos
-          path: Rider2Q3.App/bin/app/universal/*.zip
+          path: List2DiGiCo.App/bin/app/universal/*.zip
 
   publish:
     needs: [windows, macos]

@@ -5,10 +5,10 @@
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 $root = Split-Path $here
-$app  = Join-Path $root 'Rider2Q3.App'
+$app  = Join-Path $root 'List2DiGiCo.App'
 $dist = Join-Path $root 'dist'
-$version = ([xml](Get-Content (Join-Path $app 'Rider2Q3.App.csproj') -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
-if (-not $version) { throw 'no <Version> in Rider2Q3.App.csproj' }
+$version = ([xml](Get-Content (Join-Path $app 'List2DiGiCo.App.csproj') -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+if (-not $version) { throw 'no <Version> in List2DiGiCo.App.csproj' }
 Write-Host "List2DiGiCo $version"
 
 $work = Join-Path $dist 'work'
@@ -17,14 +17,14 @@ New-Item -ItemType Directory -Force $work | Out-Null
 
 # 1. the app: one self-contained exe plus config\ and templates\
 $pub = Join-Path $work 'List2DiGiCo'
-& dotnet publish (Join-Path $app 'Rider2Q3.App.csproj') -c Release -r win-x64 -o $pub -nologo -v q
+& dotnet publish (Join-Path $app 'List2DiGiCo.App.csproj') -c Release -r win-x64 -o $pub -nologo -v q
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed' }
 Get-ChildItem $pub -Filter *.pdb | Remove-Item
 $readme = @"
 List2DiGiCo $version
 From a band's input / output list (PDF, Excel, CSV) to a DiGiCo Quantum showfile (.ses).
 
-Start: Rider2Q3.exe
+Start: List2DiGiCo.exe
 Rule files (mic library, instruments, stagebox models): config\*.txt next to the exe. Edit them, or use Build in the app.
 Logs: %LOCALAPPDATA%\List2DiGiCo\logs
 "@

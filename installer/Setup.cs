@@ -18,7 +18,9 @@ namespace List2DiGiCoSetup
     static class Product
     {
         public const string Name = "List2DiGiCo";
-        public const string Exe = "Rider2Q3.exe";
+        public const string Exe = "List2DiGiCo.exe";
+        /// <summary>The app's file name up to 1.2.0; an update removes it, the uninstaller still recognises it.</summary>
+        public const string OldExe = "Rider2Q3.exe";
         public const string Publisher = "List2DiGiCo";
         public const string ProgId = "List2DiGiCo.Project";
         public const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\List2DiGiCo";
@@ -37,7 +39,7 @@ namespace List2DiGiCoSetup
         /// <summary>Is the app running from this folder? Files in use can't be replaced or removed.</summary>
         public static bool Running(string dir)
         {
-            foreach (var p in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(Exe)))
+            foreach (var p in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(Exe)).Concat(Process.GetProcessesByName(Path.GetFileNameWithoutExtension(OldExe))))
             {
                 try { if (string.Equals(Path.GetDirectoryName(p.MainModule.FileName), dir.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)) return true; }
                 catch { }
@@ -109,6 +111,9 @@ namespace List2DiGiCoSetup
                     else e.ExtractToFile(target, true);
                 }
             }
+
+            var old = Path.Combine(dir, Product.OldExe);
+            if (File.Exists(old)) File.Delete(old);
 
             progress(88, "Uninstaller");
             using (var s = Product.ResStream("uninstall.bin"))
@@ -363,7 +368,7 @@ namespace List2DiGiCoSetup
             Product.NotifyAssociations();
             try { Registry.CurrentUser.DeleteSubKeyTree(Product.UninstallKey); } catch { }
             // the folder, but only if it really is our install (never a wrong /FROM path)
-            if (Directory.Exists(dir) && File.Exists(Path.Combine(dir, Product.Exe)))
+            if (Directory.Exists(dir) && (File.Exists(Path.Combine(dir, Product.Exe)) || File.Exists(Path.Combine(dir, Product.OldExe))))
             {
                 for (int i = 0; i < 5; i++)
                 {

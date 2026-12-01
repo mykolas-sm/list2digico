@@ -10,9 +10,8 @@ dist/
 
 # Local notes and scratch (kept out of the repo)
 notes/
-archive/gemini/
-Rider2Q3.App/rider.txt
-Rider2Q3/selftest.txt
+List2DiGiCo.App/rider.txt
+List2DiGiCo/selftest.txt
 
 # Per-user files the app writes next to its config
-Rider2Q3/config/racks.txt
+List2DiGiCo/config/racks.txt

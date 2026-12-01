@@ -1,0 +1,76 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- List2DiGiCo desktop app (Windows + macOS). Avalonia UI; the showfile/list core is linked from ..\List2DiGiCo\src (single source of truth). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>List2DiGiCo.App</RootNamespace>
+    <AssemblyName>List2DiGiCo</AssemblyName>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+    <Version>1.2.1</Version>
+    <ApplicationIcon>Assets/app.ico</ApplicationIcon>
+    <NoWarn>$(NoWarn);CS0168;CS0219;CS0414;CS0649;CS8632;CS0618</NoWarn>
+  </PropertyGroup>
+
+  <!-- Size: English-only satellite resources; publish for one runtime is self-contained, trimmed (framework only: the app's own
+       types stay whole for reflection bindings and project JSON) and, on Windows, one compressed exe. -->
+  <PropertyGroup>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <SelfContained>true</SelfContained>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != '' and $(RuntimeIdentifier.StartsWith('win'))">
+    <PublishSingleFile>true</PublishSingleFile>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <CoreDir>..\List2DiGiCo\src\</CoreDir>
+    <CoreDataDir>..\List2DiGiCo\</CoreDataDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="Assets/**" />
+
+    <Compile Include="$(CoreDir)Q3Session.cs" Link="Core\Q3Session.cs" />
+    <Compile Include="$(CoreDir)Q3Patch.cs" Link="Core\Q3Patch.cs" />
+    <Compile Include="$(CoreDir)Q3Header.cs" Link="Core\Q3Header.cs" />
+    <Compile Include="$(CoreDir)Q3Routing.cs" Link="Core\Q3Routing.cs" />
+    <Compile Include="$(CoreDir)Q3Surround.cs" Link="Core\Q3Surround.cs" />
+    <Compile Include="$(CoreDir)Q3Inputs.cs" Link="Core\Q3Inputs.cs" />
+    <Compile Include="$(CoreDir)Q3Clear.cs" Link="Core\Q3Clear.cs" />
+    <Compile Include="$(CoreDir)Q3Reader.cs" Link="Core\Q3Reader.cs" />
+    <Compile Include="$(CoreDir)Model.cs" Link="Core\Model.cs" />
+    <Compile Include="$(CoreDir)Library.cs" Link="Core\Library.cs" />
+    <Compile Include="$(CoreDir)ShowfileWriter.cs" Link="Core\ShowfileWriter.cs" />
+    <Compile Include="$(CoreDir)PdfText.cs" Link="Core\PdfText.cs" />
+    <Compile Include="$(CoreDir)PdfLayout.cs" Link="Core\PdfLayout.cs" />
+    <Compile Include="$(CoreDir)Racks.cs" Link="Core\Racks.cs" />
+    <Compile Include="$(CoreDir)Q3Racks.cs" Link="Core\Q3Racks.cs" />
+    <Compile Include="$(CoreDir)Q3BusOrder.cs" Link="Core\Q3BusOrder.cs" />
+    <Compile Include="$(CoreDir)Split.cs" Link="Core\Split.cs" />
+    <Compile Include="$(CoreDir)EqState.cs" Link="Core\EqState.cs" />
+
+    <None Include="$(CoreDataDir)config\*.txt" Link="config\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="$(CoreDataDir)templates\*.ses" Link="templates\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.*" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.*" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.*" />
+    <PackageReference Include="Avalonia.Controls.DataGrid" Version="11.3.*" />
+  </ItemGroup>
+
+</Project>

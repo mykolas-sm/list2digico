@@ -15,17 +15,17 @@ jobs:
         with:
           dotnet-version: '8.0.x'
       - name: Bundle (universal)
-        working-directory: Rider2Q3.App
+        working-directory: List2DiGiCo.App
         run: sh macos/bundle.sh universal
       - name: Smoke test (the app starts and writes its start line)
         continue-on-error: true   # hosted Macs have a window server, but a GUI start there is best-effort
-        working-directory: Rider2Q3.App
+        working-directory: List2DiGiCo.App
         run: |
-          APP=bin/app/universal/List2DiGiCo.app/Contents/MacOS/Rider2Q3
+          APP=bin/app/universal/List2DiGiCo.app/Contents/MacOS/List2DiGiCo
           ( "$APP" & echo $! > pid ) ; sleep 20 ; kill "$(cat pid)" || true
-          grep -h "start Rider2Q3" ~/Library/Logs/List2DiGiCo/logs/app-*.log
+          grep -h "start List2DiGiCo" ~/Library/Logs/List2DiGiCo/logs/app-*.log
           ! ls ~/Library/Logs/List2DiGiCo/logs/crash-* 2>/dev/null
       - uses: actions/upload-artifact@v4
         with:
           name: List2DiGiCo-macOS
-          path: Rider2Q3.App/bin/app/universal/*.zip
+          path: List2DiGiCo.App/bin/app/universal/*.zip
