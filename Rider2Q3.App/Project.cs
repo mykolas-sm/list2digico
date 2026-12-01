@@ -31,6 +31,7 @@ namespace Rider2Q3.App
         public List<RackSetup> Racks = new List<RackSetup>();   // Audio I/O: rack names, stagebox types, sockets in use
         public bool FromShow;                        // started by opening Template (.ses): an untitled show stays untitled
         public bool KeepMatrix;                      // that show's matrix couldn't be shown: an empty Matrix page leaves it as in the file
+        public bool ClearMatrix;                     // the user cleared that show's Matrix page: its matrix goes back to factory on write
 
         public static readonly JsonSerializerOptions Json = new JsonSerializerOptions { IncludeFields = true, WriteIndented = true };
         public string ToJson() { return JsonSerializer.Serialize(this, Json); }
@@ -114,7 +115,8 @@ namespace Rider2Q3.App
                 Options = _opt.ToDictionary(kv => kv.Key, kv => kv.Value.IsChecked == true),
                 Racks = _racks,
                 FromShow = _openedShow != null && _openedShow == _templatePath,
-                KeepMatrix = _matrixKeepPath != null && _matrixKeepPath == _templatePath
+                KeepMatrix = _matrixKeepPath != null && _matrixKeepPath == _templatePath,
+                ClearMatrix = _matrixClearedPath != null && _matrixClearedPath == _templatePath
             };
         }
 
@@ -146,6 +148,7 @@ namespace Rider2Q3.App
                 bool sameShow = p.Template != null && p.Template == _templatePath;
                 _openedShow = sameShow && p.FromShow ? _templatePath : null;
                 _matrixKeepPath = sameShow && p.KeepMatrix ? _templatePath : null;
+                _matrixClearedPath = sameShow && p.ClearMatrix ? _templatePath : null;
 
                 _pairs.Clear();
                 _outPairs.Clear();
@@ -256,6 +259,7 @@ namespace Rider2Q3.App
                 _groups = r.Groups.Count > 0 ? r.Groups : new List<GroupRow> { new GroupRow { Name = "Master", Stereo = true, Master = true } };
                 _matrix = r.Matrix ?? new MatrixSetup();
                 _matrixKeepPath = r.Matrix == null ? path : null;
+                _matrixClearedPath = null;
                 _openedShow = path;
                 _plan = ShowfileWriter.PlanOf(s);
                 _title = s.Title ?? Path.GetFileNameWithoutExtension(path);

@@ -147,14 +147,8 @@ namespace Rider2Q3.App
         Control StartLayer()
         {
             _startBody = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch };
-            var brandText = new TextBlock { Text = "List2DiGiCo", FontFamily = Ui.Tight, FontSize = 16, FontWeight = FontWeight.Bold, Foreground = Ui.Lavender, VerticalAlignment = VerticalAlignment.Center };
-            var brandLogo = Ui.Logo("logo-mark.png", 26);
-            var brandVer = new TextBlock { Text = "V" + BootScreen.AppVersion, FontSize = 12, Foreground = Ui.Dim, VerticalAlignment = VerticalAlignment.Center };
-            var brand = brandLogo != null ? (Control)Ui.Row(10, brandLogo, brandText, brandVer) : Ui.Row(10, brandText, brandVer);
-            brand.Margin = new Thickness(32, OperatingSystem.IsMacOS() ? 30 : 18, 0, 0);
-            brand.IsHitTestVisible = false; brand.VerticalAlignment = VerticalAlignment.Top; brand.HorizontalAlignment = HorizontalAlignment.Left;
-            _start = new Grid { Background = Ui.Bg, IsVisible = false, RowDefinitions = new RowDefinitions("64,*") };
-            _start.Children.Add(brand);
+            // the brand and version live in the top bar, which stays above the start screen
+            _start = new Grid { Background = Ui.Bg, IsVisible = false, RowDefinitions = new RowDefinitions("28,*") };
             Grid.SetRow(_startBody, 1);
             _start.Children.Add(_startBody);
             return _start;
@@ -162,9 +156,9 @@ namespace Rider2Q3.App
 
         bool StartVisible { get { return _start != null && _start.IsVisible; } }
 
-        void ShowStart() { _start.IsVisible = true; StartHome(); }
+        void ShowStart() { _start.IsVisible = true; if (_topActions != null) _topActions.IsVisible = false; StartHome(); }
 
-        void HideStart() { _start.IsVisible = false; _startDrop = null; }
+        void HideStart() { _start.IsVisible = false; _startDrop = null; if (_topActions != null) _topActions.IsVisible = true; }
 
         void StartView(Control view, Action<string> drop)
         {
@@ -349,7 +343,7 @@ namespace Rider2Q3.App
 
             var listName = new TextBlock { FontSize = 14.5, Foreground = Ui.Ink };
             var listSub = new TextBlock { FontSize = 12, Foreground = Ui.Dim };
-            var listClear = Ui.Key("Remove", () => { }, null, "quiet");
+            var listClear = Ui.Key("Remove", () => { }, null, "danger");
             var dir = new TextBox { Text = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "List2DiGiCo"), Width = 520 };
             var saveAs = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap };
             var err = new TextBlock { FontSize = 13, Foreground = Ui.Red, IsVisible = false, TextWrapping = TextWrapping.Wrap };
@@ -462,7 +456,7 @@ namespace Rider2Q3.App
         async Task CreateProject(string name, string template, string list, string path)
         {
             if (_blankJson != null) Restore(ProjectData.FromJson(_blankJson));
-            _projectPath = null; _openedShow = null; _matrixKeepPath = null;
+            _projectPath = null; _openedShow = null; _matrixKeepPath = null; _matrixClearedPath = null;
             if (template != null && template != _templatePath) { _templatePath = template; TemplateChanged(); }
             HideStart();
             ShowPage(0);
@@ -537,28 +531,55 @@ namespace Rider2Q3.App
             StartView(Page(ViewHead("Build", "Prepare the databases every project uses.", StartHome), tiles), null);
         }
 
+        // mic database view state: kept while the app runs so editing a preset doesn't reset the filter or the folds
+        string _micFind = "", _micKind = "All";
+        bool _micByType;
+        readonly HashSet<string> _micFolded = new HashSet<string>();
+        static readonly string[] MicKinds = { "All", "Dynamic", "Condenser", "Ribbon", "DI", "Line & wireless" };
+        // longest first, so "Rupert Neve Designs" wins over a shorter name it starts with
+        static readonly string[] MicBrands = new[] { "A-Designs", "AKG", "ART", "Audio-Technica", "Audix", "Avalon", "Behringer", "Beyerdynamic", "BSS", "Countryman", "DPA", "Earthworks", "Electro-Voice", "EV", "Heil Sound", "Heil", "Klark Teknik", "Klark", "Lewitt", "Little Labs", "LR Baggs", "Neumann", "Palmer", "Radial", "Rode", "Royer", "Rupert Neve Designs", "Schoeps", "sE Electronics", "Sennheiser", "Shure", "Tech 21", "Telefunken", "Whirlwind" }.OrderByDescending(b => b.Length).ToArray();
+
+        static string MicKind(MicRule m)
+        {
+            var d = " " + (m.Desc ?? "") + " ";
+            if (System.Text.RegularExpressions.Regex.IsMatch(d, @"\bDI\b")) return "DI";
+            if (m.Gain <= 0) return "Line & wireless";
+            if (d.IndexOf("(ribbon", StringComparison.OrdinalIgnoreCase) >= 0) return "Ribbon";
+            return m.Phantom ? "Condenser" : "Dynamic";
+        }
+
+        static string MicBrand(MicRule m)
+        {
+            var d = (m.Desc ?? "") + " ";
+            var b = MicBrands.FirstOrDefault(x => d.StartsWith(x + " ", StringComparison.OrdinalIgnoreCase));
+            if (b == "EV") return "Electro-Voice";
+            if (b == "Heil") return "Heil Sound";
+            if (b == "Klark") return "Klark Teknik";
+            return b ?? "Generic";
+        }
+
         void StartMics()
         {
-            var rows = Ui.Col(0);
-            var head = MicGrid(new TextBlock { Text = "Name", Foreground = Ui.Label, FontSize = 12.5 }, new TextBlock { Text = "Matches in the list", Foreground = Ui.Label, FontSize = 12.5 },
-                new TextBlock { Text = "Gain", Foreground = Ui.Label, FontSize = 12.5 }, new TextBlock { Text = "48V", Foreground = Ui.Label, FontSize = 12.5 }, new Border());
-            head.Margin = new Thickness(14, 0, 14, 8);
-            rows.Children.Add(head);
-            for (int i = 0; i < _lib.Mics.Count; i++)
+            var rows = Ui.Col(2);
+            var find = new TextBox { Watermark = "Find a mic or DI (name or the words it matches)", Width = 380, Text = _micFind };
+            var kinds = Ui.Row(6);
+            foreach (var k in MicKinds)
             {
-                var m = _lib.Mics[i];
-                int at = i;
-                var edit = Ui.Key("Edit", async () => await EditMic(at), null, "quiet");
-                var del = Ui.Key("✕", async () => await DeleteMic(at), "Delete this preset", "quiet");
-                var line = MicGrid(
-                    new TextBlock { Text = m.Desc, Foreground = Ui.Ink, FontSize = 14, TextTrimming = TextTrimming.CharacterEllipsis },
-                    new TextBlock { Text = PresetDialog.Words(m.Pattern.ToString()), Foreground = Ui.Dim, FontSize = 12.5, TextTrimming = TextTrimming.CharacterEllipsis },
-                    new TextBlock { Text = Num.Fmt(m.Gain) + " dB", FontFamily = Ui.Tight, FontWeight = FontWeight.SemiBold, Foreground = Ui.Ink, FontSize = 13.5 },
-                    new TextBlock { Text = m.Phantom ? "48V" : "", Foreground = Ui.Red, FontSize = 12.5, FontWeight = FontWeight.SemiBold },
-                    Ui.Row(4, edit, del));
-                var b = new Border { Child = line, Padding = new Thickness(14, 6), CornerRadius = new CornerRadius(8), Background = i % 2 == 0 ? Ui.CardBg : Brushes.Transparent };
-                rows.Children.Add(b);
+                var t = Ui.Toggle(k); var kk = k;
+                t.IsChecked = _micKind == k;
+                t.Click += (s, e) => { _micKind = kk; foreach (ToggleButton o in kinds.Children) o.IsChecked = o == t; FillMics(rows); };
+                kinds.Children.Add(t);
             }
+            var byBrand = Ui.Toggle("By brand"); var byType = Ui.Toggle("By type");
+            byBrand.IsChecked = !_micByType; byType.IsChecked = _micByType;
+            byBrand.Click += (s, e) => { _micByType = false; byBrand.IsChecked = true; byType.IsChecked = false; FillMics(rows); };
+            byType.Click += (s, e) => { _micByType = true; byType.IsChecked = true; byBrand.IsChecked = false; FillMics(rows); };
+            var foldAll = Ui.Key("Fold all", () => { foreach (var g in MicGroups().Select(x => x.Key)) _micFolded.Add(g); FillMics(rows); }, null, "quiet");
+            var openAll = Ui.Key("Unfold all", () => { _micFolded.Clear(); FillMics(rows); }, null, "quiet");
+            find.TextChanged += (s, e) => { _micFind = (find.Text ?? "").Trim(); FillMics(rows); };
+            var filters = new WrapPanel();
+            foreach (var c in new Control[] { find, kinds, Ui.Row(6, byBrand, byType), Ui.Row(6, foldAll, openAll) }) { c.Margin = new Thickness(0, 0, 18, 10); filters.Children.Add(c); }
+            FillMics(rows);
             var add = Ui.Key("Add mic or DI…", async () =>
             {
                 var d = new PresetDialog(false, "", _lib, null);
@@ -568,9 +589,68 @@ namespace Rider2Q3.App
             }, null, "lav");
             add.HorizontalAlignment = HorizontalAlignment.Left; add.Margin = new Thickness(0, 0, 0, 18);
             var note = new TextBlock { Text = "The first preset whose words appear in a list's mic column wins, so the list is read top to bottom. Saved in " + Path.Combine(_configDir, "mics.txt") + ".", FontSize = 12, Foreground = Ui.Dim, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 16, 0, 0) };
-            var page = Page(ViewHead("Microphone / DI database", _lib.Mics.Count + " presets. A channel whose mic matches one gets its analog gain and 48V.", StartBuild), add, rows, note);
+            var page = Page(ViewHead("Microphone / DI database", _lib.Mics.Count + " presets. A channel whose mic matches one gets its analog gain and 48V.", StartBuild), add, filters, rows, note);
             page.Width = 980;
             StartView(page, null);
+        }
+
+        /// <summary>The presets that pass the search and type filter, grouped by brand or type; each keeps its index in mics.txt.</summary>
+        List<IGrouping<string, int>> MicGroups()
+        {
+            var words = _micFind.ToLowerInvariant().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            return Enumerable.Range(0, _lib.Mics.Count)
+                .Where(i =>
+                {
+                    var m = _lib.Mics[i];
+                    if (_micKind != "All" && MicKind(m) != _micKind) return false;
+                    var hay = ((m.Desc ?? "") + " " + PresetDialog.Words(m.Pattern.ToString())).ToLowerInvariant();
+                    return words.All(w => hay.Contains(w));
+                })
+                .GroupBy(i => _micByType ? MicKind(_lib.Mics[i]) : MicBrand(_lib.Mics[i]))
+                .OrderBy(g => g.Key == "Generic" ? "~" : g.Key, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+
+        void FillMics(StackPanel rows)
+        {
+            rows.Children.Clear();
+            var head = MicGrid(new TextBlock { Text = "Name", Foreground = Ui.Label, FontSize = 12.5 }, new TextBlock { Text = "Matches in the list", Foreground = Ui.Label, FontSize = 12.5 },
+                new TextBlock { Text = "Gain", Foreground = Ui.Label, FontSize = 12.5 }, new TextBlock { Text = "48V", Foreground = Ui.Label, FontSize = 12.5 }, new Border());
+            head.Margin = new Thickness(40, 8, 14, 6);
+            rows.Children.Add(head);
+            var groups = MicGroups();
+            if (groups.Count == 0) { rows.Children.Add(new TextBlock { Text = "No preset matches. Clear the search or pick All.", Foreground = Ui.Dim, FontSize = 13, Margin = new Thickness(14, 10, 0, 0) }); return; }
+            bool searching = _micFind.Length > 0;
+            foreach (var g in groups)
+            {
+                bool folded = !searching && _micFolded.Contains(g.Key);   // a search shows every hit
+                var chevron = new TextBlock { Text = folded ? "▸" : "▾", Width = 18, Foreground = Ui.Lavender, FontSize = 14, VerticalAlignment = VerticalAlignment.Center };
+                var title = Ui.Row(8, chevron,
+                    new TextBlock { Text = g.Key, FontFamily = Ui.Tight, FontSize = 15, FontWeight = FontWeight.Bold, Foreground = Ui.Ink, VerticalAlignment = VerticalAlignment.Center },
+                    new TextBlock { Text = g.Count().ToString(), FontSize = 12, Foreground = Ui.Dim, VerticalAlignment = VerticalAlignment.Center });
+                var header = new Border { Child = title, Padding = new Thickness(12, 8), Margin = new Thickness(0, 6, 0, 2), CornerRadius = new CornerRadius(8), Background = Ui.Panel, BorderBrush = Ui.Line, BorderThickness = new Thickness(1), Cursor = new Cursor(StandardCursorType.Hand) };
+                var key = g.Key;
+                header.PointerPressed += (s, e) => { if (!_micFolded.Remove(key)) _micFolded.Add(key); FillMics(rows); };
+                rows.Children.Add(header);
+                if (folded) continue;
+                int n = 0;
+                foreach (var i in g)
+                {
+                    var m = _lib.Mics[i];
+                    int at = i;
+                    var edit = Ui.Key("Edit", async () => await EditMic(at), null, "quiet");
+                    var del = Ui.Key("Delete", async () => await DeleteMic(at), "Delete this preset", "danger");
+                    edit.MinHeight = del.MinHeight = 30; edit.Padding = del.Padding = new Thickness(10, 2);
+                    var line = MicGrid(
+                        new TextBlock { Text = m.Desc, Foreground = Ui.Ink, FontSize = 14, TextTrimming = TextTrimming.CharacterEllipsis },
+                        new TextBlock { Text = PresetDialog.Words(m.Pattern.ToString()), Foreground = Ui.Dim, FontSize = 12.5, TextTrimming = TextTrimming.CharacterEllipsis },
+                        new TextBlock { Text = Num.Fmt(m.Gain) + " dB", FontFamily = Ui.Tight, FontWeight = FontWeight.SemiBold, Foreground = Ui.Ink, FontSize = 13.5 },
+                        new TextBlock { Text = m.Phantom ? "48V" : "", Foreground = Ui.Red, FontSize = 12.5, FontWeight = FontWeight.SemiBold },
+                        Ui.Row(6, edit, del));
+                    // indented under the group, with a tree line on the left
+                    rows.Children.Add(new Border { Child = line, Padding = new Thickness(14, 5), Margin = new Thickness(26, 0, 0, 0), CornerRadius = new CornerRadius(0, 8, 8, 0), BorderBrush = Ui.Line, BorderThickness = new Thickness(2, 0, 0, 0), Background = n++ % 2 == 0 ? Ui.CardBg : Brushes.Transparent });
+                }
+            }
         }
 
         static Grid MicGrid(Control name, Control match, Control gain, Control ph, Control keys)

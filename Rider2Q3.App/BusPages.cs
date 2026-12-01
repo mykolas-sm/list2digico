@@ -342,7 +342,7 @@ namespace Rider2Q3.App
                         for (int leg = 0; leg < (_groups[g].Stereo ? 2 : 1) && k < MatrixSetup.Size; leg++) _matrix.Inputs[k++] = new BusRef('G', g, leg);
                     BuildMatrix(); Status("Matrix inputs fed from " + k + " group legs.");
                 }, "Matrix input 1, 2, ... from the groups in order (both legs of a stereo group)"),
-                Ui.Key("Clear matrix", () => { _matrix = new MatrixSetup(); _matrixKeepPath = null; BuildMatrix(); }),
+                Ui.Key("Clear matrix", () => { _matrix = new MatrixSetup(); _matrixKeepPath = null; _matrixClearedPath = _templatePath != Paths.TemplatePath ? _templatePath : null; BuildMatrix(); }),
                 Ui.HelpKey("Matrix",
                     Tuple.Create("Matrix inputs", "Choose which group or aux leg feeds each input, or click the bin to clear it."),
                     Tuple.Create("Send levels", "Scroll wheel or drag ↕ on any cube (±1 dB; Shift = 0.5 dB). Double-click resets to off. Right-click for presets.")));

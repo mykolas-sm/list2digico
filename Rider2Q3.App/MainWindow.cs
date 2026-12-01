@@ -38,8 +38,7 @@ namespace Rider2Q3.App
         List<OutputRow> _mixOutRef = new List<OutputRow>();
         Expander _logExpander;
         Grid _patchProgress;
-        MixMatrix _mx;
-        TextBlock _mxInfo;
+        MixFaders _mx;
         StripView _strip;
         IndexPick _cbInStart, _cbOutStart;
         TextBox _log;
@@ -61,7 +60,7 @@ namespace Rider2Q3.App
             Icon = Ui.AppIcon();
             // the dark top bar is the title bar (system caption buttons stay)
             ExtendClientAreaToDecorationsHint = true;
-            ExtendClientAreaTitleBarHeightHint = 56;
+            ExtendClientAreaTitleBarHeightHint = TopBarHeight;
             Width = 1520; Height = 960; MinWidth = 1120; MinHeight = 700;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
@@ -80,24 +79,27 @@ namespace Rider2Q3.App
             AddPage(pages, "Patch", "", "Inputs on the left, outputs on the right", _pgPatch = PatchPage(), false);
             AddPage(pages, "Build", "", "Template, structure and what goes into the showfile", _pgBuild = BuildPage(), false);
             var structure = NavKey("Structure", "", EditStructure, "Session structure (Ctrl+T)");
-            structure.Margin = new Thickness(0, 0, 0, 16); structure.HorizontalAlignment = HorizontalAlignment.Center;
+            structure.Margin = new Thickness(0, 0, 0, 4); structure.HorizontalAlignment = HorizontalAlignment.Center;
             DockPanel.SetDock(structure, Avalonia.Controls.Dock.Bottom);
-            ((DockPanel)rail.Child).Children.Insert(1, structure);
+            ((DockPanel)rail.Child).Children.Insert(0, structure);
             var home = NavKey("Home", "", ShowStart, "Start screen: new, open, databases");
-            home.HorizontalAlignment = HorizontalAlignment.Center;
+            home.Margin = new Thickness(0, 0, 0, Ui.Space); home.HorizontalAlignment = HorizontalAlignment.Center;
             DockPanel.SetDock(home, Avalonia.Controls.Dock.Bottom);
-            ((DockPanel)rail.Child).Children.Insert(1, home);
+            ((DockPanel)rail.Child).Children.Insert(0, home);
 
-            _status = new TextBlock { Text = "Drop a PDF, Excel or CSV input / output list on the window, or choose Open.", Foreground = Ui.Dim, Margin = new Thickness(0, 12, 24, 12), FontSize = 12.5, TextTrimming = TextTrimming.CharacterEllipsis };
+            _status = new TextBlock { Text = "Drop a PDF, Excel or CSV input / output list on the window, or choose File > Import list.", Foreground = Ui.Dim, Margin = new Thickness(0, 12, 24, 12), FontSize = 12.5, TextTrimming = TextTrimming.CharacterEllipsis };
 
             var main = Ui.Dock(header, pages, _status);
             var shell = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
             Grid.SetColumn(main, 1);
             shell.Children.Add(rail); shell.Children.Add(main);
-            var root = new Grid();
-            root.Children.Add(shell);
-            root.Children.Add(StartLayer());
-            Content = root;
+            var body = new Grid();
+            body.Children.Add(shell);
+            body.Children.Add(StartLayer());
+            _root = new Grid { RowDefinitions = new RowDefinitions("Auto,*") };
+            Grid.SetRow(body, 1);
+            _root.Children.Add(TopBar()); _root.Children.Add(body);
+            Content = _root;
             ShowPage(0);
             UpdateSummary();
 
@@ -123,22 +125,11 @@ namespace Rider2Q3.App
         TextBlock _pageTitle, _pageSub;
         readonly List<string[]> _pageText = new List<string[]>();
 
-        /// <summary>Left navigation rail: logo, one key per page, Session structure at the bottom.</summary>
+        /// <summary>Left navigation rail: one key per page, Home and Session structure at the bottom (the logo is in the top bar).</summary>
         Border Rail()
         {
-            var logo = Ui.Logo("logo-mark.png", 52);
-            var mark = new Border
-            {
-                Width = 52, Height = 52, CornerRadius = new CornerRadius(13),
-                Background = logo != null ? Brushes.Transparent : (IBrush)Application.Current.FindResource("LavGrad"),
-                Child = logo ?? new TextBlock { Text = "L2", FontWeight = FontWeight.Bold, FontSize = 16, Foreground = Ui.Navy, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
-                Margin = new Thickness(0, OperatingSystem.IsMacOS() ? 40 : 14, 0, 18), HorizontalAlignment = HorizontalAlignment.Center
-            };
-            ToolTip.SetTip(mark, "List2DiGiCo V" + BootScreen.AppVersion + ": input / output list to Quantum showfile");
-            _keysPanel = new StackPanel { Spacing = 4, HorizontalAlignment = HorizontalAlignment.Center };
+            _keysPanel = new StackPanel { Spacing = 4, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, Ui.Space, 0, Ui.Space) };
             var d = new DockPanel { LastChildFill = true };
-            DockPanel.SetDock(mark, Avalonia.Controls.Dock.Top);
-            d.Children.Add(mark);
             d.Children.Add(new ScrollViewer { Content = _keysPanel, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden });
             return new Border { Background = Ui.Panel, Width = 96, Child = d, Margin = new Thickness(0, 0, 20, 0), BorderBrush = Ui.Line, BorderThickness = new Thickness(0, 0, 1, 0) };
         }
@@ -170,16 +161,8 @@ namespace Rider2Q3.App
             _infoPill.HorizontalAlignment = HorizontalAlignment.Left;
             left.Children.Add(_pageTitle); left.Children.Add(_infoPill);
 
-            var actions = Ui.Row(8,
-                Ui.Key("Open…", () => ImportFile(null), "A list (PDF, Excel, CSV, TSV), a project (.l2dg) or an existing showfile (.ses) (Ctrl+O). You can also drop a file on the window."),
-                Ui.Key("Paste", PasteAny, "Paste cells copied from Excel or Google Sheets (Ctrl+Shift+V)"),
-                Ui.Key("Save showfile", SaveShowfile, "Write the Quantum3 .ses file (Ctrl+S)", "lav"));
-            actions.VerticalAlignment = VerticalAlignment.Center;
-            actions.Margin = new Thickness(12, 0, OperatingSystem.IsWindows() ? 136 : 0, 0);
-
-            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 14, 24, Ui.Space), MinHeight = 42 };
-            Grid.SetColumn(actions, 1);
-            g.Children.Add(left); g.Children.Add(actions);
+            var g = new Grid { Margin = new Thickness(0, Ui.Space, 24, Ui.Space), MinHeight = 42 };
+            g.Children.Add(left);
             return g;
         }
 
@@ -290,6 +273,15 @@ namespace Rider2Q3.App
             return g;
         }
 
+        /// <summary>Keeps every fixed column at its width and a fill column at least starMin wide. With a fill column the DataGrid
+        /// otherwise shrinks the fixed ones (down to 20 px) when space runs out, so Gain / HPF / Role became slivers next to the
+        /// channel strip or on a laptop; with the minimums held it scrolls sideways instead. Call after the columns are added.</summary>
+        static void HoldWidths(DataGrid g, double starMin)
+        {
+            foreach (var c in g.Columns)
+                c.MinWidth = c.Width.IsStar ? starMin : c.Width.IsAbsolute ? c.Width.Value : c.MinWidth;
+        }
+
         static DataGridTextColumn TextCol(string header, string path, double width = 0, bool readOnly = false)
         {
             var c = new DataGridTextColumn { Header = Ui.Caps(header, 1.2), Binding = new Binding(path) { Mode = readOnly ? BindingMode.OneWay : BindingMode.TwoWay }, IsReadOnly = readOnly };
@@ -374,6 +366,7 @@ namespace Rider2Q3.App
                 return t;
             }));
             _gIn.Columns.Add(BinCol(o => { _gIn.SelectedItem = o; DeleteChannels(); }, "Delete this channel (Delete key deletes the selected channels)"));
+            HoldWidths(_gIn, 120);
             _gIn.ItemsSource = _inRows;
             _gIn.SelectionChanged += (s, e) => { foreach (var r in e.AddedItems.OfType<InRow>()) r.Picked = true; foreach (var r in e.RemovedItems.OfType<InRow>()) r.Picked = false; if (_allBox != null) _allBox.IsChecked = _inRows.Count > 0 && _gIn.SelectedItems.Count == _inRows.Count ? true : _gIn.SelectedItems.Count > 1 ? (bool?)null : false; _strip.Bind(_gIn.SelectedItem as InRow); UpdateBulkBar(); };
 
@@ -385,7 +378,7 @@ namespace Rider2Q3.App
             _strip.CopyToRole += CopyToRole;
             var side = new ScrollViewer { Content = _strip, Margin = new Thickness(Ui.Space, Ui.Space, Ui.Space, Ui.Space), VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
 
-            var inArea = new FollowPanel(_gIn, UiAdd.Line("+ Channel", AddChannel, "Add a new input channel after the last one"), "Ch");
+            var inArea = new FollowPanel(_gIn, UiAdd.Line("+ Channel", AddChannel, "Add a new input channel after the last one"), "", 4);
             var body = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
             Grid.SetColumn(inArea, 0); Grid.SetColumn(side, 1);
             body.Children.Add(inArea); body.Children.Add(side);
@@ -409,7 +402,7 @@ namespace Rider2Q3.App
             moreBtn.Flyout = moreMenu;
             var bar = Toolbar(
                 Ui.Key("+ Channel", AddChannel),
-                Ui.Key("Delete", DeleteChannels, "Delete the selected channels (Delete key)"),
+                Ui.Key("Delete", DeleteChannels, "Delete the selected channels (Delete key)", "danger"),
                 stripKey,
                 moreBtn,
                 Ui.HelpKey("Inputs",
@@ -449,7 +442,7 @@ namespace Rider2Q3.App
             _gOut.ItemsSource = _outRows;
             var bar = Toolbar(
                 Ui.Key("+ Mix", AddMix),
-                Ui.Key("Delete", DeleteMixes, "Delete the selected mixes (Delete key)"),
+                Ui.Key("Delete", DeleteMixes, "Delete the selected mixes (Delete key)", "danger"),
                 Ui.Key("Aux order…", async () => Status(await AuxOrder())),
                 Ui.Key("Stereo first", () => Status(WidthFirst(true)), "Stereo mixes take the first auxes, mono mixes follow"),
                 Ui.Key("Mono first", () => Status(WidthFirst(false)), "Mono mixes take the first auxes, stereo mixes follow (the Quantum3 default)"),
@@ -457,7 +450,7 @@ namespace Rider2Q3.App
                     Tuple.Create("Stereo", "Joins a mix's L and R rows into one stereo aux (two output sockets)"),
                     Tuple.Create("Auto-R", "Picking the L output socket fills R with the next socket when it is free"),
                     Tuple.Create("Mix type", "Detected automatically from the mix name to suggest monitor mixes")));
-            return Ui.Dock(bar, Ui.TableCard(new FollowPanel(_gOut, UiAdd.Line("+ Mix", AddMix, "Add a new monitor mix after the last one"), "Aux")));
+            return Ui.Dock(bar, Ui.TableCard(new FollowPanel(_gOut, UiAdd.Line("+ Mix", AddMix, "Add a new monitor mix after the last one"), "", 4)));
         }
 
         static readonly IValueConverter MixBack = new FuncValueConverter<string, IBrush>(v =>
@@ -476,7 +469,7 @@ namespace Rider2Q3.App
 
         Control MixPage()
         {
-            _mx = new MixMatrix();
+            _mx = new MixFaders();
             _mx.Edited += () => _mixEdited = true;
             _mixEmpty = Hint("Open an input and an output list to build the monitor mixes.");
             _mixEmpty.Margin = new Thickness(20);
@@ -485,58 +478,21 @@ namespace Rider2Q3.App
             _pre.MinHeight = 36;
             ToolTip.SetTip(_pre, "On: every aux send is pre-fader, so moving a channel fader does not change the monitor mixes.\nOff: post-fader (the console's default after DEFAULT ALL).");
             _pre.Click += (s, e) => Status("Aux sends will be written " + (_pre.IsChecked == true ? "pre-fader." : "post-fader."));
-            Button fold = null;
-            fold = Ui.Key("Fold all families", () => { var f = !_mx.AllFolded; _mx.FoldAll(f); fold.Content = f ? "Unfold all families" : "Fold all families"; }, "Fold every instrument family into one row; a folded row trims the whole family");
-            var ramp = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative) };
-            for (int k = 0; k <= 14; k++) { double db = -60 + k * 5; ramp.GradientStops.Add(new GradientStop(MixMatrix.LevelColor(k == 0 ? double.NegativeInfinity : db), k / 14.0)); }
-            var legend = Ui.Row(7,
-                new TextBlock { Text = "off", FontSize = 12, Foreground = Ui.Dim, VerticalAlignment = VerticalAlignment.Center },
-                new Border { Width = 120, Height = 11, CornerRadius = new CornerRadius(3), Background = ramp, VerticalAlignment = VerticalAlignment.Center },
-                new TextBlock { Text = "0 dB · +10", FontSize = 12, Foreground = Ui.Dim, VerticalAlignment = VerticalAlignment.Center });
-            legend.VerticalAlignment = VerticalAlignment.Center;
-            legend.Margin = new Thickness(8, 0, 0, 0);
 
             var bar = Toolbar(
-                Ui.Key("Auto-suggest mixes", () => { _mixEdited = true; BuildMix(null, false); Status("Monitor mixes suggested from the rules."); }, "Fill every cell with rule-based starting mixes (overwrites current sends)"),
-                Ui.Key("Clear all", () => { _mixEdited = true; BuildMix(null, true); Status("All monitor mix sends cleared to off."); }, "Reset every monitor mix send to off"),
+                Ui.Key("Auto-suggest mixes", () => { _mixEdited = true; BuildMix(null, false); Status("Monitor mixes suggested from the rules."); }, "Set every mix's sends from the rules (overwrites current sends in all mixes)"),
+                Ui.Key("Clear all mixes", () => { _mixEdited = true; BuildMix(null, true); Status("All monitor mix sends cleared to off."); }, "Every send in every mix to off"),
                 _pre,
-                fold,
-                legend,
                 Ui.HelpKey("Monitor mixes",
-                    Tuple.Create("Wheel", "±1 dB over a cell (hold Shift for 0.5 dB; Ctrl + wheel scrolls)"),
-                    Tuple.Create("Drag ↕", "Drag up for louder, down for quieter (Shift for fine control)"),
-                    Tuple.Create("Double-click", "Type an exact level in dB or 'off'"),
-                    Tuple.Create("Right-click", "Quick presets (off / 0 dB / −5 / −10 / −20 dB)"),
-                    Tuple.Create("Family row", "Click a family header to fold it; drag/wheel trims the whole family")));
+                    Tuple.Create("Mix", "Pick the mix at the top (or step with ‹ ›); each channel gets a fader into it"),
+                    Tuple.Create("Fader", "Drag (Shift for fine), wheel ±1 dB, arrow keys; double-click for 0 dB"),
+                    Tuple.Create("Level box", "Type an exact level in dB, or 'off'"),
+                    Tuple.Create("ON", "Turns the send off and back on at its last level"),
+                    Tuple.Create("Copy from", "Start this mix from another mix's levels")));
 
-            _mxInfo = new TextBlock { Foreground = Ui.Cyan, FontSize = 13, Margin = new Thickness(Ui.Space, 10, Ui.Space, 12), Text = " " };
-            _mx.Hover += s => _mxInfo.Text = s ?? " ";
-
-            var vbar = new ScrollBar { Orientation = Orientation.Vertical, AllowAutoHide = false };
-            var hbar = new ScrollBar { Orientation = Orientation.Horizontal, AllowAutoHide = false };
-            _mx.VBar = vbar; _mx.HBar = hbar;
-            vbar.Scroll += (s, e) => _mx.ScrollTo(hbar.Value, vbar.Value);
-            hbar.Scroll += (s, e) => _mx.ScrollTo(hbar.Value, vbar.Value);
-            var overlay = new Canvas();
-            Action cancelInline = null;
-            _mx.Scrolled += () => { if (cancelInline != null) cancelInline(); };
-            _mx.TypeRequest += (line, col, rect) =>
-            {
-                if (cancelInline != null) cancelInline();
-                var tb = new TextBox { Width = rect.Width, Height = rect.Height, MinHeight = 0, Padding = new Thickness(4, 2), HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center, Text = _mx.CellText(line, col) };
-                Canvas.SetLeft(tb, rect.X); Canvas.SetTop(tb, rect.Y);
-                bool done = false;
-                Action<bool> finish = ok => { if (done) return; done = true; cancelInline = null; if (ok) _mx.SetTyped(line, col, tb.Text); overlay.Children.Remove(tb); _mx.Focus(); };
-                cancelInline = () => finish(true);
-                tb.KeyDown += (s, e) => { if (e.Key == Key.Enter) { finish(true); e.Handled = true; } else if (e.Key == Key.Escape) { finish(false); e.Handled = true; } };
-                tb.LostFocus += (s, e) => finish(true);
-                overlay.Children.Add(tb);
-                Dispatcher.UIThread.Post(() => { tb.Focus(); tb.SelectAll(); });
-            };
-            var area = new Grid { RowDefinitions = new RowDefinitions("*,Auto"), ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(16, 0, 10, 0) };
-            Grid.SetColumn(vbar, 1); Grid.SetRow(hbar, 1);
-            area.Children.Add(_mx); area.Children.Add(overlay); area.Children.Add(vbar); area.Children.Add(hbar); area.Children.Add(_mixEmpty);
-            return Ui.Dock(bar, Ui.TableCard(Ui.Dock(null, area, _mxInfo)));
+            var area = new Grid();
+            area.Children.Add(_mx); area.Children.Add(_mixEmpty);
+            return Ui.Dock(bar, Ui.TableCard(area));
         }
 
         /// <summary>ST toggle bound to the row's Stereo: the same join / split and L / R naming as the Inputs and Outputs pages.</summary>
@@ -594,6 +550,7 @@ namespace Rider2Q3.App
             }));
             _gPatchIn.Columns.Add(TypedCol(_gPatchIn, "Notes", "Notes", 0, o => ((InRow)o).Notes, (o, v) => ((InRow)o).Notes = v, "Stage / patch notes"));
             _gPatchIn.Columns.Add(WarnCol<InRow>());
+            HoldWidths(_gPatchIn, 120);
             _gPatchIn.ItemsSource = _inRows;
 
             // Right: editable Output Patch grid (bound live to _outRows)
@@ -601,13 +558,14 @@ namespace Rider2Q3.App
             _gPatchOut.Margin = new Thickness(Ui.Space, 0, Ui.Space, 0);   // the card head above gives the top space
             WireTyped(_gPatchOut);
             TallRows(_gPatchOut);
-            _gPatchOut.Columns.Add(TemplateCol<OutRow>("Aux", 64, r => Chip("Aux", "#3A4A8C")));
+            _gPatchOut.Columns.Add(TemplateCol<OutRow>("Aux", 70, r => Chip("Aux", "#3A4A8C")));
             _gPatchOut.Columns.Add(TypedCol(_gPatchOut, "Signal", "Name", 144, o => ((OutRow)o).Name, (o, v) => ((OutRow)o).Name = v, "Mix name (syncs with Outputs)",
                 "NameR", o => ((OutRow)o).NameR, (o, v) => ((OutRow)o).NameR = v));
             _gPatchOut.Columns.Add(PickCol("Socket", 215, OutSocketsCell));
             _gPatchOut.Columns.Add(StCol<OutRow>("Stereo mix: one aux on two output sockets (names follow the L / R scheme, as on Outputs)"));
             _gPatchOut.Columns.Add(TypedCol(_gPatchOut, "Notes", "Notes", 0, o => ((OutRow)o).Notes, (o, v) => ((OutRow)o).Notes = v, "Output / stage notes"));
             _gPatchOut.Columns.Add(WarnCol<OutRow>());
+            HoldWidths(_gPatchOut, 120);
             _gPatchOut.ItemsSource = _outRows;
 
             var inHead = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(Ui.Space, Ui.Space, Ui.Space, Ui.Gap) };
@@ -626,8 +584,8 @@ namespace Rider2Q3.App
             outAuto.Margin = new Thickness(0, 0, 0, 4);
             outHead.Children.Add(outTitle); outHead.Children.Add(outLbl); outHead.Children.Add(_cbOutStart); outHead.Children.Add(outAuto);
 
-            var leftCard = Ui.TableCard(Ui.Dock(inHead, new FollowPanel(_gPatchIn, UiAdd.Line("+ Input", AddChannel, "Add an input line (a new input channel)"), "Ch"))); leftCard.MinWidth = 420;
-            var rightCard = Ui.TableCard(Ui.Dock(outHead, new FollowPanel(_gPatchOut, UiAdd.Line("+ Output", AddMix, "Add an output line (a new mix)"), "Aux"))); rightCard.MinWidth = 340;
+            var leftCard = Ui.TableCard(Ui.Dock(inHead, new FollowPanel(_gPatchIn, UiAdd.Line("+ Input", AddChannel, "Add an input line (a new input channel)"), "", 4))); leftCard.MinWidth = 420;
+            var rightCard = Ui.TableCard(Ui.Dock(outHead, new FollowPanel(_gPatchOut, UiAdd.Line("+ Output", AddMix, "Add an output line (a new mix)"), "", 4))); rightCard.MinWidth = 340;
             var split = new GridSplitter { ResizeDirection = GridResizeDirection.Columns, Margin = new Thickness(4, Ui.Space, 4, Ui.Space) };
             var panes = new Grid { ColumnDefinitions = new ColumnDefinitions("1.25*," + Ui.Space + ",1*") };
             Grid.SetColumn(split, 1); Grid.SetColumn(rightCard, 2);
@@ -1015,7 +973,7 @@ namespace Rider2Q3.App
         /// <summary>First column: a tick box per row showing it is selected. Ticking adds the row to the selection (others stay); the header box selects all or none.</summary>
         DataGridTemplateColumn PickedCol()
         {
-            _allBox = new CheckBox { IsThreeState = false, MinWidth = 0, Padding = new Thickness(0), HorizontalAlignment = HorizontalAlignment.Center };
+            _allBox = new CheckBox { IsThreeState = false, MinWidth = 0, Width = 20, Padding = new Thickness(0), HorizontalAlignment = HorizontalAlignment.Left };
             ToolTip.SetTip(_allBox, "Select all channels / none");
             _allBox.Click += (s, e) =>
             {
@@ -1023,7 +981,8 @@ namespace Rider2Q3.App
             };
             var c = new DataGridTemplateColumn
             {
-                Header = _allBox, Width = new DataGridLength(44), CanUserSort = false, CanUserResize = false,
+                // wrapped: a bare CheckBox as the header content was never laid out (zero size, so the select-all box was missing)
+                Header = new Panel { Children = { _allBox }, Width = 36, Margin = new Thickness(22, 0, 0, 0) }, Width = new DataGridLength(44), CanUserSort = false, CanUserResize = false,
                 CellTemplate = new FuncDataTemplate<InRow>((r, ns) =>
                 {
                     var cb = new CheckBox { MinWidth = 0, Padding = new Thickness(0), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
@@ -1643,6 +1602,7 @@ namespace Rider2Q3.App
         List<GroupRow> _groups = new List<GroupRow> { new GroupRow { Name = "Master", Stereo = true, Master = true } };
         MatrixSetup _matrix = new MatrixSetup();
         string _matrixKeepPath;   // opened showfile whose matrix the page couldn't hold: while the page stays empty, that matrix is left as is
+        string _matrixClearedPath; // template whose matrix the user cleared: the write resets it to factory before applying the page
         string _openedShow;       // the .ses opened for editing (it is the template), null for new shows (kept in the project)
 
         bool On(string key) { ToggleButton t; return !_opt.TryGetValue(key, out t) || t.IsChecked == true; }
@@ -1667,6 +1627,7 @@ namespace Rider2Q3.App
                 ClearInputs = _structKeys.Contains("in.clear"), AutoInputs = _structKeys.Contains("in.auto"),
                 ClearAuxes = _structKeys.Contains("aux.clear"), ClearGroups = _structKeys.Contains("grp.clear"),
                 RackDefault = _structKeys.Contains("sdrack"),
+                ClearMatrix = _matrixClearedPath != null && _matrixClearedPath == tplPath,
                 // an opened untitled show stays untitled (re-saving it must give back the same file); a new show is named after its file
                 Title = On("title") ? (_title.Length > 0 ? _title : _openedShow != null && _openedShow == _templatePath ? null : Path.GetFileNameWithoutExtension(path)) : null
             };

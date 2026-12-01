@@ -112,7 +112,14 @@ namespace Rider2Q3.App
         /// <summary>A mic rule's pattern as the comma-separated words the dialog takes (anchors and escapes dropped).</summary>
         public static string Words(string rx)
         {
-            return string.Join(", ", (rx ?? "").Split('|').Select(w => w.Replace("^", "").Replace("$", "").Replace(" ??", " ").Replace(" ?", " ").Replace("\\b", "").Replace("\\", "").Trim()).Where(w => w.Length > 0));
+            // lookarounds dropped; an optional separator reads as nothing between letters and digits ("d112") and as a space elsewhere ("c414 xlii")
+            Func<string, string> plain = w =>
+            {
+                w = System.Text.RegularExpressions.Regex.Replace(w, @"\(\?<?[!=][^)]*\)", "");
+                w = System.Text.RegularExpressions.Regex.Replace(w, @"(?<=[a-z])\[ -\]\?(?=\d)|(?<=\d)\[ -\]\?(?=[a-z])", "");
+                return w.Replace("[ -]?", " ").Replace("^", "").Replace("$", "").Replace(" ??", " ").Replace(" ?", " ").Replace("\\b", "").Replace("\\", "").Trim();
+            };
+            return string.Join(", ", (rx ?? "").Split('|').Select(plain).Where(w => w.Length > 0).Distinct());
         }
 
         /// <summary>Replaces (or with null deletes) the index-th mic rule in mics.txt, counting rule lines the way the library reads them.</summary>

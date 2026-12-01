@@ -159,10 +159,11 @@ namespace Rider2Q3.App
                 _rackLib.Racks.Remove(r);
                 _rackSel = Math.Max(0, _rackSel - 1);
                 SaveRacks(); StartBoxes();
-            }, null, "quiet");
-            del.VerticalAlignment = VerticalAlignment.Bottom;
+            }, null, "danger");
+            // same slot as the fields (an empty label above, the field's height) so it lines up with the name and model boxes
+            del.MinHeight = 0; del.Height = 32; del.Padding = new Thickness(14, 0);
 
-            var top = Ui.Row(14, Field("Name", name), Field("Rack model", models), del);
+            var top = Ui.Row(14, Field("Name", name), Field("Rack model", models), Field(" ", del));
             var io = _rackLib.Io(r);
             return Ui.Col(18, top, RackFront(r, model), Budget(io, model), Sockets(io));
         }
@@ -176,7 +177,8 @@ namespace Rider2Q3.App
             int inLeft = model != null ? model.MaxIn : int.MaxValue, outLeft = model != null ? model.MaxOut : int.MaxValue;
             for (int i = 0; i < slots; i++)
             {
-                var card = _rackLib.Card(r.Cards[i]);
+                bool locked = model != null && model.Locked(i);
+                var card = _rackLib.Card(locked ? model.FixedCard(i) : r.Cards[i]);
                 int side = model != null ? model.Side(i) : 0;
                 bool wrong = card != null && !RackModel.Fits(card, side);
                 int ins = card == null || wrong || side == 2 ? 0 : card.Ins, outs = card == null || wrong || side == 1 ? 0 : card.Outs;
@@ -185,7 +187,7 @@ namespace Rider2Q3.App
                 bool over = card != null && (wrong || ((ins == 0 || inLeft <= 0) && (outs == 0 || outLeft <= 0)));
                 bool part = !over && (overIn || overOut);
                 inLeft -= ins; outLeft -= outs;
-                (side == 1 ? inBays : side == 2 ? outBays : anyBays).Children.Add(Bay(r, i, card, side, over, part, wrong));
+                (side == 1 ? inBays : side == 2 ? outBays : anyBays).Children.Add(Bay(r, i, card, side, over, part, wrong, locked));
             }
             Control bays = anyBays;
             if (model != null && model.Split)
@@ -225,7 +227,7 @@ namespace Rider2Q3.App
             };
         }
 
-        Control Bay(BuiltRack r, int slot, CardType card, int side, bool over, bool part, bool wrong)
+        Control Bay(BuiltRack r, int slot, CardType card, int side, bool over, bool part, bool wrong, bool locked)
         {
             var col = CardColor(card);
             var face = new Grid { RowDefinitions = new RowDefinitions("6,*,Auto"), Width = 54, Height = 222 };
@@ -247,7 +249,7 @@ namespace Rider2Q3.App
             face.Children.Add(mid);
             var tag = new TextBlock
             {
-                Text = card == null ? (slot + 1).ToString() : ShortCard(card, side), FontSize = 10.5, FontWeight = FontWeight.SemiBold, TextAlignment = TextAlignment.Center,
+                Text = card == null ? (slot + 1).ToString() : (locked ? "FIXED\n" + (side == 2 ? card.Outs : card.Ins) : ShortCard(card, side)), FontSize = 10.5, FontWeight = FontWeight.SemiBold, TextAlignment = TextAlignment.Center,
                 Foreground = card == null ? Ui.Dim : Ui.Ink, Margin = new Thickness(0, 4, 0, 6), TextWrapping = TextWrapping.Wrap
             };
             Grid.SetRow(tag, 2);
@@ -255,12 +257,13 @@ namespace Rider2Q3.App
 
             var b = new Border
             {
-                Child = face, CornerRadius = new CornerRadius(4), Cursor = new Cursor(StandardCursorType.Hand),
+                Child = face, CornerRadius = new CornerRadius(4), Cursor = new Cursor(locked ? StandardCursorType.Arrow : StandardCursorType.Hand),
                 Background = card == null ? Ui.Field : new SolidColorBrush(Color.FromArgb(24, col.R, col.G, col.B)),
                 BorderBrush = over ? Ui.Red : part ? Ui.Amber : Ui.Line, BorderThickness = new Thickness(over || part ? 1.5 : 1), Opacity = over ? 0.55 : 1
             };
             ToolTip.SetTip(b, "Slot " + (slot + 1) + ": " + (card == null ? "empty" : card.Name + (card.Ins > 0 ? ", " + card.Ins + " " + card.InKind + " in" : "") + (card.Outs > 0 ? ", " + card.Outs + " " + card.OutKind + " out" : ""))
-                + (wrong ? ". This is an " + (side == 1 ? "input" : "output") + " slot: the card gives nothing here." : over ? ". Over the rack's budget: these sockets don't reach the console." : part ? ". Partly over the rack's budget: only some of its sockets reach the console." : "") + "\nClick to choose the card.");
+                + (wrong ? ". This is an " + (side == 1 ? "input" : "output") + " slot: the card gives nothing here." : over ? ". Over the rack's budget: these sockets don't reach the console." : part ? ". Partly over the rack's budget: only some of its sockets reach the console." : "") + (locked ? "\nBuilt into the rack: this slot can't be changed." : "\nClick to choose the card."));
+            if (locked) return b;
             b.PointerEntered += (s, e) => { if (!over) b.BorderBrush = Ui.Lavender; };
             b.PointerExited += (s, e) => b.BorderBrush = over ? Ui.Red : part ? Ui.Amber : Ui.Line;
 

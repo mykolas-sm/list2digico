@@ -13,7 +13,15 @@ namespace Rider2Q3
         /// <summary>Card slots per side: the first InSlots take input cards, the next OutSlots output cards (SD-Rack: 7 + 7). 0 = any card in any slot.</summary>
         public int InSlots, OutSlots;
 
+        /// <summary>Built-in I/O drawn as locked cards, slot by slot (D-Rack: 4 x 8 mic + 8 line out); null = a slot the user fills.</summary>
+        public List<string> Fixed = new List<string>();
+
         public bool Split { get { return InSlots > 0 && OutSlots > 0; } }
+
+        /// <summary>The built-in card in a slot, or null when the slot takes any card.</summary>
+        public string FixedCard(int slot) { return slot >= 0 && slot < Fixed.Count ? Fixed[slot] : null; }
+        public bool Locked(int slot) { return FixedCard(slot) != null; }
+        public bool HasFixed { get { return Fixed.Any(f => f != null); } }
 
         /// <summary>1 = input slot, 2 = output slot, 0 = any card.</summary>
         public int Side(int slot)
@@ -75,23 +83,34 @@ namespace Rider2Q3
 
         static readonly string[] DefaultModels =
         {
-            "# RACK MODELS  -  name | card slots | input budget | output budget | input card slots | output card slots",
+            "# RACK MODELS  -  name | card slots | input budget | output budget | input card slots | output card slots | built-in cards",
             "# The budget is what the rack serves to the console, whatever the cards add up to.",
             "# Input / output card slots: the first slots take input cards, the next ones output cards. Leave them out (or 0) when any card fits any slot.",
+            "# Built-in cards: the rack's fixed I/O, one card name per slot (; separated, - = a slot you fill). Those slots are locked in the editor.",
+            "# Specs from DiGiCo's data sheets (digico.biz/racks). Mic / line in = 8 sockets per slot, so fixed I/O is drawn in banks of 8.",
             "SD-Rack       | 14 | 56 | 56 | 7 | 7",
-            "SD-MiNi Rack  | 6  | 32 | 16",
-            "D2-Rack       | 8  | 48 | 16",
+            "SD-MiNi Rack  | 4  | 32 | 32",
+            "SD-Nano Rack  | 2  | 16 | 16",
+            "D-Rack        | 6  | 32 | 16 | 4 | 2 | Mic / line in; Mic / line in; Mic / line in; Mic / line in; Line out; -",
+            "D2-Rack       | 10 | 48 | 32 | 6 | 4 | Mic / line in; Mic / line in; Mic / line in; Mic / line in; Mic / line in; Mic / line in; Line out; Line out; -; -",
+            "MQ-Rack       | 9  | 48 | 24 | 6 | 3 | Mic / line in; Mic / line in; Mic / line in; Mic / line in; Mic / line in; Mic / line in; Line out; Line out; Line out",
+            "DQ-Rack       | 9  | 48 | 24 | 6 | 3 | Mic / line in; Mic / line in; Mic / line in; Mic / line in; Mic / line in; Mic / line in; Line out; Line out; Line out",
         };
 
         static readonly string[] DefaultCards =
         {
             "# I/O CARDS  -  name | input socket name | inputs | output socket name | outputs",
             "# Socket names are the ones Quantum3 shows (\"1:Mic 5\" -> Mic). Use - for a side the card does not have.",
+            "# Only socket names Quantum3 has a card code for work here: Mic, Line in, Line out, AES i/o, AES out, Aviom.",
+            "# (Dante, ADAT, HD-SDI and AES-42 cards are left out: their Quantum3 card codes are not known yet.)",
             "Mic / line in     | Mic      | 8 | -        | 0",
+            "32-bit mic pre    | Mic      | 8 | -        | 0",
             "Line in           | Line in  | 8 | -        | 0",
-            "Line out          | -        | 0 | Line out | 8",
-            "AES out           | -        | 0 | AES out  | 8",
+            "AES in            | AES i/o  | 8 | -        | 0",
             "AES in / out      | AES i/o  | 8 | AES i/o  | 8",
+            "Line out          | -        | 0 | Line out | 8",
+            "32-bit DAC out    | -        | 0 | Line out | 8",
+            "AES out           | -        | 0 | AES out  | 8",
             "Aviom out         | -        | 0 | Aviom    | 8",
         };
 
@@ -102,15 +121,16 @@ namespace Rider2Q3
                 if (f.Length >= 4)
                 {
                     // hand-edited numbers are bounded: a typo like 2000000000 slots ran the app out of memory while loading
-                    int slots = Bound(f[1], MaxSlots);
+                    int slots = Bound(f[1], MaxSlots), inSlots = f.Length > 4 ? Bound(f[4], slots) : 0;
                     lib.Models.Add(new RackModel { Name = f[0], Slots = slots, MaxIn = Bound(f[2], MaxBudget), MaxOut = Bound(f[3], MaxBudget),
-                        InSlots = f.Length > 4 ? Bound(f[4], slots) : 0, OutSlots = f.Length > 5 ? Bound(f[5], slots) : 0 });
+                        InSlots = inSlots, OutSlots = f.Length > 5 ? Bound(f[5], slots - inSlots) : 0,   // the two sides never add up past the slot count
+                        Fixed = f.Length > 6 ? SlotList(f[6]).Take(slots).ToList() : new List<string>() });
                 }
             foreach (var f in Lines(dir, CardsFile, DefaultCards))
                 if (f.Length >= 5) lib.Cards.Add(new CardType { Name = f[0], InKind = f[1] == "-" ? "" : f[1], Ins = Bound(f[2], MaxCard), OutKind = f[3] == "-" ? "" : f[3], Outs = Bound(f[4], MaxCard) });
             foreach (var f in Lines(dir, RacksFile, null))
                 if (f.Length >= 2)
-                    lib.Racks.Add(new BuiltRack { Name = f[0], Model = f[1], Cards = (f.Length > 2 ? f[2] : "").Split(';').Select(c => c.Trim()).Select(c => c.Length == 0 || c == "-" ? null : c).ToList() });
+                    lib.Racks.Add(new BuiltRack { Name = f[0], Model = f[1], Cards = SlotList(f.Length > 2 ? f[2] : "") });
             bool moved = false;
             foreach (var r in lib.Racks) moved |= lib.Arrange(r);
             if (moved) { try { lib.SaveRacks(); } catch { } }
@@ -122,7 +142,9 @@ namespace Rider2Q3
         public bool Arrange(BuiltRack r)
         {
             var m = Model(r.Model);
-            if (m == null || !m.Split) return false;
+            if (m == null) return false;
+            if (m.HasFixed) return Lock(r, m);
+            if (!m.Split) return false;
             bool ok = r.Cards.Count == m.Slots;
             for (int i = 0; i < r.Cards.Count && ok; i++) ok = RackModel.Fits(Card(r.Cards[i]), m.Side(i));
             if (ok) return false;
@@ -139,6 +161,26 @@ namespace Rider2Q3
             while (res.Count < m.Slots) res.Add(null);
             r.Cards = res;
             return true;
+        }
+
+        /// <summary>A model with built-in I/O: exactly its slot count, the built-in cards in their slots, and a free slot keeps its card only when the card fits that side.</summary>
+        bool Lock(BuiltRack r, RackModel m)
+        {
+            var res = new List<string>();
+            for (int i = 0; i < m.Slots; i++)
+            {
+                var f = m.FixedCard(i);
+                var c = i < r.Cards.Count ? r.Cards[i] : null;
+                res.Add(f ?? (c != null && Card(c) != null && RackModel.Fits(Card(c), m.Side(i)) ? c : null));
+            }
+            if (res.SequenceEqual(r.Cards)) return false;
+            r.Cards = res;
+            return true;
+        }
+
+        static List<string> SlotList(string s)
+        {
+            return (s ?? "").Split(';').Select(c => c.Trim()).Select(c => c.Length == 0 || c == "-" ? null : c).ToList();
         }
 
         /// <summary>Writes racks.txt (models and cards files are the user's to edit).</summary>
@@ -160,9 +202,10 @@ namespace Rider2Q3
             var io = new RackIo();
             var m = Model(r.Model);
             int maxIn = m != null ? m.MaxIn : int.MaxValue, maxOut = m != null ? m.MaxOut : int.MaxValue;
-            for (int s = 0; s < r.Cards.Count; s++)
+            int slots = m != null ? Math.Max(r.Cards.Count, m.Fixed.Count) : r.Cards.Count;
+            for (int s = 0; s < slots; s++)
             {
-                var c = Card(r.Cards[s]);
+                var c = Card((m != null ? m.FixedCard(s) : null) ?? (s < r.Cards.Count ? r.Cards[s] : null));
                 int side = m != null ? m.Side(s) : 0;
                 if (c == null || !RackModel.Fits(c, side)) continue;
                 int ins = side == 2 ? 0 : c.Ins, outs = side == 1 ? 0 : c.Outs;

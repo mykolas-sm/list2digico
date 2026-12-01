@@ -92,6 +92,7 @@ namespace Rider2Q3
         public bool ClearInputs, AutoInputs;       // Session Structure input "clear all" (+ auto-route: channel n <- rack input n)
         public bool ClearAuxes, ClearGroups;       // aux / group "clear all": names (aux), masters (aux) and output patches back to factory
         public bool RackDefault;                   // "SD Rack Default": preamps to 0 dB / 48V off before the list's gains are written
+        public bool ClearMatrix;                   // the user cleared the Matrix page: the template's matrix goes back to factory before the page is written
     }
 
     /// <summary>Applies a parsed input/output list to a Quantum3 template session. Pure data, no UI, no OSC.</summary>
@@ -250,6 +251,7 @@ namespace Rider2Q3
             // unused channels stay unpatched (as after Quantum3's input "clear all"); input auto-route never patches channels the list does not use
             if (o.Patch) UnpatchUnused(s, chanOf, log);
             var gslot = groups != null && groups.Count > 0 ? ApplyGroups(s, inputs, chanOf, groups, o, log) : null;
+            if (o.ClearMatrix) { s.ClearMatrix(); log.Add("Matrix cleared: sources, sends and output names back to factory"); }
             if (matrix != null && matrix.InUse) ApplyMatrix(s, matrix, gslot, auxOf, o, log);
             else if (o.AutoMatrixIns) AutoMatrixInputs(s, log);
             if (o.DirectOutsPre) log.Add("Direct outs pre-fader on " + s.SetDirectOutsPre(true) + " channels");

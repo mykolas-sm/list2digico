@@ -1,6 +1,12 @@
-# RACK MODELS  -  name | card slots | input budget | output budget | input card slots | output card slots
+# RACK MODELS  -  name | card slots | input budget | output budget | input card slots | output card slots | built-in cards
 # The budget is what the rack serves to the console, whatever the cards add up to.
 # Input / output card slots: the first slots take input cards, the next ones output cards. Leave them out (or 0) when any card fits any slot.
+# Built-in cards: the rack's fixed I/O, one card name per slot (; separated, - = a slot you fill). Those slots are locked in the editor.
+# Specs from DiGiCo's data sheets (digico.biz/racks). Mic / line in = 8 sockets per slot, so fixed I/O is drawn in banks of 8.
 SD-Rack       | 14 | 56 | 56 | 7 | 7
-SD-MiNi Rack  | 6  | 32 | 16
-D2-Rack       | 8  | 48 | 16
+SD-MiNi Rack  | 4  | 32 | 32
+SD-Nano Rack  | 2  | 16 | 16
+D-Rack        | 6  | 32 | 16 | 4 | 2 | Mic / line in; Mic / line in; Mic / line in; Mic / line in; Line out; -
+D2-Rack       | 10 | 48 | 32 | 6 | 4 | Mic / line in; Mic / line in; Mic / line in; Mic / line in; Mic / line in; Mic / line in; Line out; Line out; -; -
+MQ-Rack       | 9  | 48 | 24 | 6 | 3 | Mic / line in; Mic / line in; Mic / line in; Mic / line in; Mic / line in; Mic / line in; Line out; Line out; Line out
+DQ-Rack       | 9  | 48 | 24 | 6 | 3 | Mic / line in; Mic / line in; Mic / line in; Mic / line in; Mic / line in; Mic / line in; Line out; Line out; Line out

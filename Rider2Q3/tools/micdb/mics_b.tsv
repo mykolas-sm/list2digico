@@ -1,0 +1,85 @@
+brand	model	aliases	kind	sens_mVPa	phantom	use	source
+Sennheiser	e 602 II	e602, e 602, e602 II, e 602 II, e602-II	dynamic	0.25	no	kick	https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e602.html
+Sennheiser	e 604	e604, e 604	dynamic	1.8	no	tom	https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e604.html
+Sennheiser	e 606	e606, e 606	dynamic		no	guitar cab	not found
+Sennheiser	e 608	e608, e 608	dynamic	0.8	no	snare	https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e608.html
+Sennheiser	e 609 silver	e609, e 609, e609 silver, e 609 silver	dynamic	1.5	no	guitar cab	https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e609.html
+Sennheiser	e 614	e614, e 614	condenser	3	yes	overhead	https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e614.html
+Sennheiser	e 825-S	e825, e 825, e825s, e 825-S, e825-S	dynamic	1.5	no	vocal	https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e825-s.html
+Sennheiser	e 835	e835, e 835, e835s, e 835-S, e835-S	dynamic	2.7	no	vocal	https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e835-s.html
+Sennheiser	e 845	e845, e 845, e845s, e 845-S, e845-S	dynamic	1.8	no	vocal	https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e845-s.html
+Sennheiser	e 865	e865, e 865, e865s, e 865-S, e865-S	condenser	3	yes	vocal	https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e865-s.html
+Sennheiser	e 901	e901, e 901	condenser	0.5	yes	kick	https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e901.html
+Sennheiser	e 902	e902, e 902	dynamic	0.2	no	kick	https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e902.html
+Sennheiser	e 904	e904, e 904	dynamic	2	no	tom	https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e904.html
+Sennheiser	e 906	e906, e 906	dynamic	2.2	no	guitar cab	https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e906.html
+Sennheiser	e 908	e908, e 908, e908B, e 908 B, e908D, e 908 D	dynamic	4	no	instrument	https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e908.html
+Sennheiser	e 914	e914, e 914	condenser	7	yes	overhead	https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e914.html
+Sennheiser	e 935	e935, e 935	dynamic	2.8	no	vocal	https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e935.html
+Sennheiser	e 945	e945, e 945	dynamic	2	no	vocal	https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e945.html
+Sennheiser	e 965	e965, e 965	condenser	7	yes	vocal	https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e965.html
+Sennheiser	MD 421-II	MD421, MD 421, MD421-II, MD 421-II, MD421II, MD 421 II	dynamic	2	no	tom	https://sennheiser.com/globalassets/digizuite/47848-en-md-421-ii-product-specification-v1.1-en.pdf
+Sennheiser	MD 441-U	MD441, MD 441, MD441-U, MD 441-U	dynamic	1.8	no	vocal	https://www.sennheiser.com/globalassets/digizuite/41239-en-quick_guide_md_441-u_11_2022.pdf
+Sennheiser	MD 431-II	MD431, MD 431, MD431-II, MD 431-II, MD431II	dynamic	2	no	vocal	https://www.sennheiser.com/globalassets/digizuite/41814-en-sp_1319_v1.0_md_431_ii_product_specification_en.pdf
+Sennheiser	MKH 416	MKH416, MKH 416, MKH-416	condenser	25	yes	speech	https://www.sennheiser.com/globalassets/digizuite/41790-en-sp_1303_v1.0_mkh_416_product_specification_en.pdf
+Sennheiser	MKH 40	MKH40, MKH 40, MKH-40, MKH40 P48	condenser	25	yes	overhead	3rd-party (Sennheiser manual on archive.org): https://archive.org/download/manualsonline-id-45ecd2c7-d6e5-a6c4-3557-5ad6243beb9d/45ecd2c7-d6e5-a6c4-3557-5ad6243beb9d.pdf
+Sennheiser	MKH 50	MKH50, MKH 50, MKH-50, MKH50 P48	condenser	25	yes	overhead	https://www.sennheiser.com/globalassets/digizuite/41146-en-mkh_50-p48_quick_guide_10_2021.pdf
+Sennheiser	MKE 2	MKE2, MKE 2, MKE 2 gold, MKE2 gold	condenser	5	no	instrument	https://www.sennheiser.com/globalassets/digizuite/41613-en-mke-2-product-specification-v2.0_en.pdf
+Sennheiser	MKE 600	MKE600, MKE 600	condenser	21	yes	speech	https://www.sennheiser.com/globalassets/digizuite/41788-en-sp_1302_v1.0_mke_600_product_specification_en.pdf
+Sennheiser	MMD 835 (wireless capsule)	MMD835, MMD 835	dynamic	2.1	no	vocal	3rd-party (Sennheiser spec sheet on retailer CDN): https://cdn.shopify.com/s/files/1/0708/6197/9946/files/MMD_835_845_865_Spec_Sheet_EN.pdf
+Sennheiser	MMD 845 (wireless capsule)	MMD845, MMD 845	dynamic	1.6	no	vocal	3rd-party (Sennheiser spec sheet on retailer CDN): https://cdn.shopify.com/s/files/1/0708/6197/9946/files/MMD_835_845_865_Spec_Sheet_EN.pdf
+Sennheiser	MME 865 (wireless capsule)	MME865, MME 865	condenser	1.6	no	vocal	3rd-party (Sennheiser spec sheet on retailer CDN): https://cdn.shopify.com/s/files/1/0708/6197/9946/files/MMD_835_845_865_Spec_Sheet_EN.pdf
+Neumann	KM 183	KM183, KM 183	condenser	12	yes	overhead	https://www.neumann.com/en-fi/products/microphones/km-183-series-180
+Neumann	KM 184	KM184, KM 184	condenser	15	yes	overhead	https://www.neumann.com/en-gb/products/microphones/km-184-series-180/
+Neumann	KM 185	KM185, KM 185	condenser	10	yes	overhead	https://www.neumann.com/en-dk/products/microphones/km-185-series-180
+Neumann	KMS 104	KMS104, KMS 104	condenser	4.5	yes	vocal	https://www.neumann.com/en-gb/products/microphones/kms-104
+Neumann	KMS 105	KMS105, KMS 105	condenser	4.5	yes	vocal	https://www.neumann.com/en-gb/products/microphones/kms-105
+Neumann	KMS 104 plus	KMS104 plus, KMS 104 plus, KMS104+, KMS 104+, KMS 104 Plus	condenser	4.5	yes	vocal	https://www.neumann.com/en-gb/products/microphones/kms-104-plus
+Neumann	TLM 102	TLM102, TLM 102	condenser	11	yes	vocal	https://www.neumann.com/en-gb/products/microphones/tlm-102
+Neumann	TLM 103	TLM103, TLM 103	condenser	23	yes	vocal	https://www.neumann.com/en-gb/products/microphones/tlm-103
+Neumann	TLM 107	TLM107, TLM 107	condenser	11	yes	vocal	https://www.neumann.com/en-gb/products/microphones/tlm-107
+Neumann	U 87 Ai	U87, U 87, U87Ai, U 87 Ai, U87 Ai	condenser	28	yes	vocal	https://www.neumann.com/en-gb/products/microphones/u-87-ai
+Neumann	U 47 fet	U47 fet, U 47 fet, U47fet, U 47 FET	condenser	8	yes	kick	https://www.neumann.com/en-de/products/microphones/u-47-fet-i
+Neumann	KK 104 S (capsule)	KK104, KK 104, KK104 S, KK 104 S, KK104S	condenser	1.7	yes	vocal	https://www.neumann.com/en-gb/products/microphones/kk-104-s
+Neumann	KK 105 S (capsule)	KK105, KK 105, KK105 S, KK 105 S, KK105S	condenser	1.3	yes	vocal	https://www.neumann.com/en-gb/products/microphones/kk-105-s
+Neumann	M 147 Tube	M147, M 147, M147 Tube, M 147 Tube	condenser	20	no	kick	https://www.neumann.com/en-gb/products/microphones/m-147-tube
+Neumann	MCM KK 13 (omni)	MCM KK13, MCM KK 13, KK 13, KK13	condenser	3.3	yes	instrument	https://www.neumann.com/en/products/microphones/miniature-clip-mic-system-mcm
+Neumann	MCM KK 14 (cardioid)	MCM, MCM KK14, MCM KK 14, KK 14, KK14	condenser	3.6	yes	instrument	https://www.neumann.com/en/products/microphones/miniature-clip-mic-system-mcm
+Neumann	MCM KK 15 (supercardioid)	MCM KK15, MCM KK 15, KK 15, KK15	condenser	3	yes	instrument	https://www.neumann.com/en/products/microphones/miniature-clip-mic-system-mcm
+beyerdynamic	M 88 TG	M88, M 88, M88 TG, M 88 TG, M88TG	dynamic	2.9	no	kick	https://api.beyerdynamic.de/amfile/file/download/file/1717
+beyerdynamic	M 201 TG	M201, M 201, M201 TG, M 201 TG, M201TG	dynamic	1.2	no	snare	https://api.beyerdynamic.de/amfile/file/download/file/1717
+beyerdynamic	M 160	M160, M 160	ribbon	1	no	overhead	https://api.beyerdynamic.de/amfile/file/download/file/1717
+beyerdynamic	M 130	M130, M 130	ribbon	1.3	no	overhead	https://api.beyerdynamic.de/amfile/file/download/file/1717
+beyerdynamic	MC 930	MC930, MC 930	condenser	30	yes	overhead	https://api.beyerdynamic.de/amfile/file/download/file/1717
+beyerdynamic	MC 950	MC950, MC 950	condenser	35	yes	overhead	https://api.beyerdynamic.de/amfile/file/download/file/1736
+beyerdynamic	TG D70	TG D70, TGD70, TG D70d, TG-D70	dynamic	2.2	no	kick	https://api.beyerdynamic.de/amfile/file/download/file/1518
+beyerdynamic	TG D58	TG D58, TGD58, TG D58c, TG-D58	condenser	5	yes	tom	https://api.beyerdynamic.de/amfile/file/download/file/1256
+beyerdynamic	TG D57	TG D57, TGD57, TG D57c, TG-D57	condenser	5	yes	tom	https://api.beyerdynamic.de/amfile/file/download/file/1253
+beyerdynamic	TG D35	TG D35, TGD35, TG D35d, TG-D35	dynamic	2.2	no	snare	https://api.beyerdynamic.de/amfile/file/download/file/1243
+beyerdynamic	TG D71	TG D71, TGD71, TG D71d, TG-D71	dynamic	1.5	no	kick	https://api.beyerdynamic.de/amfile/file/download/file/1263
+beyerdynamic	TG V70	TG V70, TGV70, TG V70d, TG V70 s, TG-V70	dynamic	3.2	no	vocal	https://api.beyerdynamic.de/amfile/file/download/file/1186
+beyerdynamic	TG V50	TG V50, TGV50, TG V50d, TG V50 s, TG-V50	dynamic	2.4	no	vocal	https://api.beyerdynamic.de/amfile/file/download/file/1181
+beyerdynamic	TG V35	TG V35, TGV35, TG V35 s, TG V35d, TG-V35	dynamic	2.5	no	vocal	https://api.beyerdynamic.de/amfile/file/download/file/1233
+beyerdynamic	TG V90	TG V90, TGV90, TG V90r, TG-V90	ribbon	0.9	no	vocal	3rd-party (manual on manualshive): https://manualshive.com/en/manual/beyerdynamic/tg-v90r/2745797?page=2
+beyerdynamic	TG I51	TG I51, TGI51, TG-I51	dynamic	2.7	no	instrument	https://api.beyerdynamic.de/amfile/file/download/file/1521
+beyerdynamic	TG I53	TG I53, TGI53, TG I53c, TG-I53	condenser	6.8	yes	instrument	https://api.beyerdynamic.de/amfile/file/download/file/1213
+beyerdynamic	Opus 51	Opus 51, Opus51	dynamic		no	instrument	not found
+beyerdynamic	Opus 53	Opus 53, Opus53	dynamic		no	instrument	not found
+beyerdynamic	Opus 54	Opus 54, Opus54, Opus 54.16	condenser	6	yes	instrument	3rd-party (manual on manualslib): https://www.manualslib.de/manual/82455/Beyerdynamic-Opus-54.html?page=8
+beyerdynamic	Opus 55	Opus 55, Opus55, Opus 55.18	condenser	6	yes	instrument	3rd-party (micpedia): https://micpedia.com/?p=6596
+beyerdynamic	Opus 61	Opus 61, Opus61	dynamic		no	vocal	not found
+beyerdynamic	Opus 65	Opus 65, Opus65	dynamic		no	vocal	not found
+beyerdynamic	Opus 67	Opus 67, Opus67	condenser	1.5	yes	vocal	3rd-party (manual on manualslib): https://www.manualslib.fr/manual/1132712/Beyerdynamic-Opus-67.html?page=4
+beyerdynamic	Opus 69	Opus 69, Opus69	dynamic	2.5	no	vocal	3rd-party (spec sheet at retailer): https://www.musicalstore2005.com/strumenti_accessori/opus69_.pdf
+beyerdynamic	Opus 81	Opus 81, Opus81	dynamic	3.2	no	vocal	3rd-party (spec sheet at retailer): https://www.musicalstore2005.com/strumenti_accessori/opus81_.pdf
+beyerdynamic	Opus 83	Opus 83, Opus83	condenser		yes	overhead	not found
+beyerdynamic	Opus 85	Opus 85, Opus85	condenser		yes	overhead	not found
+beyerdynamic	Opus 87	Opus 87, Opus87	condenser	5	yes	vocal	3rd-party (manual on manualslib): https://www.manualslib.fr/manual/1132822/Beyerdynamic-Opus-87.html?page=6
+beyerdynamic	Opus 89	Opus 89, Opus89	condenser	3	yes	vocal	3rd-party (manual on manualslib): https://www.manualslib.de/manual/1073707/Beyerdynamic-Opus-89.html?page=7
+Schoeps	CMC 6 + MK 4	CMC6 MK4, CMC 6 MK 4, MK4, MK 4, CMC 6/MK 4	condenser	15	yes	overhead	https://schoeps.de/en/products/colette/capsules/cardioids/mk-4.html
+Schoeps	CMC 6 + MK 41	CMC6 MK41, CMC 6 MK 41, MK41, MK 41, CMC 6/MK 41	condenser	16	yes	overhead	https://schoeps.de/en/products/colette/capsules/supercardioids/mk-41.html
+Schoeps	CMC 6 + MK 21	CMC6 MK21, CMC 6 MK 21, MK21, MK 21, CMC 6/MK 21	condenser	14	yes	overhead	https://schoeps.de/en/products/colette/capsules/wide-cardioids/mk-21.html
+Schoeps	CMC 6 + MK 5 (cardioid)	CMC6 MK5, CMC 6 MK 5, MK5, MK 5, CMC 6/MK 5	condenser	14	yes	overhead	https://schoeps.de/en/products/colette/capsules/switchable/mk-5.html
+Schoeps	CMC 6 + MK 5 (omni)	MK5 omni, MK 5 omni, CMC 6 MK 5 omni	condenser	12	yes	ambience	https://schoeps.de/en/products/colette/capsules/switchable/mk-5.html
+Schoeps	CMIT 5 U	CMIT5, CMIT 5, CMIT5U, CMIT 5 U, CMIT 5U	condenser	17	yes	speech	https://schoeps.de/en/products/shotgun-microphones/cmit-series/cmit-5.html
+Schoeps	V4 U	V4U, V4 U, V 4 U	condenser	16	yes	vocal	https://schoeps.de/en/products/v4/v4.html

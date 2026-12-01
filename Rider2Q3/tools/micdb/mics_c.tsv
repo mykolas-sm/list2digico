@@ -1,0 +1,81 @@
+brand	model	aliases	kind	sens_mVPa	phantom	use	source
+AKG	D112 MKII	D112, D 112, D112 MKII, D112 MK2	dynamic	1.8	no	kick	https://support.harmanaudio.com/on/demandware.static/-/Sites-masterCatalog_Harman/default/dwef0475a5/pdfs/AKG_d112_mkII_cutsheet.pdf
+AKG	D12 VR	D12 VR, D12VR, D 12 VR, D12	dynamic	1.2	no	kick	https://support.harmanaudio.com/on/demandware.static/-/Sites-masterCatalog_Harman/default/dw8e457e5f/pdfs/AKG_D12VR_Cutsheet.pdf
+AKG	D40	D40, D 40	dynamic	2.5	no	instrument	https://support.harmanaudio.com/on/demandware.static/-/Sites-masterCatalog_Harman/default/dw98fb51c7/pdfs/AKG_CutSheet_D40.pdf
+AKG	D5	D5, D 5, D5S	dynamic	2.6	no	vocal	https://www.fullcompass.com/common/files/23942-AKGD5CCSQuickUserGuide.pdf
+AKG	C214	C214, C 214	condenser	20	yes	overhead	https://support.harmanaudio.com/on/demandware.static/-/Sites-masterCatalog_Harman/default/dwecba0db0/pdfs/AKG_CutSheet_C214 Matched Pair_080116.pdf
+AKG	C414 XLS	C414 XLS, C 414 XLS, C414XLS, C414, C 414, 414	condenser	23	yes	overhead	https://support.harmanaudio.com/product-registration/C414XLS.html
+AKG	C414 XLII	C414 XLII, C 414 XLII, C414 XL2	condenser	23	yes	overhead	https://support.harmanaudio.com/product-registration/C414+XLII.html
+AKG	C451 B	C451, C 451, C451B, C451 B, 451	condenser	9	yes	overhead	https://support.harmanaudio.com/au/en/microphones/microphones-condenser-microphones/C451B.html
+AKG	C519 M	C519, C 519, C519M, C519 M	condenser	5	yes	brass	https://tmppro.com/documents/42748.pdf
+AKG	C411	C411, C 411, C411 L, C411 PP	condenser	2	yes	strings	https://support.harmanaudio.com/on/demandware.static/-/Sites-masterCatalog_Harman/default/dwa17ec60d/pdfs/AKG_CutSheet_C411PP Mic.pdf
+AKG	C518 ML	C518, C 518, C518 ML	condenser	5	yes	tom	https://support.harmanaudio.com/on/demandware.static/-/Sites-masterCatalog_Harman/default/dw8bd92c74/pdfs/AKG_C518_Cutsheet.pdf
+AKG	C516 ML	C516, C 516, C516 ML	condenser	5	yes	instrument	https://support.harmanaudio.com/on/demandware.static/-/Sites-masterCatalog_Harman/default/dw0e45de25/pdfs/AKG_CutSheet_C516 ML Mic.pdf
+AKG	P170	P170, P 170	condenser	15	yes	overhead	https://www.harmanaudio.com/on/demandware.static/-/Sites-masterCatalog_Harman/default/dw8954b049/pdfs/AKG_P170_Cutsheet.pdf
+AKG	P420	P420, P 420	condenser	28	yes	overhead	https://support.harmanaudio.com/on/demandware.static/-/Sites-masterCatalog_Harman/default/dw6c56c12b/pdfs/AKG_P420_Cutsheet.pdf
+AKG	C1000 S	C1000, C 1000, C1000S, C1000 S	condenser	6	yes	overhead	https://im.static-thomann.de/pics/atg/atgdata/document/specs/345417.pdf (retailer-hosted AKG spec)
+Audio-Technica	AE2500	AE2500, AE 2500	condenser	2.8	yes	kick	https://docs.audio-technica.com/eu/ae2500_english.pdf (condenser element; dynamic element 1.9)
+Audio-Technica	ATM250	ATM250, ATM 250, ATM-250	dynamic	1.9	no	kick	https://www.audio-technica.com/en-eu/microphones/wired/best-for/instrument/atm250
+Audio-Technica	ATM350	ATM350, ATM 350, ATM-350	condenser	3.5	yes	instrument	https://www.zzounds.com/pagearea--61/item--AUTATM350 (retailer)
+Audio-Technica	ATM450	ATM450, ATM 450, ATM-450	condenser	8.9	yes	overhead	https://www.audio-technica.com/en-eu/atm450
+Audio-Technica	ATM650	ATM650, ATM 650, ATM-650	dynamic	1.5	no	snare	https://docs.audio-technica.com/us/p52569_atm650_spec_sheet.pdf
+Audio-Technica	AE3000	AE3000, AE 3000	condenser	7.0	yes	guitar cab	https://www.audio-technica.com/en-eu/microphones/wired/all/ae3000
+Audio-Technica	AE6100	AE6100, AE 6100	dynamic	1.7	no	vocal	https://www.audio-technica.com/en-eu/ae6100
+Audio-Technica	AT4050	AT4050, AT 4050, 4050	condenser	15.8	yes	overhead	https://www.audio-technica.com/en-eu/at4050
+Audio-Technica	AT4033	AT4033, AT 4033, AT4033a, 4033	condenser	25.1	yes	overhead	https://www.audio-technica.com/en-gb/at4033
+Audio-Technica	AT4041	AT4041, AT 4041, 4041	condenser	15.8	yes	overhead	https://www.audio-technica.com/en-gb/at4041
+Audio-Technica	AT2020	AT2020, AT 2020, 2020	condenser	14.1	yes	vocal	https://www.farnell.com/datasheets/2364729.pdf (A-T datasheet via distributor)
+Audio-Technica	ATM25	ATM25, ATM 25, ATM-25	dynamic	1.9	no	kick	https://docs.audio-technica.com/us/p52331_atm25_le_spec.pdf
+Audio-Technica	PRO35	PRO35, PRO 35, Pro-35	condenser	5.6	yes	brass	https://audio-technica.com/en-us/pro35
+Audix	D6	D6, D 6	dynamic	0.8	no	kick	https://audixusa.com/products/d6/
+Audix	D4	D4, D 4	dynamic	1.4	no	tom	https://audixusa.com/cdn/shop/files/D4_v3_0516.pdf
+Audix	D2	D2, D 2	dynamic	1.2	no	tom	https://manualmachine.com/audix/d2/18980901-specifications
+Audix	i5	i5, i-5, I5, i 5	dynamic	1.5	no	snare	https://im.static-thomann.de/pics/atg/atgdata/document/manual/178792.pdf (Audix manual, retailer-hosted)
+Audix	OM2	OM2, OM 2	dynamic	1.6	no	vocal	https://audixusa.com/cdn/shop/files/OM2_v3_0516.pdf
+Audix	OM5	OM5, OM 5	dynamic	2.0	no	vocal	https://audixusa.com/cdn/shop/files/OM5_V3_0516.pdf
+Audix	OM7	OM7, OM 7	dynamic	0.8	no	vocal	https://audixusa.com/cdn/shop/files/OM7_v3_0516.pdf
+Audix	OM11	OM11, OM 11	dynamic	1.9	no	vocal	https://audixusa.com/cdn/shop/files/OM11_v3_0516.pdf
+Audix	ADX51	ADX51, ADX 51, ADX-51	condenser	17	yes	overhead	https://www.la-bs.com/Objets/AUDIX-ADX51_dt.pdf (Audix datasheet via distributor)
+Audix	ADX60	ADX60, ADX 60, ADX-60	condenser	9	yes	piano	https://audixusa.com/cdn/shop/files/ADX60_v2.1_0419.pdf
+Audix	M1250B	M1250, M1250B, M 1250	condenser	10	yes	instrument	https://manualmachine.com/audix/m1250b/7649732-user-manual
+Audix	SCX1	SCX1, SCX 1, SCX-1	condenser	26	yes	overhead	https://cdn.shopify.com/s/files/1/0290/4132/8221/files/audix_scx1.pdf
+Audix	F6	F6, F 6	dynamic	1.2	no	kick	https://audixusa.com/cdn/shop/files/f6_v3_0516.pdf
+Audix	F5	F5, F 5	dynamic	2.2	no	snare	https://audixusa.com/cdn/shop/files/f5_v3_0516.pdf
+Rode	NT5	NT5, NT 5	condenser	12	yes	overhead	https://edge.rode.com//pdf/products/79/NT5_Datasheet_FA.pdf
+Rode	NT55	NT55, NT 55	condenser	12.6	yes	overhead	https://edge.rode.com//pdf/products/80/NT55_ds_V03_FA.pdf
+Rode	NT1	NT1, NT 1	condenser	35	yes	vocal	https://edge.rode.com//pdf/products/71/NT1_DS_V05.pdf
+Rode	NT1-A	NT1-A, NT1A, NT1 A	condenser	25	yes	vocal	https://edge.rode.com//pdf/products/69/nt1a_ds_V03.pdf
+Rode	NT4	NT4, NT 4	condenser	12	yes	ambience	https://www.tlu.ee/sites/default/files/Instituudid/BFM/Instituut/Kasutusjuhendid/RODE-NT4-Stereo-Microphone-SPECIFICATIONS.pdf (Rode spec, mirrored)
+Rode	M5	M5, M 5	condenser	20	yes	overhead	https://edge.rode.com//pdf/products/48/M5_Matched_pair_DS_V02.pdf
+Rode	PodMic	PodMic, Pod Mic	dynamic	1.6	no	speech	https://edge.rode.com/pdf/products/108/PodMic_Datasheet_FA.pdf
+Rode	M2	M2, M 2	condenser	6.3	yes	vocal	https://images.static-thomann.de/pics/atg/atgdata/document/specs/114534_datasheet.pdf (Rode datasheet, retailer-hosted)
+Rode	S1	S1, S 1	condenser	5	yes	vocal	https://rode.com/en-ca/products/s1
+DPA	4099	4099, d:vote 4099, d:vote, dvote	condenser	6	yes	instrument	https://www.dpamicrophones.com/downloads/microphones/instrument/4099-instrument-microphone/4099-manual
+DPA	4088	4088, d:fine 4088	condenser	6	yes	vocal	https://www.dpamicrophones.com/downloads/microphones/headset-and-earset/4088-directional-headset-microphone/4088-manual
+DPA	4066	4066, d:fine 4066	condenser	6	yes	vocal	https://www.dpamicrophones.com/dfine/4066-omnidirectional-headset-microphone
+DPA	4061	4061, d:screet 4061	condenser	6	yes	instrument	https://www.dpamicrophones.com/downloads/microphones/lavalier/4061-miniature-omnidirectional-microphone/4061-manual
+DPA	4060	4060, d:screet 4060	condenser	20	yes	speech	https://im.static-thomann.de/pics/atg/atgdata/document/specs/4060_bm.pdf (DPA spec, retailer-hosted)
+DPA	2011C	2011, 2011C, d:dicate 2011	condenser	10	yes	overhead	https://musicarts.com/dpa-microphones-2011c-twin-diaphragm-cardioid-microphone-compact-main0119458 (retailer)
+DPA	2028	2028, d:facto 2028	condenser	5	yes	vocal	https://www.dpamicrophones.com/document-portal/manual/product/206/variant/13/
+DPA	4011	4011, 4011A, 4011C, d:dicate 4011	condenser	10	yes	overhead	https://www.manualslib.com/manual/1102793/Dpa-4011.html?page=10
+DPA	4015	4015, 4015C, d:dicate 4015	condenser	10	yes	overhead	https://www.manualslib.com/manual/1102793/Dpa-4011.html?page=10
+DPA	4006	4006, 4006A, 4006C, d:dicate 4006, d:dicate	condenser	40	yes	ambience	https://manualmachine.com/dpa/ddicate4006c/7200374-data-sheet
+DPA	4018V	4018, 4018V, 4018VL, d:facto, d:facto 4018	condenser	5	yes	vocal	https://www.guitarcenter.com/DPA-Microphones/dfacto-4018V-Softboost-Supercardioid-Mic-Wired-DPA-Handle-Black-1500000408409.gc (retailer)
+Earthworks	SR25	SR25, SR 25	condenser	10	yes	overhead	https://cdn.shopify.com/s/files/1/0290/4132/8221/files/earthworks-sr25.pdf
+Earthworks	SR40V	SR40V, SR 40V	condenser	10	yes	vocal	https://manualmachine.com/earthworks/sr40v/7206591-datasheet
+Earthworks	DM20	DM20, DM 20	condenser	3	yes	tom	https://earthworksaudio.com/drum-microphones/dm20/
+Earthworks	DM6	DM6, DM 6	condenser	1	yes	kick	https://fullcompass.com/common/files/90010-DM6UserGuide.pdf
+Earthworks	TC20	TC20, TC 20	condenser	8	yes	overhead	https://manuals.online/earthworks/microphone/tc20/user-manual/1q9vn
+Royer	R-121	R-121, R121, R 121	ribbon	2.0	no	guitar cab	https://media.sweetwater.com/store/media/r121_R-121cutsheet.pdf
+Royer	R-10	R-10, R10, R 10	ribbon	2	no	guitar cab	https://www.soundonsound.com/reviews/royer-r-10 (review quoting spec)
+Royer	R-122	R-122, R122, R 122	ribbon		yes	guitar cab	not found
+Lewitt	MTP 440 DM	MTP 440, MTP440, MTP 440 DM	dynamic	2.5	no	vocal	https://www.sonovente.com/en-gb/lewitt-mtp-440-dm-p78221.html (retailer)
+Lewitt	MTP 550 DM	MTP 550, MTP550, MTP 550 DM	dynamic	2	no	vocal	https://zzounds.com/item--LEWMTP550DM (retailer)
+Lewitt	DTP 640 REX	DTP 640, DTP640, DTP 640 REX	dynamic	0.4	yes	vocal	https://www.thomann.co.uk/lewitt_dtp_640_rex.htm (retailer; dynamic capsule, condenser capsule 2 mV/Pa)
+Lewitt	LCT 440 PURE	LCT 440, LCT440, LCT 440 PURE	condenser	27.4	yes	overhead	https://www.thomann.de/be/lewitt_lct_440_pure.htm (retailer)
+sE Electronics	V7	V7, V 7, sE V7	dynamic	2.0	no	vocal	https://www.soundonsound.com/reviews/se-electronics-v3-v7?amp (review quoting spec)
+sE Electronics	V Beat	V Beat, VBeat, sE V Beat	dynamic	2.0	no	snare	https://seelectronics.com/products/v-beat (value via retailer listings)
+sE Electronics	V Kick	V Kick, VKick, sE V Kick	dynamic	0.4	no	kick	https://seelectronics.com/products/v-kick (0.2/0.4 mV/Pa switchable; 0.4 listed)
+Countryman	B3	B3, B 3	condenser	12	yes	speech	https://www.fullcompass.com/common/files/14563-Datasheet.pdf (Countryman datasheet via retailer; standard grade)
+Countryman	B6	B6, B 6	condenser	16	yes	speech	https://www.fullcompass.com/common/files/14565-Datasheet.pdf (Countryman datasheet via retailer; standard grade)
+Countryman	E6	E6, E6i, E6 earset	condenser	6	yes	speech	https://www.markertek.com/Attachments/Specifications/Countryman/E6DW5T2TS-Specifications.pdf (retailer; directional W5 high gain)

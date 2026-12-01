@@ -1,0 +1,80 @@
+brand	model	aliases	kind	sens_mVPa	phantom	use	source
+Shure	SM58	SM58, SM 58, 58	dynamic	1.6	no	vocal	https://pubs.shure.com/view/guide/SM58/en-US.pdf
+Shure	SM57	SM57, SM 57, 57	dynamic	1.6	no	snare	https://pubs.shure.com/view/guide/SM57/en-US.pdf
+Shure	SM7B	SM7B, SM 7B, SM7	dynamic	1.12	no	vocal	https://pubs.shure.com/view/guide/SM7B/en-US.pdf
+Shure	SM48	SM48, SM 48	dynamic	1.3	no	vocal	https://content-files.shure.com/publications/specSheet/en/sm58-spec-sheet.pdf
+Shure	SM27	SM27, SM 27	condenser	14.1	yes	instrument	https://content-files.shure.com/publications/specSheet/en/sm58-spec-sheet.pdf
+Shure	SM81	SM81, SM 81	condenser	5.6	yes	overhead	https://pubs.shure.com/view/guide/SM81/en-US.pdf
+Shure	SM86	SM86, SM 86	condenser	3.15	yes	vocal	https://pubs.shure.com/view/guide/SM86/en-US.pdf
+Shure	SM87A	SM87A, SM 87A, SM87	condenser	2.4	yes	vocal	https://pubs.shure.com/view/guide/SM87A/en-US.pdf
+Shure	SM94	SM94, SM 94	condenser	3.5	yes	instrument	https://pubs.shure.com/view/guide/SM94/en-US.pdf (-49 dBV/Pa phantom; also in SM spec sheet PDF)
+Shure	SM137	SM137, SM 137	condenser	8.9	yes	hihat	https://pubs.shure.com/view/guide/SM137/en-US.pdf (-41 dBV/Pa converted)
+Shure	Beta 52A	Beta 52A, Beta52A, Beta 52, Beta52, B52	dynamic	0.6	no	kick	https://pubs.shure.com/view/guide/BETA52A/en-US.pdf
+Shure	Beta 56A	Beta 56A, Beta56A, Beta 56, Beta56	dynamic	2.8	no	tom	https://pubs.shure.com/view/guide/BETA56A/en-US.pdf
+Shure	Beta 57A	Beta 57A, Beta57A, Beta 57, Beta57	dynamic	2.8	no	snare	https://pubs.shure.com/view/guide/BETA57A/en-US.pdf
+Shure	Beta 58A	Beta 58A, Beta58A, Beta 58, Beta58, B58	dynamic	2.6	no	vocal	https://pubs.shure.com/view/guide/BETA58A/en-US.pdf (-51.5 dBV/Pa; spec sheet lists -51/2.8)
+Shure	Beta 87A	Beta 87A, Beta87A, Beta 87, Beta87	condenser	2.4	yes	vocal	https://pubs.shure.com/view/guide/BETA87A/en-US.pdf (-52.5 dBV/Pa converted)
+Shure	Beta 87C	Beta 87C, Beta87C	condenser	2.8	yes	vocal	https://pubs.shure.com/view/guide/BETA87C/en-US.pdf (-51 dBV/Pa converted)
+Shure	Beta 91A	Beta 91A, Beta91A, Beta 91, Beta91	boundary	3.8	yes	kick	https://pubs.shure.com/view/guide/BETA91A/en-US.pdf
+Shure	Beta 98AD/C	Beta 98AD/C, Beta 98A, Beta98A, Beta 98AD, Beta98	condenser	4.0	yes	tom	https://content-files.shure.com/Pubs/BETA98A/C/beta98a-specification-sheet-english.pdf
+Shure	Beta 98H/C	Beta 98H/C, Beta 98H, Beta98H	condenser	1.6	yes	instrument	https://content-files.shure.com/Pubs/Beta98H/C/beta98hc-specification-sheet-english.pdf (-56 dBV/Pa; BETA98AMP guide lists -50.5, conflict)
+Shure	Beta 98D/S	Beta 98D/S, Beta98D/S, Beta 98/S	condenser	1.12	yes	tom	https://pubs.shure.com/view/guide/BETA98/en-US.pdf (-59 dBV/Pa converted)
+Shure	Beta 181/C	Beta 181, Beta181, Beta 181/C	condenser	4.7	yes	overhead	https://pubs.shure.com/view/guide/BETA181/en-US.pdf (cardioid capsule; supercardioid 3.4, omni 2.5, figure-8 2.8)
+Shure	KSM8	KSM8, KSM 8	dynamic	2.66	no	vocal	https://pubs.shure.com/view/guide/KSM8/en-US.pdf (guide prints -51.5 dBV/Pa and 1.85 mV which disagree; dBV converted)
+Shure	KSM9	KSM9, KSM 9	condenser	2.8	yes	vocal	https://pubs.shure.com/view/guide/KSM9/en-US.pdf
+Shure	KSM9HS	KSM9HS, KSM 9HS	condenser	2.99	yes	vocal	https://pubs.shure.com/view/guide/KSM9HS/en-US.pdf (hypercardioid; subcardioid 2.24)
+Shure	KSM32	KSM32, KSM 32	condenser	16	yes	instrument	https://pubs.shure.com/view/guide/KSM32/en-US.pdf
+Shure	KSM44A	KSM44A, KSM44, KSM 44	condenser	29.8	yes	vocal	https://pubs.shure.com/view/guide/KSM44A/en-US.pdf (cardioid; omni 14.8, fig-8 16.8)
+Shure	KSM137	KSM137, KSM 137	condenser	14.1	yes	hihat	https://pubs.shure.com/view/guide/KSM137/en-US.pdf
+Shure	KSM141	KSM141, KSM 141	condenser	14.1	yes	overhead	https://pubs.shure.com/view/guide/KSM141/en-US.pdf
+Shure	KSM313	KSM313, KSM 313, KSM313/NE	ribbon	1.88	no	guitar cab	https://content-files.shure.com/Pubs/KSM313/NE/ksm313ne-specification-sheet-english.pdf
+Shure	PGA57	PGA57, PGA 57	dynamic	1.5	no	snare	https://pubs.shure.com/view/guide/PGA57/en-US.pdf
+Shure	PGA58	PGA58, PGA 58	dynamic	1.79	no	vocal	https://pubs.shure.com/view/guide/PGA58/en-US.pdf
+Shure	PGA52	PGA52, PGA 52	dynamic	1.75	no	kick	https://pubs.shure.com/view/guide/PGA52/en-US.pdf
+Shure	PGA48	PGA48, PGA 48	dynamic	2.10	no	vocal	https://content-files.shure.com/Pubs/PGA48/pga48-specification-sheet-english.pdf
+Shure	PGA27	PGA27, PGA 27	condenser	17.8	yes	overhead	https://content-files.shure.com/Pubs/PGA27/pga27-specification-sheet-english.pdf
+Shure	PGA81	PGA81, PGA 81	condenser	3.8	yes	overhead	https://content-files.shure.com/Pubs/PGA81/pga81-specification-sheet-english.pdf
+Shure	PGA181	PGA181, PGA 181	condenser	12.7	yes	overhead	https://pubs.shure.com/view/guide/PGA181/en-US.pdf
+Shure	MX412	MX412, MX 412	condenser	18	yes	speech	https://pubs.shure.com/view/guide/MX400/en-US.pdf (cardioid capsule -35 dBV/Pa)
+Shure	Nexadyne 8/C	Nexadyne 8/C, Nexadyne 8, NXN8/C, Nexadyne8	dynamic	2.0	no	vocal	https://content-files.shure.com/publications/specSheet/ja/nexadyne-spec-sheet.pdf (-54 dBV/Pa; Japanese-market sheet)
+Shure	SM63	SM63, SM 63	dynamic		no	speech	not found
+Electro-Voice	RE20	RE20, RE 20, RE-20	dynamic	1.5	no	kick	https://www.electrovoice.com/product/re20
+Electro-Voice	RE320	RE320, RE 320	dynamic	2.5	no	kick	https://www.electrovoice.com/product/re320
+Electro-Voice	RE27N/D	RE27N/D, RE27ND, RE27, RE 27	dynamic	2.52	no	guitar cab	https://www.electrovoice.com/product/re27n-d
+Electro-Voice	RE510	RE510, RE 510	condenser	3.2	yes	vocal	https://products.electrovoice.com/binary/RE510%20EDS%20F01U177702.pdf
+Electro-Voice	RE520	RE520, RE 520	condenser	5.6	yes	vocal	https://www.electrovoice.com/product/re520
+Electro-Voice	RE420	RE420, RE 420	condenser	5.6	yes	vocal	https://www.electrovoice.com/product/re420
+Electro-Voice	RE410	RE410, RE 410	condenser		yes	vocal	not found
+Electro-Voice	RE200	RE200, RE 200	condenser		yes	kick	not found
+Electro-Voice	ND96	ND96, ND 96	dynamic	4.7	no	vocal	https://www.electrovoice.com/product/nd96 (flat; vocal-presence switch 3.2)
+Electro-Voice	ND86	ND86, ND 86	dynamic	5.6	no	vocal	https://www.electrovoice.com/product/nd86
+Electro-Voice	ND76	ND76, ND 76, ND76S	dynamic	2.4	no	vocal	https://products.electrovoice.com/na/en/nd76
+Electro-Voice	ND66	ND66, ND 66	condenser	10	yes	overhead	https://products.electrovoice.com/cn/pt/nd66 (via search snippet of EDS)
+Electro-Voice	ND46	ND46, ND 46	dynamic	2.4	no	tom	https://www.electrovoice.com/product/nd46
+Electro-Voice	ND44	ND44, ND 44	dynamic	2.4	no	snare	https://www.electrovoice.com/product/nd44
+Electro-Voice	ND68	ND68, ND 68	dynamic	0.8	no	kick	https://www.electrovoice.com/product/nd68
+Electro-Voice	N/D868	N/D868, ND868, N/D 868	dynamic	1.0	no	kick	https://products.electrovoice.com/na/en/nd868
+Electro-Voice	N/D767a	N/D767a, ND767a, ND767, N/D 767a	dynamic	3.1	no	vocal	https://products.electrovoice.com/na/en/nd767a
+Electro-Voice	N/D967	N/D967, ND967, N/D 967	dynamic	4	no	vocal	https://products.electrovoice.com/ap/en/nd967
+Electro-Voice	N/D468	N/D468, ND468, N/D 468	dynamic	3.1	no	snare	https://products.electrovoice.com/ap/en/nd468
+Electro-Voice	N/D267a	N/D267a, ND267a, ND267	dynamic	2.9	no	vocal	https://products.electrovoice.com/na/en/nd267a
+Electro-Voice	N/D357a	N/D357a, ND357a, ND357	dynamic	2.2	no	vocal	https://products.electrovoice.com/binary/ND357A%20and%20ND357AS%20Engineering%20Data%20Sheet.pdf
+Electro-Voice	N/D408A	N/D408A, ND408A, ND408	dynamic	3.1	no	snare	https://products.electrovoice.com/binary/ND408A%20Engineering%20Data%20Sheet.pdf
+Electro-Voice	PL80a	PL80a, PL80, PL 80a	dynamic	2.2	no	vocal	https://www.electrovoice.com/product/pl80a
+Electro-Voice	PL35	PL35, PL 35	dynamic	2.2	no	snare	https://www.electrovoice.com/product/pl35
+Electro-Voice	PL37	PL37, PL 37	condenser	7.0	yes	overhead	https://www.electrovoice.com/product/pl37
+Electro-Voice	PL44	PL44, PL 44	dynamic	2.2	no	vocal	https://products.electrovoice.com/ap/es/pl-44
+Electro-Voice	PL33	PL33, PL 33	dynamic	0.5	no	kick	https://www.electrovoice.com/product/pl33
+Electro-Voice	635A	635A, 635 A, EV 635	dynamic	1.4	no	speech	https://products.electrovoice.com/na/en/635a (via search snippet)
+Heil Sound	PR 40	PR 40, PR40	dynamic	2.0	no	kick	https://heilsound.com/press/pr-40-vs-sm7b-vs-re20/ (-53.9 dB at 1 kHz)
+Heil Sound	PR 30	PR 30, PR30	dynamic	2.8	no	vocal	https://heilsound.com/product/pr-30/ (-51 dB converted)
+Heil Sound	PR 35	PR 35, PR35	dynamic	2.3	no	vocal	https://heilsound.com/product/pr35/ (-52.9 dB converted)
+Heil Sound	PR 20	PR 20, PR20, PR 20 UT	dynamic	1.8	no	snare	https://heilsound.com/product/pr20ut/ (-55 dB converted)
+Heil Sound	PR 22	PR 22, PR22, PR 22 UT	dynamic	1.8	no	snare	https://heilsound.com/press/the-pr-22-low-handling-noise-vocal-mic-2/ (-55 dB converted, UT matrix)
+Telefunken	M80	M80, M 80, ELA M 80	dynamic	1.54	no	vocal	https://www.telefunken-elektroakustik.com/m80-standard
+Telefunken	M81	M81, M 81, ELA M 81	dynamic	1.54	no	snare	https://www.telefunken-elektroakustik.com/products/m81
+Telefunken	M82	M82, M 82, ELA M 82	dynamic	1.85	no	kick	https://www.telefunken-elektroakustik.com/wp-content/uploads/2023/01/Dynamic-Manual.pdf
+Telefunken	M80-SH	M80-SH, M80 SH	dynamic	1.54	no	vocal	https://www.telefunken-elektroakustik.com/product/m80-sh/
+Telefunken	M81-SH	M81-SH, M81 SH	dynamic	1.54	no	snare	https://www.telefunken-elektroakustik.com/product/m81-sh-low-profile-universal-dynamic/
+Telefunken	M60	M60, M 60, M60 FET	condenser	10	yes	overhead	https://www.telefunken-elektroakustik.com/wp-content/uploads/2023/01/SDC-Manual.pdf
+Telefunken	ELA M 260	ELA M 260, ELA M260, M260	condenser	16.5	yes	overhead	https://www.telefunken-elektroakustik.com/product/ela-m-260/ (product page 16.5; SDC manual says 19.5)

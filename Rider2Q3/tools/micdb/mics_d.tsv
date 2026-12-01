@@ -1,0 +1,48 @@
+brand	model	aliases	kind	sens_mVPa	phantom	use	source
+Radial	J48	J48, J-48, Radial J48	di-active		yes	generic	https://www.radialeng.com/product/j48/specifications/ | 48V required; has pad; max in +10dBu
+Radial	J48 Stereo	J48 Stereo, J48S, J-48 Stereo	di-active		yes	keys	https://www.radialeng.com/product/j48-stereo/specifications/ | 48V required; has pad; max in +10dBu; active inferred from op-amp circuit
+Radial	JDI	JDI, J-DI, Radial JDI	di-passive		no	keys	https://www.radialeng.com/product/jdi/specifications/ | passive transformer; has pad; max in +21dB
+Radial	JDI Stereo	JDI Stereo, JDI-S, JDI Stereo	di-passive		no	keys	https://www.radialeng.com/product/jdi-stereo/specifications/ | passive; has pad; max in +21dB
+Radial	JDI Duplex	JDI Duplex, JDI-Duplex	di-passive		no	keys	https://www.radialeng.com/product/jdi-duplex/specifications/ | passive; has pad; max in +20dB
+Radial	ProDI	ProDI, Pro DI, Pro-DI	di-passive		no	generic	https://www.radialeng.com/product/prodi/specifications/ | passive; has pad; max in +18dB
+Radial	ProD2	ProD2, Pro D2, Pro-D2	di-passive		no	keys	https://www.radialeng.com/product/prod2/specifications/ | passive stereo; -15dB pad; max in +18dB
+Radial	ProAV1	ProAV1, Pro AV1, Pro-AV1	di-passive		no	playback	https://www.radialeng.com/product/proav1/specifications/ | passive; has pad; max in +18dB
+Radial	ProAV2	ProAV2, Pro AV2, Pro-AV2	di-passive		no	playback	https://www.radialeng.com/product/proav2/specifications/ | passive stereo; no pad mentioned; max in +18dB
+Radial	J33	J33, J-33, Radial J33	di-active		yes	playback	https://www.radialeng.com/product/j33/specifications/ | turntable phono preamp DI; 48V or 15VDC; max in -30dBu; no pad
+Radial	JDV	JDV, J-DV, Radial JDV	di-active		yes	bass	https://www.radialeng.com/product/jdv/specifications/ | class-A; 48V phantom via external AC supply; has pad; gain +25dB; clip +17dBu
+Radial	BT-Pro	BT-Pro, BT Pro, BTPro	di-active		no	playback	https://www.radialeng.com/product/bt-pro/specifications/ | Bluetooth receiver; 5V USB powered; no phantom
+Radial	USB-Pro	USB-Pro, USB Pro, USBPro	di-active		no	laptop	https://www.radialeng.com/product/usb-pro/specifications/ | USB bus powered; max out +8dBu; no phantom
+Radial	StageBug SB-1	SB-1, SB1, StageBug SB-1	di-passive		no	generic	https://www.radialeng.com/product/stagebug-sb-1/specifications/ | passive; has pad; max in +21dB
+Radial	StageBug SB-2	SB-2, SB2, StageBug SB-2	di-passive		no	generic	https://www.radialeng.com/product/stagebug-sb-2/specifications/ | passive; has pad; max in +21dB
+Radial	StageBug SB-4	SB-4, SB4, StageBug SB-4	di-active		yes	acoustic guitar	https://www.radialeng.com/product/stagebug-sb4/specifications | piezo-optimised; 48V 5mA; max in +4dBu; pad not confirmed
+Radial	StageBug SB-5	SB-5, SB5, StageBug SB-5	di-passive		no	laptop	https://www.radialeng.com/product/stagebug-sb5/specifications | stereo passive; -15dB pad; max in +20dB
+Radial	JPC	JPC, J-PC, Radial JPC	di-active		yes	laptop	https://www.radialeng.com/product/jpc/specifications/ | stereo computer DI; 48V per channel; has pad; max in +17dBu; active inferred (op-amps)
+Radial	Key-Largo	Key-Largo, Key Largo, KeyLargo	di-active		no	keys	https://www.radialeng.com/product/key-largo/specifications/ | keyboard mixer; op-amp active; external PSU; phantom not mentioned; no pad mentioned; clip +12dBu
+Radial	SW8	SW8, SW-8	di-passive		no	playback	https://www.radialeng.com/product/sw8/specifications/ | 8ch passive audio path, relay switching on 2x15VDC supplies; has pad; max in +26dBu
+Radial	Pro48	Pro48, Pro 48, Pro-48	di-active		yes	generic	https://www.radialeng.com/product/pro48/specifications/ | 48V; has pad; max in +9dBu; active inferred (op-amp)
+BSS	AR-133	AR133, AR-133, BSS, BSS DI	di-active		yes	generic	https://www.fullcompass.com/prod/035141-bss-audio-ar133-ar-133 (retailer; bssaudio.com returned 403) | phantom 20-48V or 9V battery
+Klark Teknik	DN100	DN100, DN-100, Klark Teknik DI	di-active		yes	generic	https://www.klarkteknik.com/en/products/0809-AAR | +48V phantom; datasheet pad -30dB (original) / -20dB (V2 per retailers); ground lift
+Klark Teknik	DN200	DN200, DN-200	di-active		yes	keys	https://www.klarkteknik.com/en/products/0809-AAG | stereo active; 24-48V phantom; global -20dB pad; max level +10dBu per retailer listing
+Countryman	Type 85	Type 85, Countryman 85, Countryman DI, T85	di-active		yes	acoustic guitar	https://countryman.com/type-85s-direct-box | 48V phantom (>=24V) auto-switches from internal 9V battery; pad not found
+Palmer	PAN 01	PAN 01, PAN01, Palmer PAN01	di-passive		no	generic	https://www.palmer-germany.com (not read; specs via https://adamhall.com/shop/gb-en/pa-sound-equipment/audio-tools/di-boxes/5003/pan-01 distributor) | pad 0/-30dB; max in +54dBu
+Palmer	PDI 09	PDI 09, PDI09, Palmer Junction	di-passive		no	generic	https://adamhall.com/shop/en/guitar-bass-equipment/pdi-09 (distributor; archived) | speaker-sim DI for amp output; 3-stage attenuation 0/15/30dB
+Behringer	DI100	DI100, DI-100, Ultra-DI DI100, Behringer DI	di-active		yes	generic	https://www.behringer.com/en/products/0809-AAA | phantom or 9V battery; switchable pad up to +50dB; ground lift
+Behringer	DI400P	DI400P, DI-400P, DI 400P	di-passive		no	generic	https://m.musictribe.com/Categories/Behringer/Signal-Processors/DI-Boxes/DI400P/p/P0490 | passive transformer; pad not found
+Behringer	DI600P	DI600P, DI-600P, DI 600P	di-passive		no	generic	https://www.behringer.com/en/products/0811-AAC | passive; Inst/Amp positions (amp up to 3000W); no pad per page
+Behringer	DI20	DI20, DI-20, Ultra-DI DI20	di-active		yes	generic	https://www.behringer.com/en/products/0809-AAD | 2ch; 9V battery or phantom +18..+48V
+Behringer	DI4000	DI4000, DI-4000, DI 4000	di-active		no	generic	https://www.behringer.com/en/products/0809-AAB | 4ch active, discontinued; power source not confirmed (phantom use not found)
+Behringer	DI800	DI800, DI-800, DI800 V2	di-active		yes	generic	https://www.behringer.com/en/products/0809-AAM | 8ch; mains or +48V phantom (legacy +18..+48V)
+Rupert Neve Designs	RNDI	RNDI, RND I, Neve RNDI, Rupert Neve DI	di-active		yes	generic	https://rupertneve.com/products/rndi | 48V via XLR 4.5mA; max in +20.5dBu instrument; +41dBu speaker mode; no pad listed
+Rupert Neve Designs	RNDI-S	RNDI-S, RNDI S, Neve RNDI-S	di-active		yes	keys	https://rupertneve.com/products/rndi-s | stereo; 48V on both channels
+Rupert Neve Designs	RNDI-M	RNDI-M, RNDI M	di-active		yes	generic	https://rupertneve.com/products/rndi-m | external 48V phantom
+Rupert Neve Designs	RNDI-8	RNDI-8, RNDI 8	di-active		yes	keys	https://rupertneve.com/products/rndi-8 | 8ch; 48V per channel; -10dB pad
+A-Designs	REDDI	REDDI, Reddi, A-Designs DI, A Designs REDDI	di-active		no	bass	https://www.adesignsaudio.com/reddi-all-tube-direct-box | tube; mains 100/120/230VAC; no phantom use; pad not found
+LR Baggs	Para DI	Para DI, ParaDI, Para-DI, PADI	di-active		yes	acoustic guitar	https://www.lrbaggs.com/acoustic-preamps-pedals/para-di | 9V battery or 48V phantom (min ~26V); pad not found
+LR Baggs	Venue DI	Venue DI, VenueDI, Venue-DI	di-active		no	acoustic guitar	https://www.lrbaggs.com/support/venue-di-users-guide | cannot be phantom powered; 9V or DC adapter; XLR out -1dBV transformer coupled
+Tech 21	SansAmp Bass Driver DI	Bass Driver DI, SansAmp Bass Driver, SansAmp, BDDI, Tech21 DI	di-active		yes	bass	https://www.tech21nyc.com/t21manuals/BassDriver-OM1.pdf | 9V battery or phantom min 24V (48V recommended); pad not found
+Avalon	U5	U5, Avalon U5, Avalon DI	di-active		no	bass	https://www.avalondesign.com/u5product | class-A mains-powered DI preamp; no phantom spec; gain to +30dB
+Whirlwind	IMP 2	IMP2, IMP 2, IMP-2, Whirlwind IMP	di-passive		no	generic	https://www.whirlwindusa.com/products/black-boxes-effects-and-dis-direct-boxes-imp2 | -20dB level change (133:1); no pad
+Whirlwind	Director	Director, Whirlwind Director, DIR	di-passive		no	generic	https://www.whirlwindusa.com/products/black-boxes-effects-and-dis-direct-boxes-director | -20dB (pad out) / -50dB (pad in); 30dB pad
+Whirlwind	pcDI	pcDI, PC DI, PCDI	di-passive		no	laptop	https://whirlwindusa.com/catalog/black-boxes-effects-and-dis/direct-boxes/pcdi | stereo; -20dB (pad out) / -40dB (pad in); 20dB pad
+Little Labs	Redeye 3D	Redeye, Red Eye, Redeye 3D, Little Labs Redeye	di-passive		no	generic	https://www.littlelabs.com/s/red3d_man.pdf | rear input passive, no phantom needed; front buffered input optionally uses phantom; pad not found
+ART	dPDB	dPDB, DPDB, ART dPDB, ART DI	di-passive		no	generic	https://artproaudio.com/instrument-accessories/product/161501/dpdb | 2ch; switchable pad 0/-20/-40dB

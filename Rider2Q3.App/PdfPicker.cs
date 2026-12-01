@@ -266,6 +266,7 @@ namespace Rider2Q3.App
                 Foreground = role >= 0 ? Ui.Bg : Ui.Dim,
                 BorderThickness = new Thickness(0), CornerRadius = new CornerRadius(4)
             };
+            btn.Classes.Add("addon-rolechip");
             ToolTip.SetTip(btn, "What this column holds");
             var menu = new MenuFlyout();
             for (int f = -1; f < fields.Length; f++)
@@ -494,7 +495,7 @@ namespace Rider2Q3.App
 
             var again = Ui.Key("Guess columns again", () => { PdfLayout.Suggest(_doc, r); Changed(); }, "Find the column edges and labels again for this box");
             var copy = Ui.Key("Same columns on other pages", () => CopyToPages(r), "Use these column edges and labels for this list on every other page");
-            var del = Ui.Key("Remove table", () => RemoveTable(r), "Leave this table out (Delete)");
+            var del = Ui.Key("Remove table", () => RemoveTable(r), "Leave this table out (Delete)", "danger");
             _tablePane.Children.Add(Ui.Col(6, again, copy, del));
             foreach (var b in new[] { again, copy, del }) b.HorizontalAlignment = HorizontalAlignment.Stretch;
             _tablePane.Children.Add(_note);

@@ -35,7 +35,7 @@
     <SolidColorBrush x:Key="Red" Color="#E0364A" />
     <SolidColorBrush x:Key="Green" Color="#1B7F37" />   <!-- white text >= 5:1 -->
     <SolidColorBrush x:Key="Amber" Color="#F2B233" />
-    <SolidColorBrush x:Key="DataGridGridLinesBrush" Color="#222638" />
+    <SolidColorBrush x:Key="DataGridGridLinesBrush" Color="#2C3246" />
     <LinearGradientBrush x:Key="LavGrad" StartPoint="0%,0%" EndPoint="100%,100%">
       <GradientStop Offset="0" Color="#C9C9F7" />
       <GradientStop Offset="1" Color="#9DB6F7" />
@@ -151,16 +151,60 @@
       <Setter Property="Foreground" Value="White" />
       <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
+    <!-- delete / remove: red legend and outline; the key fills red under the pointer -->
     <Style Selector="Button.danger">
-      <Setter Property="Background" Value="#2D1920" />
-      <Setter Property="Foreground" Value="#FF9AA8" />
-      <Setter Property="BorderBrush" Value="#7A2B38" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="#FF6B7C" />
+      <Setter Property="BorderBrush" Value="{StaticResource Red}" />
       <Setter Property="FontWeight" Value="Bold" />
     </Style>
     <Style Selector="Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{StaticResource Red}" />
       <Setter Property="Foreground" Value="White" />
-      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="{StaticResource Red}" />
+    </Style>
+    <Style Selector="Button.danger:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#B82A3C" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.danger /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BoxShadow" Value="0 0 0 0 Transparent" />
+    </Style>
+
+    <!-- top bar: compact keys and the menu -->
+    <Style Selector="Button.bar">
+      <Setter Property="MinHeight" Value="32" />
+      <Setter Property="Padding" Value="12,4" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector="Menu.addon-top > MenuItem">
+      <Setter Property="Padding" Value="11,6" />
+      <Setter Property="CornerRadius" Value="7" />
+      <Setter Property="FontSize" Value="13.5" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="#C8CEE4" />
+    </Style>
+    <Style Selector="Menu.addon-top > MenuItem:pointerover /template/ Border#PART_LayoutRoot">
+      <Setter Property="Background" Value="{StaticResource Raised}" />
+    </Style>
+    <Style Selector="MenuFlyoutPresenter">
+      <Setter Property="Background" Value="#1B1E2B" />
+      <Setter Property="BorderBrush" Value="#343A52" />
+      <Setter Property="CornerRadius" Value="10" />
+    </Style>
+
+    <!-- PDF column role chips sit on the white page: keep their own colours under the pointer (the Fluent hover fill is
+         see-through, so the white legend vanished on the page) and ring them instead -->
+    <Style Selector="Button.addon-rolechip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{Binding $parent[Button].Background}" />
+      <Setter Property="Foreground" Value="{Binding $parent[Button].Foreground}" />
+      <Setter Property="BorderBrush" Value="#0E1017" />
+      <Setter Property="BorderThickness" Value="1.5" />
+    </Style>
+    <Style Selector="Button.addon-rolechip:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{Binding $parent[Button].Background}" />
+      <Setter Property="Foreground" Value="{Binding $parent[Button].Foreground}" />
     </Style>
     <Style Selector="Button.quiet">
       <Setter Property="Background" Value="Transparent" />
@@ -387,7 +431,7 @@
       <Setter Property="FontSize" Value="14" />
     </Style>
     <Style Selector="DataGridColumnHeader">
-      <Setter Property="Background" Value="#161926" />
+      <Setter Property="Background" Value="Transparent" />   <!-- headers sit on the card itself: no inset band with its own edges -->
       <Setter Property="Foreground" Value="{StaticResource Label}" />
       <Setter Property="FontFamily" Value="{StaticResource TightFont}" />
       <Setter Property="FontSize" Value="13" />

@@ -46,6 +46,19 @@ namespace Rider2Q3.App
         void AlignAdd()
         {
             if (_anchorHeader == null || !(_add is Decorator d) || d.Child == null) return;
+            if (_anchorHeader.Length == 0)
+            {
+                // "": the rows' left edge (the first column header), so the add key starts where every row starts
+                double? left = null;
+                foreach (var v in _list.GetVisualDescendants())
+                    if (v is Control h && h.GetType().Name == "DataGridColumnHeader" && h.IsVisible && h.Bounds.Width > 0)
+                    {
+                        var p = h.TranslatePoint(new Point(0, 0), _add);
+                        if (p != null && (left == null || p.Value.X < left)) left = p.Value.X;
+                    }
+                if (left != null) Place(d, left.Value + _anchorInset);
+                return;
+            }
             // A realized number chip is exact; with no rows yet, fall back to the column header + inset.
             var chip = _list.GetVisualDescendants().OfType<Control>().FirstOrDefault(c => c.Classes.Contains("addon-chnum") && c.IsEffectivelyVisible);
             var cat = chip?.TranslatePoint(new Point(0, 0), _add);

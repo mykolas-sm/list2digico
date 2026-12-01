@@ -85,6 +85,28 @@ namespace Rider2Q3
             }
         }
 
+        /// <summary>Matrix "clear": every matrix input's source none, every send off (-150), output claims removed, and the matrix
+        /// output names back to "Matrix n" with the user-named flag off, as the built-in (DEFAULT ALL) template has them.</summary>
+        public void ClearMatrix()
+        {
+            int ins = Count(TypeMatrixIn), outs = Count(TypeMatrixOut);
+            for (int k = 0; k < ins; k++)
+            {
+                SetMatrixSource(k, 0, 0, 0);
+                for (int j = 0; j < outs; j++) SetMatrixSend(k, j, null);
+            }
+            for (int j = 0; j < outs; j++)
+            {
+                var o = Find(TypeMatrixOut, j);
+                if (o == null) continue;
+                SetName(TypeMatrixOut, j, "Matrix " + (j + 1));
+                foreach (var b in o.Blocks)
+                    foreach (var e in b.Entries)
+                        if ((e.Id & 0xFF) == 0xFF && (e.Id >> 8) == b.Section) SetEntry(e, 0f);
+                SetAll(o, SecOutputs, ClaimId, 0f);
+            }
+        }
+
         /// <summary>"SD Rack Default" (preamp part): every mic / line input socket to 0 dB and 48V off (matches Quantum3 exactly).
         /// Not written: Quantum3 also sets MADI 1181 to 0, adds parameter blocks for MADI 57+, and rebuilds the rack's default
         /// output patch. Our parser doesn't attach the MADI blocks to objects.</summary>
