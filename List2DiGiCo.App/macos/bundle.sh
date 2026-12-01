@@ -16,10 +16,18 @@ if [ "$RID" = "universal" ]; then
   publish osx-arm64; publish osx-x64
   PUB="$HERE/bin/publish/osx-universal"
   rm -rf "$PUB"; cp -R "$HERE/bin/publish/osx-arm64" "$PUB"
-  # one binary per native file, both architectures inside
+  # one binary per native file, both architectures inside. Some NuGet libraries (SkiaSharp, HarfBuzzSharp) already ship
+  # as universal files, so take just the arm64 slice from one build and the x86_64 slice from the other before joining.
+  SL="$HERE/bin/publish/slices"; rm -rf "$SL"; mkdir -p "$SL"
+  slice() {   # slice <file> <arch> <out>: the one architecture of a universal file, or the file itself when it is thin
+    lipo "$1" -thin "$2" -output "$3" 2>/dev/null || cp "$1" "$3"
+  }
   for f in $(cd "$HERE/bin/publish/osx-arm64" && find . -type f \( -name '*.dylib' -o -name 'List2DiGiCo' \)); do
-    lipo -create "$HERE/bin/publish/osx-arm64/$f" "$HERE/bin/publish/osx-x64/$f" -output "$PUB/$f"
+    slice "$HERE/bin/publish/osx-arm64/$f" arm64 "$SL/a"
+    slice "$HERE/bin/publish/osx-x64/$f" x86_64 "$SL/x"
+    lipo -create "$SL/a" "$SL/x" -output "$PUB/$f"
   done
+  rm -rf "$SL"
 else
   publish "$RID"
   PUB="$HERE/bin/publish/$RID"
