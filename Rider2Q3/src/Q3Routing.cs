@@ -40,6 +40,8 @@ namespace Rider2Q3
         {
             SetName(type, a.Index, name);
             var legs = LegNames(a.Width);
+            // cut the console (ASCII) form: "ß" -> "ss", "Æ" -> "AE" grow the name, and cutting first let the " R" suffix fall off
+            name = System.Text.Encoding.ASCII.GetString(ToAscii(name));
             for (int j = 0; j < a.Legs.Count && j < legs.Length; j++)
             {
                 if (Find(TypeBusRight, a.Legs[j]) == null) continue;

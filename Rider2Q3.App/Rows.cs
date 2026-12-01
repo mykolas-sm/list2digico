@@ -56,7 +56,11 @@ namespace Rider2Q3.App
         public static string Fmt(double v) { return v.ToString("0.#", CultureInfo.InvariantCulture); }
         public static bool Parse(string s, out double v)
         {
-            return double.TryParse((s ?? "").Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out v);
+            // "NaN" / "Infinity" parse as doubles but slip through Math.Min/Max clamps: not numbers here
+            // "-3 dB", "80Hz" and a pasted typographic minus / dash ("−6") mean the number: without this a typed send silently became "off"
+            var t = (s ?? "").Trim().Replace((char)0x2212, '-').Replace((char)0x2013, '-').Replace(',', '.');
+            t = System.Text.RegularExpressions.Regex.Replace(t, @"\s*(db|hz)\s*$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            return double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out v) && !double.IsNaN(v) && !double.IsInfinity(v);
         }
     }
 

@@ -47,7 +47,27 @@ namespace Rider2Q3
 
         public static List<PdfRun> ReadRuns(string path)
         {
-            var data = File.ReadAllBytes(path);
+            CheckEncrypted(path);
+            return Guard(path, () => ReadRunsRaw(path));
+        }
+
+        /// <summary>Checked outside Guard so the message isn't replaced by the generic "damaged" one.</summary>
+        static void CheckEncrypted(string path)
+        {
+            if (Encrypted(TableReader.ReadShared(path)))
+                throw new InvalidDataException(Path.GetFileName(path) + " is a protected (encrypted) PDF, so its text can't be read. Open it in a PDF viewer and print it to a new PDF (Microsoft Print to PDF), or export the list from Excel / Sheets.");
+        }
+
+        /// <summary>The trailer (or xref stream) names an /Encrypt dictionary: strings and streams are encrypted, even with an empty password.</summary>
+        static bool Encrypted(byte[] data)
+        {
+            var s = Encoding.GetEncoding(28591).GetString(data);
+            return Regex.IsMatch(s, @"/Encrypt\s*(\d+\s+\d+\s+R|<<)");
+        }
+
+        static List<PdfRun> ReadRunsRaw(string path)
+        {
+            var data = TableReader.ReadShared(path);
             var objs = ParseObjects(data);
             var runs = new List<PdfRun>();
             int page = 0;
@@ -296,17 +316,18 @@ namespace Rider2Q3
             var list = new List<int>();
             var root = objs.FirstOrDefault(kv => Regex.IsMatch(kv.Value.Dict, @"/Type\s*/Catalog")).Key;
             var pagesRef = root != 0 ? Refs(Get(objs, root, "Pages")).FirstOrDefault() : 0;
-            if (pagesRef != 0) Walk(objs, pagesRef, list, 0);
+            if (pagesRef != 0) Walk(objs, pagesRef, list, 0, new HashSet<int>());
             if (list.Count == 0)
                 list = objs.Where(kv => Regex.IsMatch(kv.Value.Dict, @"/Type\s*/Page(?![s])")).Select(kv => kv.Key).OrderBy(k => k).ToList();
             return list;
         }
 
-        static void Walk(Dictionary<int, Obj> objs, int id, List<int> list, int depth)
+        static void Walk(Dictionary<int, Obj> objs, int id, List<int> list, int depth, HashSet<int> seen)
         {
             Obj o;
-            if (depth > 32 || !objs.TryGetValue(id, out o)) return;
-            if (Regex.IsMatch(o.Dict, @"/Type\s*/Pages")) { foreach (var k in Refs(GetIn(o.Dict, "Kids"))) Walk(objs, k, list, depth + 1); }
+            // each node once: a damaged page tree whose Kids point back at a node (twice) made the walk exponential and froze the import
+            if (depth > 32 || !seen.Add(id) || !objs.TryGetValue(id, out o)) return;
+            if (Regex.IsMatch(o.Dict, @"/Type\s*/Pages")) { foreach (var k in Refs(GetIn(o.Dict, "Kids"))) Walk(objs, k, list, depth + 1, seen); }
             else if (Regex.IsMatch(o.Dict, @"/Type\s*/Page")) list.Add(id);
         }
 
@@ -373,11 +394,11 @@ namespace Rider2Q3
         {
             foreach (Match blk in Regex.Matches(s, @"beginbfchar(.*?)endbfchar", RegexOptions.Singleline))
                 foreach (Match m in Regex.Matches(blk.Groups[1].Value, @"<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]*)>"))
-                    map[Convert.ToInt32(m.Groups[1].Value, 16)] = Utf16(m.Groups[2].Value);
+                    map[Hex(m.Groups[1].Value)] = Utf16(m.Groups[2].Value);
             foreach (Match blk in Regex.Matches(s, @"beginbfrange(.*?)endbfrange", RegexOptions.Singleline))
                 foreach (Match m in Regex.Matches(blk.Groups[1].Value, @"<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*(<[0-9A-Fa-f]*>|\[[^\]]*\])"))
                 {
-                    int a = Convert.ToInt32(m.Groups[1].Value, 16), b = Convert.ToInt32(m.Groups[2].Value, 16);
+                    int a = Hex(m.Groups[1].Value), b = Hex(m.Groups[2].Value);
                     var dst = m.Groups[3].Value;
                     if (dst.StartsWith("["))
                     {
@@ -393,23 +414,40 @@ namespace Rider2Q3
                         for (int c = a; c <= b && c - a < 65536; c++)
                         {
                             long u = baseVal + (c - a);
-                            map[c] = prefix + (u <= 0xFFFF ? ((char)u).ToString() : char.ConvertFromUtf32((int)u));
+                            map[c] = prefix + (u <= 0xFFFF ? ((char)u).ToString() : u <= 0x10FFFF ? char.ConvertFromUtf32((int)u) : "?");
                         }
                     }
                 }
         }
 
+        /// <summary>One hex digit; anything else (a damaged file) counts as 0, as PDF readers do.</summary>
+        static int HexDigit(char c)
+        {
+            if (c >= '0' && c <= '9') return c - '0';
+            if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+            if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+            return 0;
+        }
+
+        /// <summary>A CMap code: a damaged file can give more digits than fit an int, so only the last 7 count (always 0..0x0FFFFFFF).</summary>
+        static int Hex(string hex)
+        {
+            int v = 0;
+            foreach (char c in hex.Length > 7 ? hex.Substring(hex.Length - 7) : hex) v = v * 16 + HexDigit(c);
+            return v;
+        }
+
         static string Utf16(string hex)
         {
             var sb = new StringBuilder();
-            for (int i = 0; i + 3 < hex.Length; i += 4) sb.Append((char)Convert.ToInt32(hex.Substring(i, 4), 16));
-            if (hex.Length == 2) sb.Append((char)Convert.ToInt32(hex, 16));
+            for (int i = 0; i + 3 < hex.Length; i += 4) sb.Append((char)Hex(hex.Substring(i, 4)));
+            if (hex.Length == 2) sb.Append((char)Hex(hex));
             return sb.ToString();
         }
 
         // ------------------------------------------------------------ content
 
-        static void RunContent(byte[] content, Dictionary<string, Font> fonts, int page, List<PdfRun> runs, Dictionary<int, Obj> objs, string res, int depth)
+        static void RunContent(byte[] content, Dictionary<string, Font> fonts, int page, List<PdfRun> runs, Dictionary<int, Obj> objs, string res, int depth, HashSet<int> forms = null)
         {
             var ops = new List<object>();
             double[] ctm = { 1, 0, 0, 1, 0, 0 }, tm = { 1, 0, 0, 1, 0, 0 }, tlm = { 1, 0, 0, 1, 0, 0 };
@@ -496,15 +534,21 @@ namespace Rider2Q3
                             var xo = Resolve(objs, GetIn(res, "XObject"), null, false);
                             var xm = Regex.Match(xo ?? "", "/" + Regex.Escape(xn) + @"\s+(\d+)\s+\d+\s+R");
                             Obj x;
-                            if (xm.Success && objs.TryGetValue(int.Parse(xm.Groups[1].Value), out x) && x.Stream != null && Regex.IsMatch(x.Dict, @"/Subtype\s*/Form"))
+                            int xid;
+                            if (!xm.Success || !int.TryParse(xm.Groups[1].Value, out xid)) xid = -1;
+                            // a form that (through others) draws itself: skipped, a damaged file did this many times over and the import never finished
+                            if (forms == null) forms = new HashSet<int>();
+                            if (xid >= 0 && !forms.Contains(xid) && objs.TryGetValue(xid, out x) && x.Stream != null && Regex.IsMatch(x.Dict, @"/Subtype\s*/Form"))
                             {
+                                forms.Add(xid);
                                 var xres = Resolve(objs, GetIn(x.Dict, "Resources"), null, false) ?? res;
                                 var xfonts = new Dictionary<string, Font>(fonts);
                                 foreach (Match m in Regex.Matches(Resolve(objs, GetIn(xres, "Font"), null, false) ?? "", @"/([^\s/<>\[\]()]+)\s+(\d+)\s+\d+\s+R"))
                                     xfonts[m.Groups[1].Value] = LoadFont(objs, int.Parse(m.Groups[2].Value));
                                 var sub = new List<PdfRun>();
                                 int segFrom = _segs != null ? _segs.Count : 0;
-                                RunContent(x.Stream, xfonts, page, sub, objs, xres, depth + 1);
+                                try { RunContent(x.Stream, xfonts, page, sub, objs, xres, depth + 1, forms); }
+                                finally { forms.Remove(xid); }
                                 var fm = Regex.Match(x.Dict, @"/Matrix\s*\[([^\]]*)\]");
                                 var mat = Mul(fm.Success ? Regex.Matches(fm.Groups[1].Value, @"-?[\d.]+").Cast<Match>().Select(v => Num(v.Value)).ToArray() : new double[] { 1, 0, 0, 1, 0, 0 }, ctm);
                                 foreach (var r in sub)
@@ -554,13 +598,26 @@ namespace Rider2Q3
         [ThreadStatic] static List<PdfSeg> _segs;
 
         /// <summary>Text, vertical rules and page sizes of every page: what the column picker draws.</summary>
-        public static PdfDoc Read(string path)
+        public static PdfDoc Read(string path) { CheckEncrypted(path); return Guard(path, () => ReadDoc(path)); }
+
+        /// <summary>A damaged PDF throws whatever the parser trips on (bad hex, huge numbers, missing objects): reported as one readable message.</summary>
+        static T Guard<T>(string path, Func<T> read)
+        {
+            try { return read(); }
+            catch (Exception ex)
+            {
+                if (ex is IOException || ex is UnauthorizedAccessException || ex is OutOfMemoryException) throw;   // InvalidDataException is not an IOException: those (and Deflate errors) get the message below
+                throw new InvalidDataException(Path.GetFileName(path) + " can't be read: the PDF looks damaged or uses a structure this app doesn't understand (" + ex.GetType().Name + "). Re-save it from the original program, or export the list as Excel / CSV.", ex);
+            }
+        }
+
+        static PdfDoc ReadDoc(string path)
         {
             var doc = new PdfDoc();
             _segs = doc.Rules;
             try { doc.Runs = ReadRuns(path); }
             finally { _segs = null; }
-            var objs = ParseObjects(File.ReadAllBytes(path));
+            var objs = ParseObjects(TableReader.ReadShared(path));
             double[] inherited = null;
             foreach (var kv in objs)
                 if (Regex.IsMatch(kv.Value.Dict, @"/Type\s*/Pages")) { var mb = Box(GetIn(kv.Value.Dict, "MediaBox")); if (mb != null) { inherited = mb; break; } }
@@ -676,7 +733,7 @@ namespace Rider2Q3
                 i++;
                 if (hex.Length % 2 == 1) hex.Append('0');
                 var bytes = new byte[hex.Length / 2];
-                for (int k = 0; k < bytes.Length; k++) bytes[k] = (byte)Convert.ToInt32(hex.ToString(k * 2, 2), 16);
+                for (int k = 0; k < bytes.Length; k++) bytes[k] = (byte)(HexDigit(hex[k * 2]) << 4 | HexDigit(hex[k * 2 + 1]));
                 return bytes;
             }
             if (c == '[')

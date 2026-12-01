@@ -71,10 +71,10 @@ namespace Rider2Q3.App
 
             var rail = Rail();
             var header = Header();
-            var pages = new Grid { Margin = new Thickness(0, 0, 20, 0) };
-            AddPage(pages, "Inputs", "", "Channel names, sockets, mics, gain and processing", InputsPage(), true);
-            AddPage(pages, "Outputs", "", "Monitor mixes: names, width and output sockets", OutputsPage(), true);
-            AddPage(pages, "Mixes", "", "Send levels from every channel to every mix", _pgMix = MixPage(), true);
+            var pages = new Grid { Margin = new Thickness(0, 0, 24, 0) };   // left edge = page title (rail margin), right = 24
+            AddPage(pages, "Inputs", "", "Channel names, sockets, mics, gain and processing", InputsPage(), false);
+            AddPage(pages, "Outputs", "", "Monitor mixes: names, width and output sockets", OutputsPage(), false);
+            AddPage(pages, "Mixes", "", "Send levels from every channel to every mix", _pgMix = MixPage(), false);
             AddPage(pages, "Groups", "", "Group busses and which channels feed them", _pgGroups = GroupsPage(), false);
             AddPage(pages, "Matrix", "", "Matrix inputs, outputs and send levels", _pgMatrix = MatrixPage(), false);
             AddPage(pages, "Patch", "", "Inputs on the left, outputs on the right", _pgPatch = PatchPage(), false);
@@ -88,7 +88,7 @@ namespace Rider2Q3.App
             DockPanel.SetDock(home, Avalonia.Controls.Dock.Bottom);
             ((DockPanel)rail.Child).Children.Insert(1, home);
 
-            _status = new TextBlock { Text = "Drop a PDF, Excel or CSV input / output list on the window, or choose Open.", Foreground = Ui.Dim, Margin = new Thickness(0, 8, 20, 10), FontSize = 12.5, TextTrimming = TextTrimming.CharacterEllipsis };
+            _status = new TextBlock { Text = "Drop a PDF, Excel or CSV input / output list on the window, or choose Open.", Foreground = Ui.Dim, Margin = new Thickness(0, 12, 24, 12), FontSize = 12.5, TextTrimming = TextTrimming.CharacterEllipsis };
 
             var main = Ui.Dock(header, pages, _status);
             var shell = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
@@ -103,11 +103,13 @@ namespace Rider2Q3.App
 
             DragDrop.SetAllowDrop(this, true);
             AddHandler(DragDrop.DragOverEvent, (s, e) => { e.DragEffects = e.Data.Contains(DataFormats.Files) ? DragDropEffects.Copy : DragDropEffects.None; });
-            AddHandler(DragDrop.DropEvent, (s, e) =>
+            AddHandler(DragDrop.DropEvent, async (s, e) =>
             {
                 var f = e.Data.GetFiles();
-                var p = f == null ? null : f.Select(x => x.TryGetLocalPath()).FirstOrDefault(x => x != null);
-                if (p != null && !StartDropped(p)) ImportFile(p);
+                var all = f == null ? new List<string>() : f.Select(x => x.TryGetLocalPath()).Where(x => x != null).ToList();
+                var p = all.FirstOrDefault(File.Exists);   // a folder in the drop is skipped: it used to reach the importer as "access denied"
+                if (p == null) { if (all.Count > 0) await Error(new IOException("Drop a list, project or showfile file, not a folder.")); return; }
+                if (!StartDropped(p)) ImportFile(p);
             });
             KeyDown += OnKey;
             Opened += (s, e) => { AppLog.Snapshot = SafeJson; AppLog.ShowCrash = t => Alert.Show(this, "List2DiGiCo", t); StartUndo(); _blankJson = _savedJson = SafeJson(); if (Program.StartFile != null && File.Exists(Program.StartFile)) ImportFile(Program.StartFile); else ShowStart(); };
@@ -169,13 +171,13 @@ namespace Rider2Q3.App
             left.Children.Add(_pageTitle); left.Children.Add(_infoPill);
 
             var actions = Ui.Row(8,
-                Ui.Key("Open…", () => ImportFile(null), "A list (PDF, Excel, CSV, TSV), a project (.l2d) or an existing showfile (.ses) (Ctrl+O). You can also drop a file on the window."),
+                Ui.Key("Open…", () => ImportFile(null), "A list (PDF, Excel, CSV, TSV), a project (.l2dg) or an existing showfile (.ses) (Ctrl+O). You can also drop a file on the window."),
                 Ui.Key("Paste", PasteAny, "Paste cells copied from Excel or Google Sheets (Ctrl+Shift+V)"),
                 Ui.Key("Save showfile", SaveShowfile, "Write the Quantum3 .ses file (Ctrl+S)", "lav"));
             actions.VerticalAlignment = VerticalAlignment.Center;
             actions.Margin = new Thickness(12, 0, OperatingSystem.IsWindows() ? 136 : 0, 0);
 
-            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 14, 20, 12), MinHeight = 42 };
+            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 14, 24, Ui.Space), MinHeight = 42 };
             Grid.SetColumn(actions, 1);
             g.Children.Add(left); g.Children.Add(actions);
             return g;
@@ -244,8 +246,9 @@ namespace Rider2Q3.App
         static Control Toolbar(params Control[] items)
         {
             var p = new WrapPanel { Orientation = Orientation.Horizontal };
-            foreach (var c in items) { c.Margin = new Thickness(0, 0, 8, 6); p.Children.Add(c); }
-            return new Border { Padding = new Thickness(16, 14, 16, 6), Child = p };
+            foreach (var c in items) { c.Margin = new Thickness(0, 0, Ui.Gap, Ui.Gap); p.Children.Add(c); }
+            // flush with the page edge; Gap (item bottom) + this = Space to the cards below
+            return new Border { Padding = new Thickness(0, 0, 0, Ui.Space - Ui.Gap), Child = p };
         }
 
         /// <summary>A bin button at the end of each row.</summary>
@@ -280,7 +283,7 @@ namespace Rider2Q3.App
             {
                 AutoGenerateColumns = false, CanUserReorderColumns = false, CanUserSortColumns = false, CanUserResizeColumns = true,
                 SelectionMode = DataGridSelectionMode.Extended, HeadersVisibility = DataGridHeadersVisibility.Column, RowHeight = 40,
-                Margin = new Thickness(16, 0, 16, 12)
+                Margin = new Thickness(Ui.Space, Ui.Space, Ui.Space, 0)   // inset like the card padding; the "+ add" line follows the last row
             };
             // faint zebra: recycled rows get their class from their current index
             g.LoadingRow += (s, e) => e.Row.Classes.Set("alt", e.Row.Index % 2 == 1);
@@ -380,7 +383,7 @@ namespace Rider2Q3.App
             _strip.Prev += () => MoveSel(-1);
             _strip.Next += () => MoveSel(1);
             _strip.CopyToRole += CopyToRole;
-            var side = new ScrollViewer { Content = _strip, Margin = new Thickness(0, 0, 14, 14), VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+            var side = new ScrollViewer { Content = _strip, Margin = new Thickness(Ui.Space, Ui.Space, Ui.Space, Ui.Space), VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
 
             var inArea = new FollowPanel(_gIn, UiAdd.Line("+ Channel", AddChannel, "Add a new input channel after the last one"), "Ch");
             var body = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
@@ -416,10 +419,10 @@ namespace Rider2Q3.App
                     Tuple.Create("EQ curve", "Click any mini EQ cell to open the channel strip")));
             _bulkBar = new Border
             {
-                IsVisible = false, Margin = new Thickness(16, 0, 34, 10), Padding = new Thickness(14, 10), CornerRadius = new CornerRadius(8),
+                IsVisible = false, Margin = new Thickness(0, 0, 0, Ui.Space), Padding = new Thickness(Ui.Space, 10), CornerRadius = new CornerRadius(10), BoxShadow = Ui.FloatShadow,
                 Background = new SolidColorBrush(Color.FromArgb(40, 0xB9, 0xB9, 0xF2)), BorderBrush = Ui.Lavender, BorderThickness = new Thickness(1)
             };
-            return Ui.Dock(Ui.Col(0, bar, _bulkBar), body);
+            return Ui.Dock(Ui.Col(0, bar, _bulkBar), Ui.TableCard(body));
         }
 
         Control OutputsPage()
@@ -454,7 +457,7 @@ namespace Rider2Q3.App
                     Tuple.Create("Stereo", "Joins a mix's L and R rows into one stereo aux (two output sockets)"),
                     Tuple.Create("Auto-R", "Picking the L output socket fills R with the next socket when it is free"),
                     Tuple.Create("Mix type", "Detected automatically from the mix name to suggest monitor mixes")));
-            return Ui.Dock(bar, new FollowPanel(_gOut, UiAdd.Line("+ Mix", AddMix, "Add a new monitor mix after the last one"), "Aux"));
+            return Ui.Dock(bar, Ui.TableCard(new FollowPanel(_gOut, UiAdd.Line("+ Mix", AddMix, "Add a new monitor mix after the last one"), "Aux")));
         }
 
         static readonly IValueConverter MixBack = new FuncValueConverter<string, IBrush>(v =>
@@ -506,7 +509,7 @@ namespace Rider2Q3.App
                     Tuple.Create("Right-click", "Quick presets (off / 0 dB / −5 / −10 / −20 dB)"),
                     Tuple.Create("Family row", "Click a family header to fold it; drag/wheel trims the whole family")));
 
-            _mxInfo = new TextBlock { Foreground = Ui.Cyan, FontSize = 13, Margin = new Thickness(18, 8, 16, 12), Text = " " };
+            _mxInfo = new TextBlock { Foreground = Ui.Cyan, FontSize = 13, Margin = new Thickness(Ui.Space, 10, Ui.Space, 12), Text = " " };
             _mx.Hover += s => _mxInfo.Text = s ?? " ";
 
             var vbar = new ScrollBar { Orientation = Orientation.Vertical, AllowAutoHide = false };
@@ -533,7 +536,7 @@ namespace Rider2Q3.App
             var area = new Grid { RowDefinitions = new RowDefinitions("*,Auto"), ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(16, 0, 10, 0) };
             Grid.SetColumn(vbar, 1); Grid.SetRow(hbar, 1);
             area.Children.Add(_mx); area.Children.Add(overlay); area.Children.Add(vbar); area.Children.Add(hbar); area.Children.Add(_mixEmpty);
-            return Ui.Dock(bar, area, _mxInfo);
+            return Ui.Dock(bar, Ui.TableCard(Ui.Dock(null, area, _mxInfo)));
         }
 
         /// <summary>ST toggle bound to the row's Stereo: the same join / split and L / R naming as the Inputs and Outputs pages.</summary>
@@ -573,7 +576,7 @@ namespace Rider2Q3.App
 
             // Left: editable Input Patch grid (bound live to _inRows)
             _gPatchIn = NewGrid();
-            _gPatchIn.Margin = new Thickness(12, 0, 12, 8);
+            _gPatchIn.Margin = new Thickness(Ui.Space, 0, Ui.Space, 0);   // the card head above gives the top space
             WireTyped(_gPatchIn);
             TallRows(_gPatchIn);
             _gPatchIn.Columns.Add(TemplateCol<InRow>("Ch", 64, r => Chip("ChText", "RoleBrush")));
@@ -595,7 +598,7 @@ namespace Rider2Q3.App
 
             // Right: editable Output Patch grid (bound live to _outRows)
             _gPatchOut = NewGrid();
-            _gPatchOut.Margin = new Thickness(12, 0, 12, 8);
+            _gPatchOut.Margin = new Thickness(Ui.Space, 0, Ui.Space, 0);   // the card head above gives the top space
             WireTyped(_gPatchOut);
             TallRows(_gPatchOut);
             _gPatchOut.Columns.Add(TemplateCol<OutRow>("Aux", 64, r => Chip("Aux", "#3A4A8C")));
@@ -607,7 +610,7 @@ namespace Rider2Q3.App
             _gPatchOut.Columns.Add(WarnCol<OutRow>());
             _gPatchOut.ItemsSource = _outRows;
 
-            var inHead = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(16, 14, 16, 8) };
+            var inHead = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(Ui.Space, Ui.Space, Ui.Space, Ui.Gap) };
             var inTitle = Ui.Text("Inputs", "h"); inTitle.Margin = new Thickness(0, 0, 16, 4);
             var inLbl = Ui.Text("Ch 1 at", "label"); inLbl.Margin = new Thickness(0, 0, 6, 4);
             _cbInStart.Margin = new Thickness(0, 0, 8, 4);
@@ -615,7 +618,7 @@ namespace Rider2Q3.App
             inAuto.Margin = new Thickness(0, 0, 0, 4);
             inHead.Children.Add(inTitle); inHead.Children.Add(inLbl); inHead.Children.Add(_cbInStart); inHead.Children.Add(inAuto);
 
-            var outHead = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(16, 14, 16, 8) };
+            var outHead = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(Ui.Space, Ui.Space, Ui.Space, Ui.Gap) };
             var outTitle = Ui.Text("Outputs", "h"); outTitle.Margin = new Thickness(0, 0, 16, 4);
             var outLbl = Ui.Text("Out 1 at", "label"); outLbl.Margin = new Thickness(0, 0, 6, 4);
             _cbOutStart.Margin = new Thickness(0, 0, 8, 4);
@@ -623,20 +626,10 @@ namespace Rider2Q3.App
             outAuto.Margin = new Thickness(0, 0, 0, 4);
             outHead.Children.Add(outTitle); outHead.Children.Add(outLbl); outHead.Children.Add(_cbOutStart); outHead.Children.Add(outAuto);
 
-            var leftCard = new Border
-            {
-                Background = Ui.CardBg, BorderBrush = Ui.Line, BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(16), ClipToBounds = true, MinWidth = 420, Margin = new Thickness(0, 0, 4, 12),
-                Child = Ui.Dock(inHead, new FollowPanel(_gPatchIn, UiAdd.Line("+ Input", AddChannel, "Add an input line (a new input channel)"), "Ch"))
-            };
-            var rightCard = new Border
-            {
-                Background = Ui.CardBg, BorderBrush = Ui.Line, BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(16), ClipToBounds = true, MinWidth = 340, Margin = new Thickness(4, 0, 0, 12),
-                Child = Ui.Dock(outHead, new FollowPanel(_gPatchOut, UiAdd.Line("+ Output", AddMix, "Add an output line (a new mix)"), "Aux"))
-            };
-            var split = new GridSplitter { ResizeDirection = GridResizeDirection.Columns, Margin = new Thickness(0, 8, 0, 20) };
-            var panes = new Grid { ColumnDefinitions = new ColumnDefinitions("1.25*,8,1*"), Margin = new Thickness(16, 0, 16, 0) };
+            var leftCard = Ui.TableCard(Ui.Dock(inHead, new FollowPanel(_gPatchIn, UiAdd.Line("+ Input", AddChannel, "Add an input line (a new input channel)"), "Ch"))); leftCard.MinWidth = 420;
+            var rightCard = Ui.TableCard(Ui.Dock(outHead, new FollowPanel(_gPatchOut, UiAdd.Line("+ Output", AddMix, "Add an output line (a new mix)"), "Aux"))); rightCard.MinWidth = 340;
+            var split = new GridSplitter { ResizeDirection = GridResizeDirection.Columns, Margin = new Thickness(4, Ui.Space, 4, Ui.Space) };
+            var panes = new Grid { ColumnDefinitions = new ColumnDefinitions("1.25*," + Ui.Space + ",1*") };
             Grid.SetColumn(split, 1); Grid.SetColumn(rightCard, 2);
             panes.Children.Add(leftCard); panes.Children.Add(split); panes.Children.Add(rightCard);
 
@@ -688,7 +681,7 @@ namespace Rider2Q3.App
             summaryGrid.Children.Add(m1); summaryGrid.Children.Add(s2);
             summaryGrid.Children.Add(m2); summaryGrid.Children.Add(s3);
             summaryGrid.Children.Add(m3);
-            var summaryCard = Ui.Card(summaryGrid, 18);
+            var summaryCard = Ui.Card(summaryGrid);
 
             // 2. Left card: clean grouped showfile checklist + primary Export CTA
             Action<StackPanel, string, string, string> addOpt = (host, key, text, sub) =>
@@ -733,7 +726,7 @@ namespace Rider2Q3.App
             var save = Ui.Key("Save showfile (.ses)…", SaveShowfile, "Ctrl+S", "go");
             save.HorizontalAlignment = HorizontalAlignment.Stretch; save.HorizontalContentAlignment = HorizontalAlignment.Center;
             save.Height = 46; save.FontSize = 15; save.Margin = new Thickness(0, 6, 0, 0);
-            var writeCard = Ui.Card(Ui.Col(16, writeHead, cols2, save), 20);
+            var writeCard = Ui.Card(Ui.Col(Ui.Space, writeHead, cols2, save));
 
             // 3. Right card: unified Session & Project settings (1 clean card with dividers)
             _lblStructure = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Ui.Cyan, FontSize = 13 };
@@ -749,16 +742,16 @@ namespace Rider2Q3.App
                 _lblTemplate,
                 Ui.Row(8, Ui.Key("Choose template…", PickTemplate), Ui.Key("Built-in default", () => { _templatePath = Paths.TemplatePath; TemplateChanged(); }, null, "quiet")));
             var secProj = Ui.Col(8,
-                Ui.Text("PROJECT FILE (.L2D)", "label"),
+                Ui.Text("PROJECT FILE (.L2DG)", "label"),
                 new TextBlock { Text = "Saves your lists, mixes, groups, matrix, and stageboxes to reopen later.", TextWrapping = TextWrapping.Wrap, Foreground = Ui.Dim, FontSize = 12.5 },
                 Ui.Row(8,
                     Ui.Key("Save project", () => SaveProject(false), "Ctrl+Shift+S", "lav"),
                     Ui.Key("Save as…", () => SaveProject(true)),
                     Ui.Key("Open…", () => ImportFile(null), "Ctrl+O", "quiet")));
 
-            var setupCard = Ui.Card(Ui.Col(14, Ui.Text("Session & project", "h"), secStruct, hdiv(), secTpl, hdiv(), secProj), 20);
+            var setupCard = Ui.Card(Ui.Col(Ui.Space - 2, Ui.Text("Session & project", "h"), secStruct, hdiv(), secTpl, hdiv(), secProj));
 
-            var mid = new Grid { ColumnDefinitions = new ColumnDefinitions("1.2*,1*"), ColumnSpacing = 18 };
+            var mid = new Grid { ColumnDefinitions = new ColumnDefinitions("1.2*,1*"), ColumnSpacing = Ui.Space };
             Grid.SetColumn(setupCard, 1);
             mid.Children.Add(writeCard); mid.Children.Add(setupCard);
 
@@ -775,18 +768,14 @@ namespace Rider2Q3.App
                 Header = Ui.Text("Write log", "h"),
                 IsExpanded = false,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
-                Background = Ui.CardBg,
-                BorderBrush = Ui.Line,
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(14),
-                Padding = new Thickness(14, 10),
+                Background = Brushes.Transparent, BorderThickness = new Thickness(0),
+                Padding = new Thickness(Ui.Space, 0, Ui.Space, Ui.Space),
                 Content = _log
             };
 
-            var page = Ui.Col(18, summaryCard, mid, _logExpander);
-            page.Margin = new Thickness(0, 0, 16, 20);
-            page.MaxWidth = 1260;
-            page.HorizontalAlignment = HorizontalAlignment.Stretch;
+            var page = Ui.Col(Ui.Space, summaryCard, mid, Ui.Card(_logExpander, 0));
+            page.Margin = new Thickness(0, 0, 0, Ui.Space);   // shadows need the bottom room inside the scroller
+            page.HorizontalAlignment = HorizontalAlignment.Stretch;   // full width from the same left edge as the page title (no centring)
             return new ScrollViewer { Content = page, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         }
 
@@ -798,9 +787,21 @@ namespace Rider2Q3.App
             if (_statCh == null) return;
             int st = _inputs.Count(r => r.Stereo), ph = _inputs.Count(r => r.Phantom);
             _statCh.Text = _inputs.Count.ToString();
-            _statChSub.Text = st + " stereo · " + ph + " with 48V";
+            // a stereo channel takes two of the console's channel paths
+            int over = _inputs.Count + st - Q3Session.MaxChannelPaths;
+            var plan = CurrentPlan();
+            // the writer gives each row a channel of the structure; rows past its input count get none (an opened show keeps its own count)
+            int chOver = Math.Max(0, _inputs.Count - plan.Inputs);
+            _statChSub.Text = over > 0 ? over + " over the console's " + Q3Session.MaxChannelPaths + " channel paths"
+                : chOver > 0 ? chOver + " don't fit the session structure (" + plan.Inputs + " inputs)"
+                : st + " stereo · " + ph + " with 48V";
+            if (over > 0 || chOver > 0) _statChSub.Foreground = Ui.Amber; else _statChSub.ClearValue(TextBlock.ForegroundProperty);
             _statMix.Text = _outputs.Count.ToString();
-            _statMixSub.Text = _outputs.Count(o => o.Stereo) + " stereo · " + (_pre.IsChecked == true ? "pre-fader" : "post-fader");
+            // the writer gives each mix an aux of its width; past the structure's count it writes nothing for that mix
+            int mixOver = Math.Max(0, _outputs.Count(o => !o.Stereo) - plan.MonoAux) + Math.Max(0, _outputs.Count(o => o.Stereo) - plan.StereoAux);
+            _statMixSub.Text = mixOver > 0 ? mixOver + " don't fit the session structure (" + plan.MonoAux + " mono + " + plan.StereoAux + " stereo auxes)"
+                : _outputs.Count(o => o.Stereo) + " stereo · " + (_pre.IsChecked == true ? "pre-fader" : "post-fader");
+            if (mixOver > 0) _statMixSub.Foreground = Ui.Amber; else _statMixSub.ClearValue(TextBlock.ForegroundProperty);
             int need = _inputs.Count + _outputs.Sum(o => o.Stereo ? 2 : 1);
             int done = _inputs.Count(r => r.Socket.Length > 0) + _outputs.Sum(o => o.Sockets.Take(o.Stereo ? 2 : 1).Count(x => x.Length > 0));
             _statPatch.Text = need == 0 ? "–" : done + " / " + need;
@@ -863,8 +864,8 @@ namespace Rider2Q3.App
                     Title = "Open a list, a project or a showfile", AllowMultiple = false,
                     FileTypeFilter = new[]
                     {
-                        new FilePickerFileType("Lists, projects, showfiles") { Patterns = new[] { "*.pdf", "*.xlsx", "*.xlsm", "*.csv", "*.tsv", "*.txt", "*" + ProjectExt, "*" + LegacyProjectExt, "*.ses" } },
-                        new FilePickerFileType("List2DiGiCo project") { Patterns = new[] { "*" + ProjectExt, "*" + LegacyProjectExt } },
+                        new FilePickerFileType("Lists, projects, showfiles") { Patterns = new[] { "*.pdf", "*.xlsx", "*.xlsm", "*.csv", "*.tsv", "*.txt", "*" + ProjectExt, "*" + OldProjectExt, "*" + LegacyProjectExt, "*.ses" } },
+                        new FilePickerFileType("List2DiGiCo project") { Patterns = new[] { "*" + ProjectExt, "*" + OldProjectExt, "*" + LegacyProjectExt } },
                         new FilePickerFileType("Quantum3 showfile") { Patterns = new[] { "*.ses" } },
                         FilePickerFileTypes.All
                     }
@@ -907,9 +908,13 @@ namespace Rider2Q3.App
 
         async void PasteAny()
         {
-            var text = Clipboard == null ? null : await Clipboard.GetTextAsync();
+            string text;
+            // another program can hold the clipboard open; async void would turn that into a crash report
+            try { text = Clipboard == null ? null : await Clipboard.GetTextAsync(); }
+            catch (Exception ex) { AppLog.Error("clipboard", ex); Status("The clipboard is busy (another program has it open). Try Paste again.", true); return; }
             if (string.IsNullOrWhiteSpace(text)) { Status("The clipboard has no text. Copy the list cells in Excel or Sheets first.", true); return; }
-            await Take(SectionSplitter.SplitRows(TableReader.Parse(text, null)), "clipboard");
+            try { await Take(SectionSplitter.SplitRows(TableReader.Parse(text, null)), "clipboard"); }
+            catch (Exception ex) { await Error(ex); }
         }
 
         /// <summary>Imports a split file; asks only when it holds both lists (or nothing was recognised).</summary>
@@ -947,7 +952,9 @@ namespace Rider2Q3.App
 
         public void LoadOutputs(List<string[]> rows, int[] cols = null, bool join = false)
         {
+            var before = _outputs;
             _outputs = ListParser.ParseOutputs(rows, cols);
+            RemapMatrixMixes(before);
             Patcher.AutoOutputs(_outputs, _outSock, Math.Max(0, _cbOutStart.SelectedIndex));
             _outPairs.Clear();
             if (join) StereoPairs.JoinOutputs(_outputs);
@@ -1267,7 +1274,9 @@ namespace Rider2Q3.App
             if (sel.Count == 0) return;
             var snap = SnapshotMix();
             int at = sel.Select(o => _outRows.IndexOf(o)).Where(k => k >= 0).DefaultIfEmpty(0).Min();
+            var before = _outputs.ToList();
             foreach (var o in sel) { _outputs.Remove(o.R); _outRows.Remove(o); }
+            RemapMatrixMixes(before);
             if (_outRows.Count > 0) _gOut.SelectedIndex = Math.Min(at, _outRows.Count - 1);
             BuildMixFromSnapshot(snap, false); BuildPatch(); UpdateSummary();
             Status(sel.Count + " mix(es) deleted.");
@@ -1279,7 +1288,9 @@ namespace Rider2Q3.App
             var d = new OrderDialog("Aux order", _outputs.Count, i => _outputs[i].Name + (_outputs[i].Stereo ? "   (stereo)" : ""), "The console shows the auxes in this order (stereo and mono can be mixed in any order).");
             if (!await d.ShowDialog<bool>(this)) return "Aux order unchanged.";
             var snap = SnapshotMix();
+            var before = _outputs;
             _outputs = d.Order.Select(i => _outputs[i]).ToList();
+            RemapMatrixMixes(before);
             for (int k = 0; k < _outputs.Count; k++) _outputs[k].Mix = k + 1;
             RebuildOutputRows(); BuildMixFromSnapshot(snap, false); BuildPatch();
             return "Aux order changed (monitor mixes kept).";
@@ -1292,7 +1303,9 @@ namespace Rider2Q3.App
             var next = _outputs.Where(o => o.Stereo == stereo).Concat(_outputs.Where(o => o.Stereo != stereo)).ToList();
             if (next.SequenceEqual(_outputs)) return (stereo ? "Stereo" : "Mono") + " mixes are already first.";
             var snap = SnapshotMix();
+            var before = _outputs;
             _outputs = next;
+            RemapMatrixMixes(before);
             for (int k = 0; k < _outputs.Count; k++) _outputs[k].Mix = k + 1;
             RebuildOutputRows(); BuildMixFromSnapshot(snap, false); BuildPatch(); UpdateSummary();
             return (stereo ? "Stereo" : "Mono") + " mixes first: the console shows the auxes in this order (monitor mixes kept).";
@@ -1444,11 +1457,21 @@ namespace Rider2Q3.App
             });
             var path = f == null ? null : f.TryGetLocalPath();
             if (path == null) return;
-            Func<string, string> csv = v => { v = (v ?? "").Replace("\r", " ").Replace("\n", " "); return v.IndexOfAny(new[] { ';', '"', ',' }) >= 0 ? "\"" + v.Replace("\"", "\"\"") + "\"" : v; };
+            Func<string, string> csv = v =>
+            {
+                v = (v ?? "").Replace("\r", " ").Replace("\n", " ");
+                // Excel runs "=Sub", "+Click", "-Vox", "@x" as formulas (#NAME? or worse): a leading space keeps them text; numbers like "-3" stay numbers
+                double num;
+                if (v.Length > 0 && "=+-@".IndexOf(v[0]) >= 0 && !double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out num)) v = " " + v;
+                return v.IndexOfAny(new[] { ';', '"', ',' }) >= 0 ? "\"" + v.Replace("\"", "\"\"") + "\"" : v;
+            };
             var sb = new StringBuilder("Signal;Socket;Gain dB;48V;Note\r\n");
             foreach (var l in Patcher.Lines(_inputs, _outputs))
                 sb.AppendLine(string.Join(";", csv(l.What), csv(l.Socket.Length > 0 ? SockItem.Label(l.Socket) : "not patched"), csv(l.Output ? "" : l.Gain.ToString("0.#", CultureInfo.InvariantCulture)), !l.Output && l.Phantom ? "ON" : "", csv(l.Note)));
-            File.WriteAllText(path, sb.ToString(), new UTF8Encoding(true));
+            // the last export is often still open in Excel, which locks the file
+            try { File.WriteAllText(path, sb.ToString(), new UTF8Encoding(true)); }
+            catch (IOException ex) { await Error(new IOException("Can't write " + Path.GetFileName(path) + ". If it is open in Excel or another program, close it and export again.", ex)); return; }
+            catch (UnauthorizedAccessException ex) { await Error(new IOException("No permission to write " + path + ". Choose another folder.", ex)); return; }
             Status("Patch sheet saved: " + path);
         }
 
@@ -1481,7 +1504,7 @@ namespace Rider2Q3.App
             return _tplRate > 0 ? _tplRate : 48000;
         }
 
-        public SessionPlan CurrentPlan() { return _plan ?? SessionPlan.Suggest(_inputs, _outputs, TemplatePlan()); }
+        public SessionPlan CurrentPlan() { return _plan ?? SessionPlan.Suggest(_inputs, _outputs, TemplatePlan(), _groups); }
 
         void UpdateSummary()
         {
@@ -1520,7 +1543,7 @@ namespace Rider2Q3.App
         async void EditStructure()
         {
             var tpl = TemplatePlan();
-            var suggested = _inputs.Count > 0 || _outputs.Count > 0 ? SessionPlan.Suggest(_inputs, _outputs, tpl) : null;
+            var suggested = _inputs.Count > 0 || _outputs.Count > 0 ? SessionPlan.Suggest(_inputs, _outputs, tpl, _groups) : null;
             var plan = CurrentPlan();
             var d = new StructureDialog(plan, suggested, _title, Rate(), ChannelItems(plan.Inputs), _outputs.Select((o, i) => new StructItem(i, o.Name, o.Stereo)).ToList(), _structKeys);
             if (!await d.ShowDialog<bool>(this)) return;
@@ -1584,7 +1607,9 @@ namespace Rider2Q3.App
                 || !outs.Where(o => o.Stereo).SequenceEqual(_outputs.Where(o => o.Stereo));
             if (!changed) return false;
             for (int k = 0; k < outs.Count; k++) outs[k].Mix = k + 1;
+            var before = _outputs;
             _outputs = outs;
+            RemapMatrixMixes(before);
             return true;
         }
 
@@ -1599,26 +1624,37 @@ namespace Rider2Q3.App
             });
             var path = f == null ? null : f.TryGetLocalPath();
             if (path == null) return;
+            if (_writing) { Status("A showfile is already being written.", true); return; }
+            _writing = true;
+            Status("Writing " + Path.GetFileName(path) + "…");
             try
             {
-                WriteShowfile(path);
+                await WriteShowfileAsync(path);
                 Status("Showfile saved: " + path + ". Copy it to the console's Projects folder (or a USB stick) and load it.");
             }
             catch (Exception ex) { await Error(ex); }
+            finally { _writing = false; }
         }
+
+        bool _writing;
 
         Avalonia.Controls.Primitives.ToggleButton _pre;
         HashSet<string> _structKeys = new HashSet<string>();   // Session Structure initial-state keys that are lit
         List<GroupRow> _groups = new List<GroupRow> { new GroupRow { Name = "Master", Stereo = true, Master = true } };
         MatrixSetup _matrix = new MatrixSetup();
+        string _matrixKeepPath;   // opened showfile whose matrix the page couldn't hold: while the page stays empty, that matrix is left as is
+        string _openedShow;       // the .ses opened for editing (it is the template), null for new shows (kept in the project)
 
         bool On(string key) { ToggleButton t; return !_opt.TryGetValue(key, out t) || t.IsChecked == true; }
 
-        /// <summary>The Save path without the file picker.</summary>
-        public void WriteShowfile(string path)
+        /// <summary>The Save path without the file picker. Reads the UI here, then loads, writes and checks the session off the UI thread
+        /// (a 128-channel show takes seconds), on copies of the lists so edits made meanwhile can't race the writer.</summary>
+        public async Task WriteShowfileAsync(string path)
         {
             ReloadLib();
-            var s = LoadTemplate();
+            if (!File.Exists(_templatePath)) throw new FileNotFoundException("Template session not found: " + _templatePath);
+            var tplPath = _templatePath;
+            var racks = _racks.Select(r => r.Copy()).ToList();
             var opt = new WriteOptions
             {
                 Names = On("names"), Eq = On("eq"), Faders = On("faders"), Pan = On("pan"), AuxNames = On("auxnames"), AuxSends = On("sends"),
@@ -1631,24 +1667,42 @@ namespace Rider2Q3.App
                 ClearInputs = _structKeys.Contains("in.clear"), AutoInputs = _structKeys.Contains("in.auto"),
                 ClearAuxes = _structKeys.Contains("aux.clear"), ClearGroups = _structKeys.Contains("grp.clear"),
                 RackDefault = _structKeys.Contains("sdrack"),
-                Title = On("title") ? (_title.Length > 0 ? _title : Path.GetFileNameWithoutExtension(path)) : null
+                // an opened untitled show stays untitled (re-saving it must give back the same file); a new show is named after its file
+                Title = On("title") ? (_title.Length > 0 ? _title : _openedShow != null && _openedShow == _templatePath ? null : Path.GetFileNameWithoutExtension(path)) : null
             };
             bool hasGrid = _mixRows.Count == _inputs.Count && (_mixRows.Count == 0 || _mixRows[0].Count == _outputs.Count);
             var sends = (_mixEdited || hasGrid) ? ReadMix() : MixEngine.Generate(_inputs, _outputs, _lib);
-            var log = ShowfileWriter.Apply(s, CurrentPlan(), _inputs, _outputs, sends, opt, _groups, _matrix);
-            var tmp = path + ".tmp";
-            try
+            var plan = CurrentPlan().Copy();
+            var data = ProjectData.FromJson(Capture().ToJson());   // deep copy of inputs, outputs, groups and matrix
+            if (_matrixKeepPath != null && _matrixKeepPath == tplPath && !_matrix.InUse) data.Matrix = null;
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            var log = await Task.Run(() =>
             {
-                s.Save(tmp);
-                Q3Session.Load(tmp);   // re-parse what we wrote before replacing anything
-                File.Move(tmp, path, true);
-            }
-            finally
-            {
-                if (File.Exists(tmp)) try { File.Delete(tmp); } catch { }
-            }
-            Log("---- " + path);
-            foreach (var l in log) Log(l);
+                var s = Q3Session.Load(tplPath);
+                ConformBuiltRacks(s, null, racks);
+                List<string> l;
+                try { l = ShowfileWriter.Apply(s, plan, data.Inputs, data.Outputs, sends, opt, data.Groups, data.Matrix); }
+                catch (Exception ex) when (ex is InvalidDataException || ex is ArgumentException || ex is IndexOutOfRangeException)
+                {
+                    // a damaged template parses but fails part way through the write ("Unexpected surface layout at 1234", or a read past
+                    // the end of a damaged block): say which file and what to do
+                    throw new InvalidDataException(Path.GetFileName(tplPath) + " can't be written onto: part of it is damaged or laid out in a way this app doesn't know (" + ex.Message + "). Nothing was saved. Use the built-in template or another showfile.", ex);
+                }
+                var tmp = path + ".tmp";
+                try
+                {
+                    s.Save(tmp);
+                    Q3Session.Load(tmp);   // re-parse what we wrote before replacing anything
+                    File.Move(tmp, path, true);
+                }
+                finally
+                {
+                    if (File.Exists(tmp)) try { File.Delete(tmp); } catch { }
+                }
+                return l;
+            });
+            AppLog.Info("showfile written in " + sw.ElapsedMilliseconds + " ms");
+            Log(new[] { "---- " + path }.Concat(log));
             if (_logExpander != null) _logExpander.IsExpanded = true;
         }
 
@@ -1666,13 +1720,18 @@ namespace Rider2Q3.App
             catch (Exception ex) { await Error(ex); }
         }
 
-        void Log(string s)
+        void Log(string s) { Log(new[] { s }); }
+
+        /// <summary>Appends lines to the write log in one go (setting the TextBox once per line re-lays the whole log each time).</summary>
+        void Log(IEnumerable<string> lines)
         {
-            AppLog.Info("write | " + s);
+            var sb = new StringBuilder();
+            var now = DateTime.Now.ToString("HH:mm:ss");
+            foreach (var s in lines) { AppLog.Info("write | " + s); sb.Append(now).Append("  ").Append(s).Append(Environment.NewLine); }
             if (_log == null) return;
             var t = _log.Text ?? "";
             if (t.Length > 400000) t = "";
-            _log.Text = t + DateTime.Now.ToString("HH:mm:ss") + "  " + s + Environment.NewLine;
+            _log.Text = t + sb;
             _log.CaretIndex = _log.Text.Length;
         }
 
@@ -1688,7 +1747,7 @@ namespace Rider2Q3.App
         {
             AppLog.Error("action", ex);
             Status("Error: " + ex.Message, true);
-            return Alert.Show(this, "Rider2Q3", ex.Message);
+            return Alert.Show(this, "List2DiGiCo", ex.Message);
         }
     }
 }

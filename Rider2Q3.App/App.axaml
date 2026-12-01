@@ -15,6 +15,15 @@
     <SolidColorBrush x:Key="Raised" Color="#2A3047" />
     <SolidColorBrush x:Key="RaisedHover" Color="#353C58" />
     <SolidColorBrush x:Key="Line" Color="#2C3246" />
+    <!-- Expander header / content take the card behind them (the Fluent default is a near-black band) -->
+    <SolidColorBrush x:Key="ExpanderHeaderBackground" Color="Transparent" />
+    <SolidColorBrush x:Key="ExpanderHeaderBackgroundPointerOver" Color="#14FFFFFF" />
+    <SolidColorBrush x:Key="ExpanderHeaderBackgroundPressed" Color="#1FFFFFFF" />
+    <SolidColorBrush x:Key="ExpanderHeaderBorderBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPointerOver" Color="Transparent" />
+    <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPressed" Color="Transparent" />
+    <SolidColorBrush x:Key="ExpanderContentBackground" Color="Transparent" />
+    <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="Transparent" />
     <SolidColorBrush x:Key="Field" Color="#11141E" />
     <SolidColorBrush x:Key="Ink" Color="#F2F3FA" />
     <SolidColorBrush x:Key="Dim" Color="#AEB4CC" />
@@ -107,8 +116,16 @@
       <Setter Property="BorderBrush" Value="#3A4058" />
       <Setter Property="Foreground" Value="{StaticResource Ink}" />
     </Style>
+    <!-- raised keys sit a hair above the card; primary keys (lavender / green) lift a little more; pressed keys sit flat -->
+    <Style Selector="Button.key /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BoxShadow" Value="0 1 3 0 #59000000" />
+    </Style>
+    <Style Selector="Button.lav /template/ ContentPresenter#PART_ContentPresenter, Button.go /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BoxShadow" Value="0 3 10 0 #73000000" />
+    </Style>
     <Style Selector="Button.key:pressed /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="#353B55" />
+      <Setter Property="BoxShadow" Value="0 0 0 0 Transparent" />
     </Style>
 
     <!-- lavender = the Quantum3 menu key; the main action on a page -->
@@ -165,10 +182,10 @@
 
     <!-- bottom "+ Channel" / "+ Mix" / "+ Matrix output" action row -->
     <!-- "+ Channel" as the list's next row: a lavender key (as Save showfile) on a row-height line -->
+    <!-- "+ add" line under a table: same side inset as the table (16), a little air above, card padding (16) below -->
     <Style Selector="Border.addline">
-      <Setter Property="Padding" Value="10,0" />
-      <Setter Property="BorderBrush" Value="#262A3B" />
-      <Setter Property="BorderThickness" Value="0,0,0,1" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Margin" Value="16,4,16,16" />
     </Style>
     <Style Selector="Button.addkey">
       <Setter Property="MinHeight" Value="30" />
@@ -387,9 +404,8 @@
       <Setter Property="Background" Value="#3A4160" />
     </Style>
     <Style Selector="Expander">
-      <Setter Property="Background" Value="{StaticResource Card}" />
-      <Setter Property="BorderBrush" Value="{StaticResource Line}" />
-      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
       <Setter Property="CornerRadius" Value="14" />
     </Style>
     <Style Selector="DataGridCell">

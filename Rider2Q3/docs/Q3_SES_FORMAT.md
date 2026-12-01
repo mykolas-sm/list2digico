@@ -315,7 +315,8 @@ The writer differs from Quantum3 on purpose:
 - A channel that no list row uses gets source `0100` = 0. This includes the template's default "ch n ← Mic n" patch.
 - Output auto-route patches only the busses in use: auxes with a mix, groups from the Groups page, and matrix outputs with a name or sends.
 - The input auto-route key no longer patches unused channels.
-- Output sockets fed or claimed by a bus the show doesn't use are emptied (source `1200` = 0, and the `0EFE` claim released). That covers auxes without a mix, matrix outputs without a name, sends or socket, groups missing from the Groups page (only when the page has groups), and busses a restructure removed.
+- Output sockets fed or claimed by a bus the show doesn't use are emptied (source `1200` = 0, and the `0EFE` claim released). That covers auxes without a mix, matrix outputs without a name, sends or socket, groups missing from the Groups page (only when the page has groups), and busses a restructure removed. Matrix outputs are only decided on when the writer is given a matrix; the app leaves it out only for an opened show whose matrix the page can't hold (until the user edits or clears the matrix), and those sockets stay as in the file.
+- Reading a matrix back (`Q3Reader.ReadMatrix`): sources map to Mixes rows (aux) or Groups-page rows (group, Master first). A source of another type, a low byte ≠ 0, leg > 1, or an off send whose level isn't −150 makes the page stay empty so the file's matrix is left untouched (it couldn't be written back unchanged). Open → save of ml.ses (2 sources, 24 patched outs) and test123.ses is byte-identical.
 - An aux leg that this write patched feeds only those sockets. The template's other sockets for that aux are emptied.
 
 Check a file with CLI `--patches in.ses out.txt`. It dumps the input patches, the output-socket sources and the bus claims.

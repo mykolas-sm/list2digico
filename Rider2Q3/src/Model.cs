@@ -161,8 +161,83 @@ namespace Rider2Q3
             var ext = Path.GetExtension(path).ToLowerInvariant();
             if (ext == ".xlsx" || ext == ".xlsm") return ReadXlsx(path);
             if (ext == ".pdf") return PdfText.ReadTable(path);
-            var text = File.ReadAllText(path, Encoding.UTF8);
+            var b = ReadShared(path);
+            // by content, not name: a dropped .xls / .docx / .ods / image used to come through the text reader as rows of garbage
+            if (StartsWith(b, 0x50, 0x4B, 0x03, 0x04)) return ReadXlsx(path);   // a workbook under another name (.docx / .ods get ReadSheets' message)
+            if (StartsWith(b, 0x25, 0x50, 0x44, 0x46)) return PdfText.ReadTable(path);   // "%PDF"
+            var name = Path.GetFileName(path);
+            if (StartsWith(b, 0xD0, 0xCF, 0x11, 0xE0))
+                throw new InvalidDataException(name + " is an old Office 97-2003 file (.xls / .doc). Open it and save it as .xlsx (Excel) or CSV, then import that.");
+            bool utf16 = StartsWith(b, 0xFF, 0xFE) || StartsWith(b, 0xFE, 0xFF);
+            if (!utf16 && Array.IndexOf(b, (byte)0, 0, Math.Min(b.Length, 8192)) >= 0)
+                throw new InvalidDataException(name + " isn't a list this app can read. Use a PDF, an Excel .xlsx, or a CSV / text export.");
+            var text = DecodeText(b);
             return Parse(text, ext == ".csv" ? (char?)null : null);
+        }
+
+        /// <summary>All bytes of a file another program still has open (Excel keeps an open list locked for writing; a plain read then fails).</summary>
+        public static byte[] ReadShared(string path)
+        {
+            using (var f = OpenShared(path))
+            using (var m = new MemoryStream())
+            {
+                f.CopyTo(m);
+                return m.ToArray();
+            }
+        }
+
+        public static FileStream OpenShared(string path)
+        {
+            return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        }
+
+        /// <summary>The file is a zip (an .xlsx saved or renamed under another extension).</summary>
+        public static bool IsZip(string path)
+        {
+            var b = new byte[4];
+            using (var f = OpenShared(path)) { int n = 0, k; while (n < 4 && (k = f.Read(b, n, 4 - n)) > 0) n += k; if (n < 4) return false; }
+            return StartsWith(b, 0x50, 0x4B, 0x03, 0x04);
+        }
+
+        static bool StartsWith(byte[] b, params int[] sig)
+        {
+            if (b.Length < sig.Length) return false;
+            for (int i = 0; i < sig.Length; i++) if (b[i] != sig[i]) return false;
+            return true;
+        }
+
+        /// <summary>Text file bytes to a string: BOM (UTF-8 / UTF-16) when there is one, else UTF-8 when the bytes are valid UTF-8,
+        /// else the system's ANSI code page, which is what Excel's plain "CSV (Comma delimited)" writes (accented letters would otherwise be lost).</summary>
+        public static string DecodeText(byte[] b)
+        {
+            if (b.Length >= 3 && b[0] == 0xEF && b[1] == 0xBB && b[2] == 0xBF) return Encoding.UTF8.GetString(b, 3, b.Length - 3);
+            if (b.Length >= 2 && b[0] == 0xFF && b[1] == 0xFE) return Encoding.Unicode.GetString(b, 2, b.Length - 2);
+            if (b.Length >= 2 && b[0] == 0xFE && b[1] == 0xFF) return Encoding.BigEndianUnicode.GetString(b, 2, b.Length - 2);
+            try { return new UTF8Encoding(false, true).GetString(b); }
+            catch (DecoderFallbackException) { }
+            var enc = AnsiEncoding();
+            var s = enc.GetString(b);
+            // a Baltic (Windows-1257) list read on a Western (1252) PC: its s-caron / z-caron land on Icelandic-only eth / thorn,
+            // which real Western lists don't have (escapes: the legacy CLI compiler mangles non-ASCII source)
+            if (enc.CodePage == 1252 && s.IndexOfAny(new[] { (char)0xF0, (char)0xFE, (char)0xD0, (char)0xDE }) >= 0)
+                try { return Encoding.GetEncoding(1257).GetString(b); } catch { }
+            return s;
+        }
+
+        static Encoding AnsiEncoding()
+        {
+            // .NET Core / 5+ only knows the legacy code pages once their provider is registered (the .NET Framework CLI has them built in)
+            try
+            {
+                var t = Type.GetType("System.Text.CodePagesEncodingProvider, System.Text.Encoding.CodePages");
+                var inst = t == null ? null : t.GetProperty("Instance").GetValue(null) as EncodingProvider;
+                if (inst != null) Encoding.RegisterProvider(inst);
+            }
+            catch { }
+            int cp = System.Globalization.CultureInfo.CurrentCulture.TextInfo.ANSICodePage;
+            if (cp != 65001) try { return Encoding.GetEncoding(cp); } catch { }   // 65001 = UTF-8, which just failed
+            try { return Encoding.GetEncoding(1252); }
+            catch { return Encoding.GetEncoding("iso-8859-1"); }
         }
 
         /// <summary>Parses pasted Excel/Sheets data (tab separated) or CSV (comma/semicolon).</summary>
@@ -171,21 +246,52 @@ namespace Rider2Q3
             var lines = text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
             char sep = forced ?? DetectSep(lines);
             var rows = new List<string[]>();
-            foreach (var l in lines)
-                rows.Add(SplitCsv(l, sep));
+            for (int i = 0; i < lines.Length; i++)
+            {
+                // Excel writes a cell with line breaks (Alt+Enter, common in Notes) as one quoted value over several lines;
+                // read on to the closing quote, but only for a quote that opens a field, and give up (line by line, as before)
+                // if it doesn't close within 20 lines: a stray inch mark (Wedge 15") must not swallow the rest of the list
+                string rec = lines[i];
+                int j = i;
+                while (QuoteOpen(rec, sep) && j + 1 < lines.Length && j - i < 20) rec += "\n" + lines[++j];
+                if (j > i && QuoteOpen(rec, sep)) { rec = lines[i]; j = i; }
+                rows.Add(SplitCsv(rec, sep));
+                i = j;
+            }
             return rows;
+        }
+
+        /// <summary>The text ends inside a quoted field that opened at the start of a field.</summary>
+        static bool QuoteOpen(string s, char sep)
+        {
+            bool q = false, start = true;
+            for (int i = 0; i < s.Length; i++)
+            {
+                char c = s[i];
+                if (q)
+                {
+                    if (c == '"' && i + 1 < s.Length && s[i + 1] == '"') i++;
+                    else if (c == '"') { q = false; start = false; }
+                }
+                else if (c == '"' && start) q = true;
+                else if (c == sep) start = true;
+                else if (c != ' ' && c != '\t') start = false;
+            }
+            return q;
         }
 
         static char DetectSep(string[] lines)
         {
-            int tabs = 0, semis = 0, commas = 0;
-            foreach (var l in lines.Take(20))
+            int tabs = 0, semis = 0, commas = 0, tabLines = 0, n = 0;
+            foreach (var l in lines.Where(x => x.Trim().Length > 0).Take(20))
             {
-                tabs += l.Count(c => c == '\t');
+                int t = l.Count(c => c == '\t');
+                tabs += t; if (t > 0) tabLines++; n++;
                 semis += l.Count(c => c == ';');
                 commas += l.Count(c => c == ',');
             }
-            if (tabs > 0) return '\t';
+            // tab wins when it is the file's layout, not one stray tab typed into a cell of a CSV (that put whole rows into the name)
+            if (tabs > 0 && (tabLines * 2 >= n || tabs >= commas + semis)) return '\t';
             return semis > commas ? ';' : ',';
         }
 
@@ -203,7 +309,9 @@ namespace Rider2Q3
                     else if (c == '"') q = false;
                     else sb.Append(c);
                 }
-                else if (c == '"') q = true;
+                // a quote opens a quoted value only at the start of a field; mid-field it's an inch mark ("Wedge 15\"") that
+                // used to swallow the rest of the row, and the short row then ended the whole input list there
+                else if (c == '"' && sb.ToString().Trim().Length == 0) { sb.Clear(); q = true; }
                 else if (c == sep) { res.Add(sb.ToString().Trim()); sb.Clear(); }
                 else sb.Append(c);
             }
@@ -221,8 +329,16 @@ namespace Rider2Q3
         /// <summary>Every worksheet in workbook order, with its tab name.</summary>
         public static List<KeyValuePair<string, List<string[]>>> ReadSheets(string path)
         {
+            // a renamed CSV or a half-downloaded file otherwise surfaces as a raw zip / XML error
+            try { return ReadSheetsRaw(path); }
+            catch (InvalidDataException ex) { throw new InvalidDataException(Path.GetFileName(path) + " isn't a readable Excel workbook (" + ex.Message + "). Save it again from Excel as .xlsx, or export it as CSV.", ex); }
+            catch (XmlException ex) { throw new InvalidDataException(Path.GetFileName(path) + " has a damaged sheet (" + ex.Message + "). Save it again from Excel as .xlsx, or export it as CSV.", ex); }
+        }
+
+        static List<KeyValuePair<string, List<string[]>>> ReadSheetsRaw(string path)
+        {
             var res = new List<KeyValuePair<string, List<string[]>>>();
-            using (var zip = ZipFile.OpenRead(path))
+            using (var zip = new ZipArchive(new MemoryStream(ReadShared(path)), ZipArchiveMode.Read))
             {
                 var shared = SharedStrings(zip);
                 var targets = new List<KeyValuePair<string, string>>();
@@ -231,9 +347,9 @@ namespace Rider2Q3
                 if (wb != null && rels != null)
                 {
                     var relMap = new Dictionary<string, string>();
-                    foreach (XmlElement r in LoadXml(rels).GetElementsByTagName("Relationship"))
+                    foreach (XmlElement r in LoadXml(rels).GetElementsByTagName("Relationship", "*"))
                         relMap[r.GetAttribute("Id")] = r.GetAttribute("Target");
-                    foreach (XmlElement s in LoadXml(wb).GetElementsByTagName("sheet"))
+                    foreach (XmlElement s in LoadXml(wb).GetElementsByTagName("sheet", "*"))
                     {
                         string rid = s.GetAttribute("id", "http://schemas.openxmlformats.org/officeDocument/2006/relationships"), t;
                         if (relMap.TryGetValue(rid, out t))
@@ -257,10 +373,10 @@ namespace Rider2Q3
             var shared = new List<string>();
             var ss = zip.GetEntry("xl/sharedStrings.xml");
             if (ss != null)
-                foreach (XmlNode si in LoadXml(ss).GetElementsByTagName("si"))
+                foreach (XmlNode si in LoadXml(ss).GetElementsByTagName("si", "*"))
                 {
                     var sb = new StringBuilder();
-                    foreach (XmlNode t in ((XmlElement)si).GetElementsByTagName("t")) sb.Append(t.InnerText);
+                    foreach (XmlNode t in ((XmlElement)si).GetElementsByTagName("t", "*")) sb.Append(t.InnerText);
                     shared.Add(sb.ToString());
                 }
             return shared;
@@ -271,19 +387,24 @@ namespace Rider2Q3
             {
                 var rows = new List<string[]>();
                 var sd = LoadXml(sheet);
-                foreach (XmlElement row in sd.GetElementsByTagName("row"))
+                foreach (XmlElement row in sd.GetElementsByTagName("row", "*"))
                 {
-                    int r = int.Parse(row.GetAttribute("r"));
-                    while (rows.Count < r - 1) rows.Add(new string[0]);
+                    // "r" is optional (some exporters leave it out): then the row follows the previous one
+                    int r;
+                    if (!int.TryParse(row.GetAttribute("r"), out r) || r < 1) r = rows.Count + 1;
+                    // one blank row stands for a long gap (a formatted row far down the sheet must not add a million blanks)
+                    if (r - 1 - rows.Count > 1000) rows.Add(new string[0]);
+                    else while (rows.Count < r - 1) rows.Add(new string[0]);
                     var cells = new List<string>();
-                    foreach (XmlElement c in row.GetElementsByTagName("c"))
+                    foreach (XmlElement c in row.GetElementsByTagName("c", "*"))
                     {
                         int col = ColIndex(c.GetAttribute("r"));
                         while (cells.Count < col) cells.Add("");
                         string t = c.GetAttribute("t");
                         string v = "";
-                        var vn = c.GetElementsByTagName("v");
-                        if (t == "s" && vn.Count > 0) v = shared[int.Parse(vn[0].InnerText)];
+                        var vn = c.GetElementsByTagName("v", "*");
+                        int si;
+                        if (t == "s" && vn.Count > 0) v = int.TryParse(vn[0].InnerText, out si) && si >= 0 && si < shared.Count ? shared[si] : "";
                         else if (t == "inlineStr") v = c.InnerText;
                         else if (vn.Count > 0) v = vn[0].InnerText;
                         cells.Add(v.Trim());
@@ -301,13 +422,17 @@ namespace Rider2Q3
             return doc;
         }
 
+        /// <summary>Column of a cell reference ("C7" -> 2); -1 (the cell goes in the next column) when it is missing or past Excel's last
+        /// column XFD: a damaged "ZZZZZ1" would otherwise pad the row with millions of cells.</summary>
         static int ColIndex(string cellRef)
         {
             int n = 0;
-            foreach (char ch in cellRef)
+            foreach (char ch in cellRef ?? "")
             {
-                if (!char.IsLetter(ch)) break;
-                n = n * 26 + (char.ToUpperInvariant(ch) - 'A' + 1);
+                char u = char.ToUpperInvariant(ch);
+                if (u < 'A' || u > 'Z') break;
+                n = n * 26 + (u - 'A' + 1);
+                if (n > 16384) return -1;
             }
             return n - 1;
         }
@@ -316,6 +441,14 @@ namespace Rider2Q3
     public static class ListParser
     {
         static string Cell(string[] r, int i) { return i >= 0 && i < r.Length ? (r[i] ?? "").Trim() : ""; }
+
+        /// <summary>At least half the filled cells of the column are bare numbers ("12", "12."); true for an empty column (keeps the old layout).</summary>
+        static bool MostlyNumbers(List<string[]> rows, int col)
+        {
+            int filled = 0, numbered = 0;
+            foreach (var r in rows) { var t = Cell(r, col); if (t.Length == 0) continue; filled++; if (Regex.IsMatch(t, @"^\s*\d{1,3}\s*\.?\s*$")) numbered++; }
+            return filled == 0 || numbered * 2 >= filled;
+        }
 
         static int FindCol(string[] header, params string[] names)
         {
@@ -332,7 +465,11 @@ namespace Rider2Q3
         {
             hdr = rows.FindIndex(r => r.Any(c => Regex.IsMatch(Library.Norm(c), @"^(ch|ch\.|chan|channel|nr|#|no)$"))
                                    && r.Any(c => Regex.IsMatch(Library.Norm(c), @"^(what|name|source|instrument|input|signal)")));
-            if (hdr < 0) return new[] { 0, 1, 2, 3, -1 };
+            if (hdr < 0)
+            {
+                // no header: "12 | Kick | Beta 91"; but a pasted column of names (or name | mic) has no numbers: name first, numbered in order
+                return MostlyNumbers(rows, 0) ? new[] { 0, 1, 2, 3, -1 } : new[] { -1, 0, 1, 2, -1 };
+            }
             var h = rows[hdr];
             var cols = new[] { FindCol(h, "ch", "chan", "channel", "nr", "#", "no"), FindCol(h, "what", "name", "source", "instrument", "input", "signal"),
                                FindCol(h, "mic", "di/mic", "mic/di", "microphone", "type"), FindCol(h, "notes", "note", "comment", "remarks", "stand"), -1 };
@@ -373,6 +510,14 @@ namespace Rider2Q3
             return false;
         }
 
+        /// <summary>The number after the last row's channel, skipping numbers already taken; past the console's last channel, the lowest free one.</summary>
+        static int NextFreeCh(int after, HashSet<int> used)
+        {
+            for (int c = after + 1; c <= Q3Session.MaxChannelPaths; c++) if (!used.Contains(c)) return c;
+            for (int c = 1; c <= Q3Session.MaxChannelPaths; c++) if (!used.Contains(c)) return c;
+            return Math.Max(after, used.Count == 0 ? 0 : used.Max()) + 1;   // all 128 taken: the rest overflow and the app flags them
+        }
+
         /// <param name="cols">column override {channel, name, mic, notes} chosen by the user; null = from the header</param>
         /// <param name="renumber">auto-enumerate: channels 1, 2, 3… in list order, whatever the channel column says (addresses there still patch)</param>
         public static List<InputRow> ParseInputs(List<string[]> rows, int[] cols = null, bool renumber = false)
@@ -382,20 +527,26 @@ namespace Rider2Q3
             var c4 = cols ?? found;
             int cCh = c4[0], cName = c4[1], cMic = c4[2], cNotes = c4[3], cIn = c4.Length > 4 ? c4[4] : -1;
             var list = new List<InputRow>();
+            var claimed = new HashSet<int>();
             for (int i = hdr + 1; i < rows.Count; i++)
             {
                 var r = rows[i];
                 var name = Cell(r, cName);
                 if (name.Length == 0) continue;
                 int ch;
-                // the channel is a bare number ("12", "12."); "SD2-5" there is a stagebox address, not channel 2
+                // the channel is a bare number ("12", "12."); "SD2-5" there is a stagebox address, not channel 2.
+                // 0, negatives, numbers past the console's channel count and repeats are not usable: 0 here, numbered below
                 var chText = Cell(r, cCh);
-                if (renumber || !int.TryParse(Regex.Match(chText, @"^\s*(\d{1,3})\s*\.?\s*$").Groups[1].Value, out ch)) ch = list.Count == 0 ? 1 : list.Last().Ch + 1;
+                if (renumber || !int.TryParse(Regex.Match(chText, @"^\s*(\d{1,3})\s*\.?\s*$").Groups[1].Value, out ch) || ch < 1 || ch > Q3Session.MaxChannelPaths || !claimed.Add(ch))
+                    ch = 0;
                 var listIn = Cell(r, cIn);
                 int rk, n;
                 if (listIn.Length == 0 && !Regex.IsMatch(chText, @"^\s*\d+\s*\.?\s*$") && ParseAddress(chText, out rk, out n)) listIn = chText;
                 list.Add(new InputRow { Ch = ch, Name = name, Mic = Cell(r, cMic), Notes = Cell(r, cNotes), ListInput = listIn });
             }
+            // rows without a usable number take the next number nobody else has, after the row above them
+            for (int i = 0; i < list.Count; i++)
+                if (list[i].Ch == 0) { list[i].Ch = NextFreeCh(i == 0 ? 0 : list[i - 1].Ch, claimed); claimed.Add(list[i].Ch); }
             return list;
         }
 
@@ -403,7 +554,9 @@ namespace Rider2Q3
         /// <summary>Output list columns found from the header: {stagebox out, mix nr, name} (-1 = none); hdr = header row or -1.</summary>
         public static int[] OutputColumns(List<string[]> rows, out int hdr)
         {
-            hdr = rows.FindIndex(r => r.Any(c => Regex.IsMatch(Library.Norm(c), @"^(mix|aux|iem)")) || r.Any(c => Library.Norm(c) == "name"));
+            // a row holding a plain number is data ("1 | IEM Drums L"), not the header: that row used to be taken as one and the whole list came out empty
+            hdr = rows.FindIndex(r => !r.Any(c => Regex.IsMatch((c ?? "").Trim(), @"^\d+$")) &&
+                (r.Any(c => Regex.IsMatch(Library.Norm(c), @"^(mix|aux|iem)")) || r.Any(c => Library.Norm(c) == "name")));
             int cBox = -1, cMix = 0, cName = 1;
             if (hdr >= 0)
             {
@@ -417,7 +570,14 @@ namespace Rider2Q3
                 if (cMix == cBox) cMix = -1;
                 if (cMix < 0) cMix = cBox >= 0 ? cBox + 1 : 0;
                 if (cName < 0) cName = cMix + 1;
+                // nothing under that "header" lands in its name / mix columns while there are rows: it was the first mix ("IEM Drums L"), not a header
+                var below = rows.Skip(hdr + 1).Where(r => r.Any(c => !string.IsNullOrWhiteSpace(c))).ToList();
+                if (below.Count > 0 && !below.Any(r => Cell(r, cName).Length > 0 || Regex.IsMatch(Cell(r, cMix), @"^\d+")))
+                {
+                    hdr = -1; cBox = -1; cMix = 0; cName = 1;
+                }
             }
+            if (hdr < 0 && !MostlyNumbers(rows, 0)) { cMix = -1; cName = 0; }   // no header, no mix numbers (a pasted column of mix names): numbered in order
             return new[] { cBox, cMix, cName };
         }
 

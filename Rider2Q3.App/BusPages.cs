@@ -23,22 +23,18 @@ namespace Rider2Q3.App
         {
             _grpList = Ui.Col(6);
             _grpRoute = new Grid();
+            // the "+ Mono / + Stereo / ..." keys sit under the group list (like "+ Channel" under the inputs)
             var bar = Toolbar(
-                Ui.Key("+ Mono", () => AddGroup(1), "Add a mono group buss"), Ui.Key("+ Stereo", () => AddGroup(2), "Add a stereo group buss"),
-                Ui.Key("+ LCR", () => AddGroup(3), "Add an LCR group"), Ui.Key("+ LCRS", () => AddGroup(4), "Add an LCRS group"), Ui.Key("+ 5.1", () => AddGroup(6), "Add a 5.1 group"),
-                new Border { Width = 8 },
                 Ui.Key("All to Master", () => { foreach (var r in _inputs) r.Groups = new List<int> { 0 }; BuildGroups(); Status("Every channel routed to Master only."); }),
                 Ui.Key("Clear routing", () => { foreach (var r in _inputs) r.Groups = new List<int>(); BuildGroups(); Status("No channel routed to any group."); }),
                 Ui.HelpKey("Groups & routing",
                     Tuple.Create("Master", "The main buss (always first; takes the widest format in use)."),
                     Tuple.Create("Routed into", "Send a sub-group (e.g. Drums) into Master instead of direct outputs."),
                     Tuple.Create("Session budget", "Adding groups raises Session Structure counts automatically when spare busses allow.")));
-            _grpScroll = new ScrollViewer { Content = Ui.Card(Ui.Col(12, Ui.Text("Groups", "h"), _grpList), 16), MinWidth = 480, Margin = new Thickness(0, 0, 4, 12) };
-            var left = _grpScroll;
-            var split = new GridSplitter { ResizeDirection = GridResizeDirection.Columns, Margin = new Thickness(0, 8, 0, 20) };
-            var right = new ScrollViewer { Content = Ui.Card(Ui.Col(12, Ui.Text("Channel routing", "h"), _grpRoute), 16), MinWidth = 280, Margin = new Thickness(4, 0, 0, 12),
-                HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto };
-            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("1.25*,8,1*"), Margin = new Thickness(16, 0, 16, 0) };
+            ScrollViewer routeScroll;
+            var left = Ui.ScrollCard("Groups", _grpList, out _grpScroll); left.MinWidth = 480;            var right = Ui.ScrollCard("Channel routing", _grpRoute, out routeScroll); right.MinWidth = 280;
+            var split = new GridSplitter { ResizeDirection = GridResizeDirection.Columns, Margin = new Thickness(4, Ui.Space, 4, Ui.Space) };
+            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("1.25*," + Ui.Space + ",1*") };
             Grid.SetColumn(split, 1); Grid.SetColumn(right, 2);
             g.Children.Add(left); g.Children.Add(split); g.Children.Add(right);
             return Ui.Dock(bar, g);
@@ -139,6 +135,19 @@ namespace Rider2Q3.App
             return cell;
         }
 
+        /// <summary>Matrix inputs fed by a mix follow that mix row (by row, not position) after mixes were deleted, reordered, joined or
+        /// re-imported; a source whose mix is gone, or whose R leg no longer exists, is cleared.</summary>
+        void RemapMatrixMixes(List<OutputRow> before)
+        {
+            for (int k = 0; k < _matrix.Inputs.Length; k++)
+            {
+                var b = _matrix.Inputs[k];
+                if (b == null || b.Kind != 'A') continue;
+                int now = b.Row >= 0 && b.Row < before.Count ? _outputs.IndexOf(before[b.Row]) : -1;
+                if (now < 0 || (b.Leg > 0 && !_outputs[now].Stereo)) _matrix.Inputs[k] = null; else b.Row = now;
+            }
+        }
+
         void DeleteGroup(int g)
         {
             if (g <= 0 || g >= _groups.Count) return;
@@ -180,7 +189,8 @@ namespace Rider2Q3.App
                 row.Children.Add(name); row.Children.Add(kind);
                 var legNames = new[] { "L" }.Concat(Q3Session.LegNames(legs)).ToArray();
                 if (legs == 1) legNames = new[] { "" };
-                var outs = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+                // legs stack one per line: every row keeps one narrow natural width, so ▲ ▼ ✕ stay in the card and a narrow window scrolls instead of overlapping
+                var outs = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left, MaxWidth = 132 + 6 + 27 + 2 };
                 while (gr.Sockets.Count < legs) gr.Sockets.Add("");
                 for (int leg = 0; leg < legs; leg++)
                 {
@@ -204,7 +214,7 @@ namespace Rider2Q3.App
                 }
                 _grpList.Children.Add(row);
             }
-            // bottom add-group row matching the top toolbar
+            // add-group keys as the row after the last group (same look as "+ Channel")
             var addBar = new WrapPanel { Orientation = Orientation.Horizontal };
             foreach (var btn in new Control[]
             {
@@ -215,13 +225,13 @@ namespace Rider2Q3.App
                 Ui.Key("+ 5.1", () => AddGroup(6), "Add a 5.1 group")
             })
             {
-                btn.Margin = new Thickness(0, 0, 6, 4);
+                btn.Margin = new Thickness(0, 0, Ui.Gap, Ui.Gap);
+                btn.Classes.Add("lav"); btn.Classes.Add("addkey");
                 addBar.Children.Add(btn);
             }
             var addRow = new Border
             {
-                BorderBrush = Ui.Line, BorderThickness = new Thickness(0, 1, 0, 0),
-                Padding = new Thickness(0, 10, 0, 2), Margin = new Thickness(0, 6, 0, 0),
+                Padding = new Thickness(0, Ui.Gap, 0, 0),
                 Child = addBar
             };
             _grpList.Children.Add(addRow);
@@ -312,6 +322,8 @@ namespace Rider2Q3.App
 
         void AddMatrixOutput()
         {
+            // the console has 24; the writer would silently drop the rest
+            if (_matrix.Outputs.Count >= MatrixSetup.Size) { Status("Quantum3 has " + MatrixSetup.Size + " matrix outputs; all of them are in use.", true); return; }
             _matrix.Outputs.Add(new MatrixOut { Name = "Matrix " + (_matrix.Outputs.Count + 1) });
             BuildMatrixOuts();
             if (_mtxOutScroll != null) Avalonia.Threading.Dispatcher.UIThread.Post(() => _mtxOutScroll.ScrollToEnd());
@@ -330,32 +342,16 @@ namespace Rider2Q3.App
                         for (int leg = 0; leg < (_groups[g].Stereo ? 2 : 1) && k < MatrixSetup.Size; leg++) _matrix.Inputs[k++] = new BusRef('G', g, leg);
                     BuildMatrix(); Status("Matrix inputs fed from " + k + " group legs.");
                 }, "Matrix input 1, 2, ... from the groups in order (both legs of a stereo group)"),
-                Ui.Key("Clear matrix", () => { _matrix = new MatrixSetup(); BuildMatrix(); }),
+                Ui.Key("Clear matrix", () => { _matrix = new MatrixSetup(); _matrixKeepPath = null; BuildMatrix(); }),
                 Ui.HelpKey("Matrix",
                     Tuple.Create("Matrix inputs", "Choose which group or aux leg feeds each input, or click the bin to clear it."),
                     Tuple.Create("Send levels", "Scroll wheel or drag ↕ on any cube (±1 dB; Shift = 0.5 dB). Double-click resets to off. Right-click for presets.")));
 
-            var left = new ScrollViewer { Content = Ui.Card(Ui.Col(12, Ui.Text("Matrix inputs", "h"), _mtxIns), 16), MinWidth = 300, Margin = new Thickness(0, 0, 4, 12) };
-            var split = new GridSplitter { ResizeDirection = GridResizeDirection.Columns, Margin = new Thickness(0, 8, 0, 20) };
-
-            var outHead = Ui.Text("Matrix outputs", "h");
-
-            _mtxOutScroll = new ScrollViewer
-            {
-                Content = Ui.Col(12, outHead, _mtxOuts),
-                Padding = new Thickness(16),
-                HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto
-            };
-            var outScroll = _mtxOutScroll;
-            var outCard = new Border
-            {
-                Background = Ui.CardBg, BorderBrush = Ui.Line, BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(16), ClipToBounds = true, MinWidth = 340,
-                Margin = new Thickness(4, 0, 0, 12),
-                Child = outScroll
-            };
-
-            var g2 = new Grid { ColumnDefinitions = new ColumnDefinitions("350,8,*"), Margin = new Thickness(16, 0, 16, 0) };
+            ScrollViewer inScroll;
+            var left = Ui.ScrollCard("Matrix inputs", _mtxIns, out inScroll); left.MinWidth = 300;
+            var split = new GridSplitter { ResizeDirection = GridResizeDirection.Columns, Margin = new Thickness(4, Ui.Space, 4, Ui.Space) };
+            var outCard = Ui.ScrollCard("Matrix outputs", _mtxOuts, out _mtxOutScroll); outCard.MinWidth = 340;
+            var g2 = new Grid { ColumnDefinitions = new ColumnDefinitions("360," + Ui.Space + ",*") };
             Grid.SetColumn(split, 1); Grid.SetColumn(outCard, 2);
             g2.Children.Add(left); g2.Children.Add(split); g2.Children.Add(outCard);
             return Ui.Dock(bar, g2);
@@ -464,7 +460,7 @@ namespace Rider2Q3.App
             // "+ Matrix output" as the next row, like "+ Channel" on Inputs
             gr.RowDefinitions.Add(new RowDefinition(new GridLength(42)));
             var add = UiAdd.Line("+ Matrix output", AddMatrixOutput, "Add a matrix output (fills, delays, broadcast feed…)", 42);
-            add.Padding = new Thickness(0);
+            add.Padding = new Thickness(0); add.Margin = new Thickness(0);
             Grid.SetColumnSpan(add, 3 + ins.Count);
             put(add, _matrix.Outputs.Count + 1, 0);
         }

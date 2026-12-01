@@ -32,7 +32,8 @@ namespace Rider2Q3
         public SessionPlan Copy() { var p = (SessionPlan)MemberwiseClone(); p.StereoChannels = new List<int>(StereoChannels ?? new List<int>()); return p; }
 
         /// <summary>Counts suggested by an imported list; falls back to the template's counts where the list says nothing.</summary>
-        public static SessionPlan Suggest(List<InputRow> inputs, List<OutputRow> outputs, SessionPlan fallback)
+        /// <param name="groups">the show's groups when known: template groups beyond these are given up first when the mixes don't fit the bus budget</param>
+        public static SessionPlan Suggest(List<InputRow> inputs, List<OutputRow> outputs, SessionPlan fallback, List<GroupRow> groups = null)
         {
             var p = fallback.Copy();
             if (inputs != null && inputs.Count > 0)
@@ -49,6 +50,17 @@ namespace Rider2Q3
             {
                 p.MonoAux = outputs.Count(o => !o.Stereo);
                 p.StereoAux = outputs.Count(o => o.Stereo);
+            }
+            if (groups != null && groups.Count > 0)
+            {
+                // every group the show uses gets a bus of its width; the template's spare groups are given up first when the mixes need the busses
+                int needMono = groups.Count(g => g.Legs() == 1), needSt = Math.Max(1, groups.Count(g => g.Legs() == 2));
+                p.GroupMono = Math.Max(p.GroupMono, needMono); p.GroupStereo = Math.Max(p.GroupStereo, needSt);
+                p.GroupLcr = Math.Max(p.GroupLcr, groups.Count(g => g.Legs() == 3));
+                p.GroupLcrs = Math.Max(p.GroupLcrs, groups.Count(g => g.Legs() == 4));
+                p.Group51 = Math.Max(p.Group51, groups.Count(g => g.Legs() == 6));
+                while (p.SpareBusses() < 0 && p.GroupMono > needMono) p.GroupMono--;
+                while (p.SpareBusses() < 0 && p.GroupStereo > needSt) p.GroupStereo--;
             }
             p.Validate();
             return p;
@@ -429,7 +441,7 @@ namespace Rider2Q3
         }
 
         /// <summary>Output sockets fed (or claimed) by a bus the show does not use are emptied: auxes without a mix, matrix outputs without a
-        /// name or sends, and groups missing from the Groups page (only when the page has groups). Quantum3 keeps unused busses unpatched
+        /// name or sends (only when a matrix is given), and groups missing from the Groups page (only when the page has groups). Quantum3 keeps unused busses unpatched
         /// after "clear all"; this keeps a template's or an earlier auto-route's leftovers out of the show.</summary>
         static void UnpatchUnusedOutputs(Q3Session s, Dictionary<Tuple<byte, int>, HashSet<string>> only, Q3Session.AuxInfo[] auxOf, Q3Session.AuxInfo[] gslot, MatrixSetup matrix, List<string> log)
         {
@@ -452,9 +464,11 @@ namespace Rider2Q3
             Func<Q3Session.AuxInfo[], HashSet<int>> idx = arr => new HashSet<int>(arr == null ? Enumerable.Empty<int>() : arr.Where(a => a != null).Select(a => a.Index));
             mark(s.AuxOrder(), Q3Session.TypeAux, idx(auxOf));
             if (gslot != null) mark(s.GroupOrder(), Q3Session.TypeGroup, idx(gslot));
+            bool matrixOpen = matrix == null;   // no matrix given (an opened show whose matrix the page doesn't hold): sockets stay as in the file
             for (int j = 0; j < s.Count(Q3Session.TypeMatrixOut); j++)
             {
                 var k = Tuple.Create(Q3Session.TypeMatrixOut, j);
+                if (matrixOpen) { open.Add(k); continue; }
                 known.Add(k);
                 if (matrix != null && j < matrix.Outputs.Count && (matrix.Outputs[j].Sends.Count > 0 || matrix.Outputs[j].Name.Trim().Length > 0 || matrix.Outputs[j].Socket.Length > 0)) keep.Add(k);
             }
@@ -528,6 +542,6 @@ namespace Rider2Q3
             return 0.5;
         }
 
-        static double Clamp(double v, double lo, double hi) { return Math.Max(lo, Math.Min(hi, v)); }
+        static double Clamp(double v, double lo, double hi) { return double.IsNaN(v) ? lo : Math.Max(lo, Math.Min(hi, v)); }
     }
 }

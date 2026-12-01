@@ -157,9 +157,39 @@ namespace Rider2Q3.App
             return p;
         }
 
-        public static Border Card(Control child, double pad = 16)
+        // Layout scale (8 pt grid): Gap between controls, Space between cards / sections and inside cards, one card radius.
+        public const double Gap = 8, Space = 16, Radius = 14;
+        /// <summary>Card elevation: a soft, low shadow so cards lift off the page without a harder border.</summary>
+        public static readonly BoxShadows CardShadow = BoxShadows.Parse("0 4 14 0 #73000000");
+        /// <summary>Floating things (popups, dialogs, the bulk-edit bar): a deeper shadow.</summary>
+        public static readonly BoxShadows FloatShadow = BoxShadows.Parse("0 10 30 0 #8C000000");
+
+        public static Border Card(Control child, double pad = Space)
         {
-            return new Border { Background = CardBg, BorderBrush = Line, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(16), Padding = new Thickness(pad), Child = child };
+            return new Border { Background = CardBg, BorderBrush = Line, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(Radius), Padding = new Thickness(pad), Child = child, BoxShadow = CardShadow };
+        }
+
+        /// <summary>A card with a fixed title row and a scrolling body (title stays put, the card's shadow is never clipped).</summary>
+        public static Border ScrollCard(string title, Control body, out ScrollViewer scroll, Control titleExtra = null)
+        {
+            var head = Text(title, "h");
+            Control top = titleExtra == null ? (Control)head : Row(Space, head, titleExtra);
+            top.Margin = new Thickness(Space, Space, Space, Gap + 4);
+            scroll = new ScrollViewer
+            {
+                Content = body, Padding = new Thickness(Space, 0, Space, Space),
+                HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
+                VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto
+            };
+            return TableCard(Dock(top, scroll));
+        }
+
+        /// <summary>A card that holds a table edge to edge: the shadow sits on the outer border, the inner one clips the
+        /// table to the rounded corners (clipping the outer one would cut the shadow off).</summary>
+        public static Border TableCard(Control child)
+        {
+            var clip = new Border { CornerRadius = new CornerRadius(Radius - 1), ClipToBounds = true, Child = child };
+            return new Border { Background = CardBg, BorderBrush = Line, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(Radius), Child = clip, BoxShadow = CardShadow };
         }
 
         public static DockPanel Dock(Control top, Control fill, Control bottom = null)

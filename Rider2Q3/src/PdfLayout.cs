@@ -347,7 +347,7 @@ namespace Rider2Q3
         }
 
         static readonly Regex Address = new Regex(@"^(\d\s*sd\s*\d{1,3}|sd\s*\d{0,2}\s*[-./:]?\s*\d{1,3}|(rack|box|sb)\s*\d.*|\d\s*[-./:]\s*\d{1,3}|(local|lcl)\s*\d{1,3})$", RegexOptions.IgnoreCase);
-        static readonly Regex Number = new Regex(@"^\d{1,3}$");
+        static readonly Regex Number = new Regex(@"^[0-9]{1,3}$");   // ASCII only: \d also takes other scripts' digits, which int.Parse rejects
 
         /// <summary>What a header cell names: inputs 0 channel, 1 name, 2 mic, 3 notes, 4 input; outputs 0 stagebox out, 1 mix, 2 name; -1 = nothing known.</summary>
         public static int FieldOf(string cell, bool isOut)

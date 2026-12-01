@@ -124,7 +124,11 @@ namespace Rider2Q3.App
             for (int i = 0; i < lines.Count; i++)
             {
                 var t = lines[i].Trim();
-                if (t.Length == 0 || t.StartsWith("#") || t.Split('|').Length < 4) continue;
+                var parts = t.Split('|');
+                if (t.Length == 0 || t.StartsWith("#") || parts.Length < 4) continue;
+                // the library skips a line whose pattern isn't a valid regex: count it the same way, or edits would hit the wrong line
+                try { new Regex(string.Join("|", parts, 0, parts.Length - 3).Trim(), RegexOptions.IgnoreCase); }
+                catch (ArgumentException) { continue; }
                 if (++n != index) continue;
                 if (line == null) lines.RemoveAt(i); else lines[i] = line;
                 File.WriteAllLines(path, lines);

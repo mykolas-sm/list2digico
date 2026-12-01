@@ -29,11 +29,12 @@ namespace Rider2Q3.App
         }
 
         /// <summary>Racks set to a built stagebox get its cards and socket names in the session (Quantum3 shows them in Audio I/O).</summary>
-        void ConformBuiltRacks(Q3Session s, System.Text.StringBuilder log)
+        /// <param name="racks">a copy of the rack setup when called off the UI thread; null = the live list</param>
+        void ConformBuiltRacks(Q3Session s, System.Text.StringBuilder log, List<RackSetup> racks = null)
         {
             RackLibrary rl;
             try { rl = RackLibrary.Load(_configDir); } catch { return; }
-            foreach (var r in _racks)
+            foreach (var r in racks ?? _racks)
             {
                 int n;
                 if (!r.Used || string.IsNullOrEmpty(r.Box) || !int.TryParse(r.Rack, out n) || n < 1) continue;
@@ -49,6 +50,7 @@ namespace Rider2Q3.App
         Library LoadLibrary()
         {
             var lib = Library.Load(_configDir);
+            foreach (var bad in lib.Skipped) AppLog.Warn("rule skipped, not a valid pattern: " + bad);
             try
             {
                 var rl = RackLibrary.Load(_configDir);

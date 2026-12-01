@@ -54,8 +54,13 @@ namespace Rider2Q3
             int n;
             if (!TitleLayoutOk(out n)) return false;
             var sb = new StringBuilder();
-            foreach (var c in (title ?? "").Trim()) if (c >= 32 && c < 127 && sb.Length < TitleMax) sb.Append(c);
-            var t = Encoding.ASCII.GetBytes(sb.ToString());
+            // accented letters lose the accent like channel names do ("Žalgiris" -> "Zalgiris", was "algiris"); plain ASCII is kept exactly
+            foreach (var c in (title ?? "").Trim())
+            {
+                string add = c >= 32 && c < 127 ? c.ToString() : char.IsWhiteSpace(c) ? " " : Encoding.ASCII.GetString(Q3Session.ToAscii(c.ToString()));
+                foreach (var a in add) if (sb.Length < TitleMax) sb.Append(a);
+            }
+            var t = Encoding.ASCII.GetBytes(sb.ToString().Trim());   // a dropped emoji can leave an edge space (ASCII titles are trimmed already)
             int oldEnd = TitleAt + 2 + n;
             Splice(TitleAt + 2, n, t);
             Buffer.BlockCopy(BitConverter.GetBytes((ushort)t.Length), 0, Data, TitleAt, 2);

@@ -16,6 +16,7 @@ namespace Rider2Q3
             public List<GroupRow> Groups = new List<GroupRow>();   // Master first
             public string[][] Sends;                               // [input row][mix] dB as typed in the mix grid, "off" = send off
             public bool PreFader;                                  // aux sends pre-fader (any send set pre)
+            public MatrixSetup Matrix;                             // null = empty or not representable: left as in the file
         }
 
         static string Db(float v) { return v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture); }
@@ -137,7 +138,50 @@ namespace Rider2Q3
                 r.Inputs.Add(row);
             }
             r.Sends = sends.ToArray();
+            r.Matrix = ReadMatrix(aux, ordered, outs);
             return r;
+        }
+
+        /// <summary>The matrix as the Matrix page shows it, or null when it is empty or uses a source the page can't show (the file's
+        /// matrix is then left exactly as it is). Inputs fed by an aux map to that mix row, groups to their Groups-page row.</summary>
+        MatrixSetup ReadMatrix(List<AuxInfo> aux, List<AuxInfo> groups, List<SocketInfo> outs)
+        {
+            int ins = Math.Min(MatrixSetup.Size, Count(TypeMatrixIn)), nOut = Math.Min(MatrixSetup.Size, Count(TypeMatrixOut));
+            if (ins == 0 || nOut == 0) return null;
+            var m = new MatrixSetup();
+            for (int k = 0; k < ins; k++)
+            {
+                var v = GetRaw(TypeMatrixIn, k, 1, SourceId, 0);
+                uint raw = v.HasValue ? v.Value : 0;
+                if (raw == 0) continue;
+                byte type = (byte)(raw >> 24); int idx = (int)((raw >> 16) & 0xFF), leg = (int)((raw >> 8) & 0xFF);
+                if ((raw & 0xFF) != 0 || leg > 1) return null;
+                int row = -1; char kind = ' ';
+                if (type == TypeAux) { row = aux.FindIndex(a => a.Index == idx); kind = 'A'; }
+                else if (type == TypeGroup) { row = groups.FindIndex(g => g.Index == idx); kind = 'G'; }
+                if (row < 0) return null;
+                var bus = kind == 'A' ? aux[row] : groups[row];
+                if (leg == 1 && !bus.Stereo) return null;
+                m.Inputs[k] = new BusRef(kind, row, leg);
+            }
+            for (int j = 0; j < nOut; j++)
+            {
+                var o = Find(TypeMatrixOut, j);
+                var mo = new MatrixOut { Name = o != null ? UserName(o.Name) : "" };
+                uint me = Ref(TypeMatrixOut, j);
+                var hit = outs.FirstOrDefault(s => { var v = GetRaw(s.Type, s.Index, SecSocketOut, OutSourceId, 0); return v.HasValue && v.Value == me; });
+                if (hit != null) mo.Socket = hit.Name;
+                for (int k = 0; k < ins; k++)
+                {
+                    var on = GetParam(TypeMatrixIn, k, SecMatrixSends, MatrixOnId, j);
+                    var lv = GetParam(TypeMatrixIn, k, SecMatrixSends, MatrixLevelId, j);
+                    if (on.HasValue && on.Value >= 0.5f && lv.HasValue) mo.Sends[k] = lv.Value;
+                    else if (lv.HasValue && lv.Value != -150f) return null;   // an off send keeping a level can't be written back as it is
+                }
+                m.Outputs.Add(mo);
+            }
+            while (m.Outputs.Count > 0) { var l = m.Outputs[m.Outputs.Count - 1]; if (l.Name.Length > 0 || l.Socket.Length > 0 || l.Sends.Count > 0) break; m.Outputs.RemoveAt(m.Outputs.Count - 1); }
+            return m.InUse ? m : null;
         }
     }
 }

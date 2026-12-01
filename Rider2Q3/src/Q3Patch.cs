@@ -135,7 +135,7 @@ namespace Rider2Q3
         public bool SetPreamp(SocketInfo s, double gainDb, bool phantom)
         {
             if (s == null) return false;
-            bool a = SetParam(s.Type, s.Index, SecSocketIn, GainId, 0, (float)Math.Max(-20, Math.Min(60, gainDb)));
+            bool a = SetParam(s.Type, s.Index, SecSocketIn, GainId, 0, (float)(double.IsNaN(gainDb) ? 0 : Math.Max(-20, Math.Min(60, gainDb))));
             bool b = SetParam(s.Type, s.Index, SecSocketIn, PhantomId, 0, phantom ? 1f : 0f);
             return a && b;
         }

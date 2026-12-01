@@ -98,7 +98,7 @@ namespace Rider2Q3.App
                 {
                     string json = null;
                     try { json = snap(); } catch (Exception e2) { Write("WARN ", "project copy failed: " + e2.Message); }
-                    if (!string.IsNullOrEmpty(json)) File.WriteAllText(Path.Combine(Dir, "crash-" + stamp + ".l2d"), json);
+                    if (!string.IsNullOrEmpty(json)) File.WriteAllText(Path.Combine(Dir, "crash-" + stamp + ".l2dg"), json);
                 }
             }
             catch { report = null; }
@@ -106,7 +106,7 @@ namespace Rider2Q3.App
             var show = ShowCrash;
             if (show == null || fatal) return;
             var text = "Something went wrong" + (ex != null ? ": " + ex.Message : ".") + "\n\nThe app kept running, but check your last change. "
-                       + "A report" + (Snapshot != null ? " and a copy of the project (.l2d)" : "") + " were saved to:\n" + (report != null ? Dir : "(could not write the log folder)");
+                       + "A report" + (Snapshot != null ? " and a copy of the project (.l2dg)" : "") + " were saved to:\n" + (report != null ? Dir : "(could not write the log folder)");
             try { Dispatcher.UIThread.Post(() => { try { show(text); } catch { } }); } catch { }
         }
 

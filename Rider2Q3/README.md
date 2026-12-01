@@ -33,7 +33,7 @@ The desktop app (Avalonia, .NET 8):
 dotnet run --project ..\Rider2Q3.App
 ```
 
-Or run the built `Rider2Q3.App\bin\Debug\net8.0\Rider2Q3.exe`. You can pass a list, a `.l2d` project or a `.ses` file as the first argument.
+Or run the built `Rider2Q3.App\bin\Debug\net8.0\Rider2Q3.exe`. You can pass a list, a `.l2dg` project or a `.ses` file as the first argument.
 
 The command-line core (C# 5, built with the compiler that ships with Windows, no SDK needed):
 
@@ -46,8 +46,8 @@ The command-line core (C# 5, built with the compiler that ships with Windows, no
 
 The app opens on a start screen (the UI is named **List2DiGiCo**). **Home** at the bottom of the left rail brings it back.
 - **New project**: a name, the console (the built-in Quantum3 session, or one of your showfiles as the template), the band's list (PDF, Excel, CSV or a `.ses`) and a folder.
-  **Create project** imports the list and saves `<folder>\<name>.l2d` right away. You can also start empty, or drop a list anywhere on the start screen.
-- **Open project**: recent projects on the left (click to open, ✕ to remove one from the list), or open a `.l2d` / `.ses` from disk.
+  **Create project** imports the list and saves `<folder>\<name>.l2dg` right away. You can also start empty, or drop a list anywhere on the start screen.
+- **Open project**: recent projects on the left (click to open, ✕ to remove one from the list), or open a `.l2dg` / `.ses` from disk.
 - **Build**: the databases every project uses.
   - **Microphone / DI database**: add, edit or delete mic presets (analog gain, 48V, and the words that match the list's mic column).
   - **Stageboxes**: pick a rack model, then click each slot of the drawn rack front to choose its card. Meters compare the cards with the rack's budget.
@@ -90,7 +90,7 @@ Ctrl+1 … Ctrl+7 switch pages. Ctrl+Z / Ctrl+Y undo and redo any change.
 
 ## Projects and existing showfiles
 
-- **Save project** (Ctrl+Shift+S) writes a `.l2d` file: lists, mixes (typed levels included), groups, matrix, structure,
+- **Save project** (Ctrl+Shift+S) writes a `.l2dg` file: lists, mixes (typed levels included), groups, matrix, structure,
   keys, write options and template. Open it again with **Open…**.
 - **Open an existing `.ses` for editing**: it becomes the template, and the pages fill from it:
   - Channel names, patch, stereo, gain / 48V, HPF and EQ.

@@ -43,7 +43,7 @@ Size choices:
 - Windows: `%LOCALAPPDATA%\List2DiGiCo\logs`
 - macOS: `~/Library/Logs/List2DiGiCo/logs`
 
-The log records the start line (version, OS, .NET), every status-bar message, the showfile write log, handled errors and Avalonia errors. An unhandled exception writes `crash-<time>.txt` and `crash-<time>.l2d` (a copy of the open project). On the UI thread the app shows a message and keeps running. Inputs → More → Open log folder opens the folder.
+The log records the start line (version, OS, .NET), every status-bar message, the showfile write log, handled errors and Avalonia errors. An unhandled exception writes `crash-<time>.txt` and `crash-<time>.l2dg` (a copy of the open project). On the UI thread the app shows a message and keeps running. Inputs → More → Open log folder opens the folder.
 
 `../Rider2Q3.Mac/macos/bundle.sh` builds the `.app` bundle. Point it at this project before using it.
 

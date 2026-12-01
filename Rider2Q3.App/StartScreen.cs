@@ -15,6 +15,27 @@ using Path = System.IO.Path;
 
 namespace Rider2Q3.App
 {
+    /// <summary>A clickable card (start-screen tile, recent project): a Border that screen readers and UI Automation see as a named button.</summary>
+    public class ClickCard : Border
+    {
+        readonly string _name; readonly Action _click;
+        public ClickCard(string name, Action click) { _name = name; _click = click; }
+        protected override Type StyleKeyOverride => typeof(Border);
+        protected override Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new Peer(this);
+
+        sealed class Peer : Avalonia.Automation.Peers.ControlAutomationPeer, Avalonia.Automation.Provider.IInvokeProvider
+        {
+            readonly ClickCard _card;
+            public Peer(ClickCard c) : base(c) { _card = c; }
+            protected override Avalonia.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() => Avalonia.Automation.Peers.AutomationControlType.Button;
+            protected override string GetNameCore() => _card._name;
+            protected override bool IsContentElementCore() => true;
+            protected override bool IsControlElementCore() => true;
+            protected override bool IsEnabledCore() => _card._click != null;
+            public void Invoke() { _card._click?.Invoke(); }
+        }
+    }
+
     /// <summary>Recently opened or saved projects, newest first (one path per line in the user's app-data folder).</summary>
     static class Recents
     {
@@ -170,7 +191,7 @@ namespace Rider2Q3.App
                 icon,
                 new TextBlock { Text = title, FontFamily = Ui.Tight, FontSize = 22, FontWeight = FontWeight.Bold, Foreground = Ui.Ink, Margin = new Thickness(0, 26, 0, 8) },
                 new TextBlock { Text = text, FontSize = 13.5, Foreground = Ui.Dim, TextWrapping = TextWrapping.Wrap, LineHeight = 20 });
-            var b = new Border
+            var b = new ClickCard(title, click)
             {
                 Width = width, MinHeight = 236, Padding = new Thickness(26, 28, 26, 24), CornerRadius = new CornerRadius(18),
                 Background = Ui.CardBg, BorderBrush = Ui.Line, BorderThickness = new Thickness(1), Child = body,
@@ -252,17 +273,23 @@ namespace Rider2Q3.App
             };
             var forget = Ui.Key("✕", () => { Recents.Remove(path); changed(); }, "Remove from this list (the file stays)", "quiet");
             forget.VerticalAlignment = VerticalAlignment.Center;
+            Avalonia.Automation.AutomationProperties.SetName(forget, "Remove " + Path.GetFileName(path) + " from recent");
             DockPanel.SetDock(forget, Avalonia.Controls.Dock.Right);
             var d = new DockPanel();
             d.Children.Add(forget);
             d.Children.Add(Ui.Col(3, name, where));
-            var b = new Border { Child = d, Padding = new Thickness(14, 10, 8, 10), CornerRadius = new CornerRadius(10), Background = Brushes.Transparent, Cursor = new Cursor(there ? StandardCursorType.Hand : StandardCursorType.Arrow) };
+            var b = new ClickCard("Open " + Path.GetFileName(path), there ? async () => await StartOpen(path) : (Action)null) { Child = d, Padding = new Thickness(14, 10, 8, 10), CornerRadius = new CornerRadius(10), Background = Brushes.Transparent, Cursor = new Cursor(there ? StandardCursorType.Hand : StandardCursorType.Arrow) };
             ToolTip.SetTip(b, path);
             if (there)
             {
                 b.PointerEntered += (s, e) => b.Background = Ui.Raised;
                 b.PointerExited += (s, e) => b.Background = Brushes.Transparent;
                 b.PointerReleased += async (s, e) => { if (e.InitialPressMouseButton == MouseButton.Left && e.Source != forget && !forget.IsPointerOver) await StartOpen(path); };
+                // keyboard: Tab to a recent project, Enter / Space opens it (the tiles already work this way)
+                b.Focusable = true;
+                b.GotFocus += (s, e) => { if (e.Source == b) b.Background = Ui.Raised; };
+                b.LostFocus += (s, e) => { if (!b.IsPointerOver) b.Background = Brushes.Transparent; };
+                b.KeyDown += async (s, e) => { if (e.Source == b && (e.Key == Key.Enter || e.Key == Key.Space)) { e.Handled = true; await StartOpen(path); } };
             }
             return b;
         }
@@ -332,7 +359,8 @@ namespace Rider2Q3.App
             {
                 var n = string.Join("_", (name.Text ?? "").Trim().Split(Path.GetInvalidFileNameChars()));
                 var d = (dir.Text ?? "").Trim();
-                return n.Length == 0 || d.Length == 0 ? null : Path.Combine(d, n + ProjectExt);
+                // a relative folder ("shows", "C:shows") would land wherever the app happened to start
+                return n.Length == 0 || d.Length == 0 || !Path.IsPathFullyQualified(d) ? null : Path.Combine(d, n + ProjectExt);
             };
             Action refresh = () =>
             {
@@ -342,7 +370,9 @@ namespace Rider2Q3.App
                     list.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) ? "A PDF: next you check which columns are read as what." : "Read as an input / output list.";
                 listClear.IsVisible = list != null;
                 var t = target();
-                if (t == null) { saveAs.Text = "Give the project a name and a folder."; saveAs.Foreground = Ui.Dim; }
+                var dt = (dir.Text ?? "").Trim();
+                if (t == null && dt.Length > 0 && !Path.IsPathFullyQualified(dt)) { saveAs.Text = "\"Save in\" needs a full folder path, like " + Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "List2DiGiCo") + "."; saveAs.Foreground = Ui.Amber; }
+                else if (t == null) { saveAs.Text = "Give the project a name and a folder."; saveAs.Foreground = Ui.Dim; }
                 else if (File.Exists(t)) { saveAs.Text = "Saved as " + t + ". A project with this name is already there and will be replaced."; saveAs.Foreground = Ui.Amber; }
                 else { saveAs.Text = "Saved as " + t; saveAs.Foreground = Ui.Dim; }
                 create.IsEnabled = t != null;
@@ -432,7 +462,7 @@ namespace Rider2Q3.App
         async Task CreateProject(string name, string template, string list, string path)
         {
             if (_blankJson != null) Restore(ProjectData.FromJson(_blankJson));
-            _projectPath = null;
+            _projectPath = null; _openedShow = null; _matrixKeepPath = null;
             if (template != null && template != _templatePath) { _templatePath = template; TemplateChanged(); }
             HideStart();
             ShowPage(0);
@@ -460,7 +490,7 @@ namespace Rider2Q3.App
             var sesKey = Ui.Key("Open a Quantum showfile…", async () => await PickAndOpen(true), "Read an existing .ses: its channels, auxes and groups fill the pages");
             var zone = DropZone(Ui.Col(16,
                 StartIcons.FolderFile(48, StartIcon),
-                new TextBlock { Text = "Drop a .l2d project here", FontSize = 16, Foreground = Ui.Ink, HorizontalAlignment = HorizontalAlignment.Center },
+                new TextBlock { Text = "Drop a .l2dg project here", FontSize = 16, Foreground = Ui.Ink, HorizontalAlignment = HorizontalAlignment.Center },
                 Ui.Row(8, openKey, sesKey)), 300);
             ((Control)((StackPanel)zone.Children[1]).Children[0]).HorizontalAlignment = HorizontalAlignment.Center;
             zone.MinWidth = 520;
@@ -478,7 +508,7 @@ namespace Rider2Q3.App
             {
                 Title = ses ? "Open a Quantum showfile" : "Open a project",
                 FileTypeFilter = ses ? new[] { new FilePickerFileType("Quantum3 session") { Patterns = new[] { "*.ses" } } }
-                                     : new[] { new FilePickerFileType("List2DiGiCo project") { Patterns = new[] { "*" + ProjectExt, "*" + LegacyProjectExt } } }
+                                     : new[] { new FilePickerFileType("List2DiGiCo project") { Patterns = new[] { "*" + ProjectExt, "*" + OldProjectExt, "*" + LegacyProjectExt } } }
             });
             var p = f == null || f.Count == 0 ? null : f[0].TryGetLocalPath();
             if (p != null) await StartOpen(p);

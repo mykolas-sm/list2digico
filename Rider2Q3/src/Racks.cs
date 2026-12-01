@@ -100,9 +100,14 @@ namespace Rider2Q3
             var lib = new RackLibrary { Dir = dir };
             foreach (var f in Lines(dir, ModelsFile, DefaultModels))
                 if (f.Length >= 4)
-                    lib.Models.Add(new RackModel { Name = f[0], Slots = Int(f[1]), MaxIn = Int(f[2]), MaxOut = Int(f[3]), InSlots = f.Length > 4 ? Int(f[4]) : 0, OutSlots = f.Length > 5 ? Int(f[5]) : 0 });
+                {
+                    // hand-edited numbers are bounded: a typo like 2000000000 slots ran the app out of memory while loading
+                    int slots = Bound(f[1], MaxSlots);
+                    lib.Models.Add(new RackModel { Name = f[0], Slots = slots, MaxIn = Bound(f[2], MaxBudget), MaxOut = Bound(f[3], MaxBudget),
+                        InSlots = f.Length > 4 ? Bound(f[4], slots) : 0, OutSlots = f.Length > 5 ? Bound(f[5], slots) : 0 });
+                }
             foreach (var f in Lines(dir, CardsFile, DefaultCards))
-                if (f.Length >= 5) lib.Cards.Add(new CardType { Name = f[0], InKind = f[1] == "-" ? "" : f[1], Ins = Int(f[2]), OutKind = f[3] == "-" ? "" : f[3], Outs = Int(f[4]) });
+                if (f.Length >= 5) lib.Cards.Add(new CardType { Name = f[0], InKind = f[1] == "-" ? "" : f[1], Ins = Bound(f[2], MaxCard), OutKind = f[3] == "-" ? "" : f[3], Outs = Bound(f[4], MaxCard) });
             foreach (var f in Lines(dir, RacksFile, null))
                 if (f.Length >= 2)
                     lib.Racks.Add(new BuiltRack { Name = f[0], Model = f[1], Cards = (f.Length > 2 ? f[2] : "").Split(';').Select(c => c.Trim()).Select(c => c.Length == 0 || c == "-" ? null : c).ToList() });
@@ -171,6 +176,9 @@ namespace Rider2Q3
         static string Clean(string s) { return (s ?? "").Replace("|", "/").Replace(";", ",").Trim(); }
 
         static int Int(string s) { int v; return int.TryParse((s ?? "").Trim(), out v) ? v : 0; }
+
+        const int MaxSlots = 64, MaxBudget = 512, MaxCard = 128;
+        static int Bound(string s, int max) { return Math.Max(0, Math.Min(max, Int(s))); }
 
         /// <summary>Rule lines split at '|'; a missing defaults file is written first so the user can edit it.</summary>
         static IEnumerable<string[]> Lines(string dir, string file, string[] defaults)

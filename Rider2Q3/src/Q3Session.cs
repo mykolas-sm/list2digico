@@ -39,7 +39,7 @@ namespace Rider2Q3
         public List<Obj> Objects = new List<Obj>();
         public List<int> NameTable = new List<int>();   // offsets of CB records
 
-        public static Q3Session Load(string path) { return FromBytes(File.ReadAllBytes(path)); }
+        public static Q3Session Load(string path) { return FromBytes(TableReader.ReadShared(path)); }
 
         public static Q3Session FromBytes(byte[] data)
         {
@@ -94,6 +94,13 @@ namespace Rider2Q3
                 }
                 i++;
             }
+            // A cut-short file still starts with "DiGiCo" and parses part way; writing onto it would give the console a broken show.
+            // Every complete session seen holds at least the objects its D3 00 count field declares.
+            if (Objects.Count == 0 || !Objects.Any(o => o.Type == TypeInput))
+                throw new InvalidDataException("Not a complete DiGiCo session file: no input channels found");
+            int declared = ObjectCountField;
+            if (Objects.Count < declared)
+                throw new InvalidDataException("This session file is cut short or damaged: it declares " + declared + " console objects but holds " + Objects.Count);
         }
 
         static bool IsFF(byte[] b, int at, int n)
@@ -119,7 +126,16 @@ namespace Rider2Q3
         /// <summary>Console names are 8-bit ASCII; strip accents (Lithuanian etc.) and limit to 31 chars.</summary>
         public static byte[] ToAscii(string s)
         {
-            var d = (s ?? "").Normalize(NormalizationForm.FormD);
+            s = s ?? "";
+            // half an emoji (a lone surrogate, e.g. from a damaged PDF / sheet or a cut name) makes Normalize throw: drop it
+            var clean = new StringBuilder(s.Length);
+            for (int i = 0; i < s.Length; i++)
+            {
+                if (char.IsHighSurrogate(s[i]) && i + 1 < s.Length && char.IsLowSurrogate(s[i + 1])) { clean.Append(s[i]).Append(s[++i]); continue; }
+                if (!char.IsSurrogate(s[i])) clean.Append(s[i]);
+            }
+            s = clean.ToString();
+            var d = s.Normalize(NormalizationForm.FormD);
             var sb = new StringBuilder();
             foreach (var c in d)
             {
@@ -133,7 +149,8 @@ namespace Rider2Q3
                 // emoji (surrogates), symbols and control characters are dropped
             }
             var t = System.Text.RegularExpressions.Regex.Replace(sb.ToString(), " {2,}", " ").Trim();
-            if (t.Length > NameField - 1) t = t.Substring(0, NameField - 1);
+            // trim after the cut too: a name cut at a space kept it, and opening that show and saving it again then changed the file
+            if (t.Length > NameField - 1) t = t.Substring(0, NameField - 1).TrimEnd();
             return Encoding.ASCII.GetBytes(t);
         }
 
@@ -619,8 +636,49 @@ namespace Rider2Q3
         /// <summary>Applies a list of (offset, bytes) insertions and (offset, length) removals, highest offset first.</summary>
         void ApplyEdits(List<Tuple<int, int, byte[]>> edits)
         {
-            foreach (var ed in edits.OrderByDescending(t => t.Item1)) Splice(ed.Item1, ed.Item2, ed.Item3);
+            if (!SpliceAll(edits))
+                foreach (var ed in edits.OrderByDescending(t => t.Item1)) Splice(ed.Item1, ed.Item2, ed.Item3);
             Reparse();
+        }
+
+        /// <summary>The same bytes as splicing the edits one by one, highest offset first, but in one copy of the file: a new aux adds
+        /// hundreds of routing entries and one full copy per entry made a 64-aux show take ~10 s. Returns false (nothing changed) for
+        /// overlapping edits or edits in the header, which the one-by-one path handles.</summary>
+        bool SpliceAll(List<Tuple<int, int, byte[]>> edits)
+        {
+            // one-by-one order: highest offset first, ties in list order, so at equal offsets the later edit's bytes end up first
+            var ord = edits.Select((e, i) => new { e, i }).OrderBy(x => x.e.Item1).ThenByDescending(x => x.i).Select(x => x.e).ToList();
+            int src = 0; long len = Data.Length;
+            foreach (var ed in ord)
+            {
+                if (ed.Item1 < src || ed.Item1 <= SecTableEnd + 4 || ed.Item1 + ed.Item2 > Data.Length) return false;
+                src = ed.Item1 + ed.Item2;
+                len += (ed.Item3 == null ? 0 : ed.Item3.Length) - ed.Item2;
+            }
+            var nd = new byte[len];
+            int s = 0, d = 0;
+            foreach (var ed in ord)
+            {
+                int n = ed.Item1 - s;
+                Buffer.BlockCopy(Data, s, nd, d, n); d += n;
+                if (ed.Item3 != null) { Buffer.BlockCopy(ed.Item3, 0, nd, d, ed.Item3.Length); d += ed.Item3.Length; }
+                s = ed.Item1 + ed.Item2;
+            }
+            Buffer.BlockCopy(Data, s, nd, d, Data.Length - s);
+            // section table: the same shifts Splice makes, edit by edit
+            var desc = edits.OrderByDescending(t => t.Item1).ToList();
+            for (int t = SecTable; t <= SecTableEnd; t += 4)
+            {
+                int v = BitConverter.ToInt32(Data, t);
+                foreach (var ed in desc)
+                {
+                    int delta = (ed.Item3 == null ? 0 : ed.Item3.Length) - ed.Item2;
+                    if (v > ed.Item1) v = Math.Max(ed.Item1, v + delta);
+                }
+                Buffer.BlockCopy(BitConverter.GetBytes(v), 0, nd, t, 4);
+            }
+            Data = nd;
+            return true;
         }
 
         void SetBlockCount(Block b, int newCount) { Buffer.BlockCopy(BitConverter.GetBytes(newCount), 0, Data, b.Offset + 4 + 44, 4); }

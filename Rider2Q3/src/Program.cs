@@ -185,6 +185,12 @@ namespace Rider2Q3
                     foreach (var i in r.Inputs) l.Add(string.Format("in  {0,3} {1,-14} {2,-12} st={3} gain={4} 48V={5} grp={6}", i.Ch, i.Name, i.Socket, i.Stereo, i.Gain, i.Phantom, string.Join(",", i.Groups)));
                     foreach (var m in r.Mixes) l.Add(string.Format("aux {0,3} {1,-14} st={2} out={3}", m.Mix, m.Name, m.Stereo, string.Join(",", m.Sockets)));
                     foreach (var g in r.Groups) l.Add(string.Format("grp {0,-14} w={1} out={2}", g.Name, g.Legs(), string.Join(",", g.Sockets)));
+                    if (r.Matrix == null) l.Add("matrix: none");
+                    else
+                    {
+                        for (int k = 0; k < MatrixSetup.Size; k++) if (r.Matrix.Inputs[k] != null) l.Add(string.Format("mtx in {0,2} <- {1}{2}.{3}", k + 1, r.Matrix.Inputs[k].Kind, r.Matrix.Inputs[k].Row, r.Matrix.Inputs[k].Leg));
+                        for (int j = 0; j < r.Matrix.Outputs.Count; j++) { var mo = r.Matrix.Outputs[j]; l.Add(string.Format("mtx out {0,2} {1,-12} {2,-14} {3}", j + 1, mo.Name, mo.Socket, string.Join(" ", mo.Sends.Select(x => (x.Key + 1) + "=" + x.Value)))); }
+                    }
                     System.IO.File.WriteAllLines(args[2], l);
                 }
                 catch (Exception ex) { System.IO.File.WriteAllText(args[2], ex.ToString()); }
@@ -202,7 +208,7 @@ namespace Rider2Q3
                         for (int m = 0; m < r.Mixes.Count; m++)
                         { double d; sends[i, m] = double.TryParse(r.Sends[i][m], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out d) ? d : double.NegativeInfinity; }
                     var o = new WriteOptions { Faders = false, Pan = false, PreFaderSends = r.PreFader };
-                    var log = ShowfileWriter.Apply(s, ShowfileWriter.PlanOf(s), r.Inputs, r.Mixes, sends, o, r.Groups);
+                    var log = ShowfileWriter.Apply(s, ShowfileWriter.PlanOf(s), r.Inputs, r.Mixes, sends, o, r.Groups, r.Matrix);
                     s.Save(args[2]);
                     System.IO.File.WriteAllText(args[2] + ".txt", string.Join("\r\n", log));
                 }

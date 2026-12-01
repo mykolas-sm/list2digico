@@ -71,7 +71,7 @@ namespace Rider2Q3.App
             {
                 Text = hasPath
                     ? "You have unsaved changes in \"" + name + "\". If you quit now, changes made since your last save will be lost."
-                    : "You have unsaved work in \"" + name + "\". Save it as a project (.l2d) before quitting so you can reopen it later.",
+                    : "You have unsaved work in \"" + name + "\". Save it as a project (.l2dg) before quitting so you can reopen it later.",
                 FontSize = 13.5, Foreground = Ui.Dim, TextWrapping = TextWrapping.Wrap, LineHeight = 20
             };
 

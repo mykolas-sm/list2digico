@@ -57,9 +57,11 @@ namespace Rider2Q3
             foreach (var f in Fields(Path.Combine(dir, "mics.txt"), 4))
             {
                 int n = f.Length;
+                var rx = lib.Rx(JoinRegex(f, 0, n - 3), "mics.txt");
+                if (rx == null) continue;
                 lib.Mics.Add(new MicRule
                 {
-                    Pattern = new Regex(JoinRegex(f, 0, n - 3), RegexOptions.IgnoreCase),
+                    Pattern = rx,
                     Gain = Num(f[n - 3]),
                     Phantom = f[n - 2].Trim() == "1",
                     Desc = f[n - 1].Trim()
@@ -69,10 +71,12 @@ namespace Rider2Q3
             {
                 int n = f.Length;
                 var eq = f[n - 3].Trim();
+                var rx = lib.Rx(JoinRegex(f, 1, n - 4), "instruments.txt");
+                if (rx == null) continue;
                 lib.Roles.Add(new RoleRule
                 {
                     Role = f[0].Trim(),
-                    Pattern = new Regex(JoinRegex(f, 1, n - 4), RegexOptions.IgnoreCase),
+                    Pattern = rx,
                     Hpf = Num(f[n - 4]),
                     Eq = eq == "-" ? "" : eq,
                     DefaultGain = Num(f[n - 2]),
@@ -80,7 +84,7 @@ namespace Rider2Q3
                 });
             }
             foreach (var f in Fields(Path.Combine(dir, "stageboxes.txt"), 3))
-                lib.Boxes.Add(new StageboxType { Name = f[0].Trim(), Inputs = (int)Num(f[1]), Outputs = (int)Num(f[2]) });
+                lib.Boxes.Add(new StageboxType { Name = f[0].Trim(), Inputs = Count(f[1]), Outputs = Count(f[2]) });
             var ap = Path.Combine(dir, "addresses.txt");
             if (File.Exists(ap))
                 foreach (var raw in File.ReadAllLines(ap))
@@ -91,7 +95,26 @@ namespace Rider2Q3
                     if (eq < 0) continue;
                     lib.Addresses[line.Substring(0, eq).Trim()] = line.Substring(eq + 1).Trim();
                 }
+            // every channel needs a role: without a "default" rule (file missing or edited) unmatched names would have none
+            if (!lib.Roles.Any(r => r.Role == "default"))
+                lib.Roles.Add(new RoleRule { Role = "default", Pattern = new Regex(".*"), Hpf = 0, Eq = "", DefaultGain = 25, DefaultPhantom = false });
             return lib;
+        }
+
+        /// <summary>Rule lines whose pattern is not a valid regular expression (skipped), e.g. "mics.txt: Beta (91".</summary>
+        public List<string> Skipped = new List<string>();
+
+        Regex Rx(string pattern, string file)
+        {
+            try { return new Regex(pattern, RegexOptions.IgnoreCase); }
+            catch (ArgumentException) { Skipped.Add(file + ": " + pattern.Trim()); return null; }
+        }
+
+        /// <summary>A socket count from a hand-edited file: 0..512 ("1e12" used to overflow to a negative int).</summary>
+        static int Count(string s)
+        {
+            var v = Num(s);
+            return double.IsNaN(v) ? 0 : (int)Math.Max(0, Math.Min(512, v));
         }
 
         static IEnumerable<string[]> Fields(string path, int min)
@@ -117,14 +140,21 @@ namespace Rider2Q3
         public static double Num(string s)
         {
             double d;
-            if (double.TryParse((s ?? "").Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out d)) return d;
+            if (double.TryParse((s ?? "").Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out d) && !double.IsNaN(d) && !double.IsInfinity(d)) return d;
             return 0;
         }
 
         public static string Norm(string s)
         {
             if (s == null) return "";
-            var formD = s.Normalize(NormalizationForm.FormD);
+            // a lone surrogate (damaged PDF text) makes Normalize throw
+            var ok = new StringBuilder(s.Length);
+            for (int i = 0; i < s.Length; i++)
+            {
+                if (char.IsHighSurrogate(s[i]) && i + 1 < s.Length && char.IsLowSurrogate(s[i + 1])) { ok.Append(s[i]).Append(s[i + 1]); i++; }
+                else if (!char.IsSurrogate(s[i])) ok.Append(s[i]);
+            }
+            var formD = ok.ToString().Normalize(NormalizationForm.FormD);
             var sb = new StringBuilder();
             foreach (var c in formD)
                 if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark) sb.Append(c);

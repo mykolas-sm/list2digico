@@ -86,7 +86,9 @@ namespace Rider2Q3.App
             left.NameR = right.Name;
             left.StereoOverride = true;
             _outPairs[left] = right;
+            var before = _outputs.ToList();
             _outputs.Remove(right);
+            RemapMatrixMixes(before);
             foreach (var x in _outputs) if (x.Mix > right.Mix) x.Mix--;
             var gone = _outRows.FirstOrDefault(x => x.R == right);
             if (gone != null) _outRows.Remove(gone);   // in place: the list keeps its scroll position
@@ -127,7 +129,9 @@ namespace Rider2Q3.App
                 string val;
                 if (snap.TryGetValue(Tuple.Create(inp, left), out val)) snap[Tuple.Create(inp, right)] = val;
             }
+            var before = _outputs.ToList();
             _outputs.Insert(i + 1, right);
+            RemapMatrixMixes(before);
             var nv = new OutRow(right) { Kind = KindOf(right) }; nv.Edited += OutputEdited;
             var lv = _outRows.FirstOrDefault(x => x.R == left);
             _outRows.Insert(lv == null ? _outRows.Count : _outRows.IndexOf(lv) + 1, nv);

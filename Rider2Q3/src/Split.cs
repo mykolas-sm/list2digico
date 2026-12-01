@@ -42,7 +42,7 @@ namespace Rider2Q3
         {
             var res = new SplitResult();
             var ext = Path.GetExtension(path).ToLowerInvariant();
-            var sheets = ext == ".xlsx" || ext == ".xlsm"
+            var sheets = ext == ".xlsx" || ext == ".xlsm" || (ext != ".pdf" && TableReader.IsZip(path))
                 ? TableReader.ReadSheets(path)
                 : new List<KeyValuePair<string, List<string[]>>> { new KeyValuePair<string, List<string[]>>("", TableReader.Read(path)) };
             foreach (var sh in sheets)
