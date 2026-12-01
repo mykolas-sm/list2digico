@@ -103,7 +103,8 @@ namespace List2DiGiCo
             bool outk = cells.Any(c => OutKey.IsMatch(c) && !ChCell.IsMatch(c));
             bool mic = cells.Any(c => Regex.IsMatch(c, @"^(mic|di|48v|phantom|stand)"));
             if (ch && name && (mic || !outk)) return Kind.In;
-            if (outk && (name || cells.Count >= 2)) return Kind.Out;
+            // a row with a bare number is data ("2 | OUT | Beta 52", "3 | Wedge 15\""), not the output table's header
+            if (outk && (name || cells.Count >= 2) && !cells.Any(c => Regex.IsMatch(c, @"^\d+\.?$"))) return Kind.Out;
             return Kind.None;
         }
 
