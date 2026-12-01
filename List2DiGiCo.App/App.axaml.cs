@@ -9,7 +9,7 @@ namespace List2DiGiCo.App
 {
     public class App : Application
     {
-        public override void Initialize() { AvaloniaXamlLoader.Load(this); A11yNames.Hook(); }
+        public override void Initialize() { AvaloniaXamlLoader.Load(this); A11yNames.Hook(); if (OperatingSystem.IsMacOS()) MacMenu.AppMenu(this); }
 
         public override void OnFrameworkInitializationCompleted()
         {

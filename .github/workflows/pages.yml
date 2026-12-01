@@ -1,3 +1,5 @@
+          MACARM="$(ls *-mac-apple-silicon.zip 2>/dev/null | head -1 || true)"
+          MACINTEL="$(ls *-mac-intel.zip 2>/dev/null | head -1 || true)"
 # Publishes the download page (site/) to GitHub Pages, with the latest release's files under downloads/.
 # The files are copied onto the site itself because a private repository's release files can't be downloaded by the public.
 # Runs after the Release workflow finishes, when site/ changes on main, or by hand (Actions > Download page > Run workflow).
@@ -42,10 +44,12 @@ jobs:
           mb() { awk -v b="$(stat -c %s "$1")" 'BEGIN { printf "%.1f", b / 1048576 }'; }
           SETUP="$(ls *-Setup.exe | head -1)"
           PORTABLE="$(ls *-portable.zip | head -1)"
-          MAC="$(ls *-universal.zip 2>/dev/null | head -1 || true)"
+          MACARM="$(ls *-mac-apple-silicon.zip 2>/dev/null | head -1 || true)"
+          MACINTEL="$(ls *-mac-intel.zip 2>/dev/null | head -1 || true)"
           cd ..
           # without a macOS build, drop the lines that offer it
-          if [ -z "$MAC" ]; then sed -i '/__MAC__/d' index.html; else sed -i "s/__MAC_MB__/$(mb downloads/$MAC)/g; s/__MAC__/$MAC/g" index.html; fi
+          if [ -z "$MACARM" ] || [ -z "$MACINTEL" ]; then sed -i '/__MAC/d' index.html
+          else sed -i "s/__MACARM_MB__/$(mb downloads/$MACARM)/g; s/__MACARM__/$MACARM/g; s/__MACINTEL_MB__/$(mb downloads/$MACINTEL)/g; s/__MACINTEL__/$MACINTEL/g" index.html; fi
           sed -i "s/__VERSION__/${TAG#v}/g; s/__SETUP_MB__/$(mb downloads/$SETUP)/g; s/__SETUP__/$SETUP/g; s/__PORTABLE_MB__/$(mb downloads/$PORTABLE)/g; s/__PORTABLE__/$PORTABLE/g" index.html
           ! grep -n '__[A-Z_]*__' index.html
           ls -l downloads

@@ -51,13 +51,13 @@ The log records the start line (version, OS, .NET), every status-bar message, th
 
 ## macOS
 
-`macos/bundle.sh [osx-arm64|osx-x64|universal]` (run from this folder) publishes the app and wraps it as `bin/app/<rid>/List2DiGiCo.app`:
+`macos/bundle.sh [osx-arm64|osx-x64|both]` (run from this folder) publishes the app and wraps it as `bin/app/<rid>/List2DiGiCo.app`, zipped as `List2DiGiCo-<version>-mac-apple-silicon.zip` / `-mac-intel.zip`. There is no universal build: .NET's framework files (System.Private.CoreLib and others) are compiled for one CPU, so one app for both would not start on the other:
 - `macos/Info.plist`: bundle id `app.list2digico`, version from the csproj, opens `.l2dg` (owner), `.ses`, `.pdf`, `.xlsx`, `.csv`, `.tsv`.
 - `macos/List2DiGiCo.icns`: built from `assets/icons/icon-large-transparent.png` (PNG payloads, 32 to 1024 px).
 - `macos/entitlements.plist`: the hardened-runtime exceptions .NET needs (JIT, unsigned executable memory, library validation).
 - On a Mac it ad-hoc signs and zips the app; elsewhere it stops after the publish.
 
-`.github/workflows/macos.yml` runs the universal bundle on a GitHub-hosted Mac (Actions tab > macOS build > Run workflow, or push a `v*` tag) and attaches the zip to the run.
+`.github/workflows/macos.yml` builds both apps on a GitHub-hosted Mac (Actions tab > macOS build > Run workflow, or push a `mac-test/...` branch), smoke-tests each with `macos/smoke.sh <rid>` (the Intel one under Rosetta) (starts bare and with a list, fails on an early quit or a crash report) and attaches the zips to the run. Releases run the same smoke test before publishing.
 
 What the code does differently on macOS:
 - Shortcuts use Cmd (menus show ⌘, tooltips and Help say ⌘); Ctrl still works. The delete key (Backspace) deletes selected rows.
@@ -72,8 +72,8 @@ What the code does differently on macOS:
 1. Install the .NET 8 SDK (https://dotnet.microsoft.com/download/dotnet/8.0, the macOS Arm64 installer on Apple Silicon) and check it: `dotnet --version`.
 2. Get the code: `git clone` the repo, or `git pull` in an existing checkout.
 3. Run it straight from source while working: `cd List2DiGiCo.App && dotnet run`.
-4. Build the app bundle: `sh macos/bundle.sh osx-arm64` (Intel Mac: `osx-x64`, both: `universal`). The result is `bin/app/<rid>/List2DiGiCo.app` plus a zip, ad-hoc signed.
-5. Open it: `open bin/app/osx-arm64/List2DiGiCo.app`. A downloaded zip is quarantined: right-click the app > Open the first time, or `xattr -dr com.apple.quarantine List2DiGiCo.app`.
+4. Build the app bundle: `sh macos/bundle.sh osx-arm64` (Intel Mac: `osx-x64`, both: `both`). The result is `bin/app/<rid>/List2DiGiCo.app` plus a zip, ad-hoc signed.
+5. Open it: `open bin/app/osx-arm64/List2DiGiCo.app`. A downloaded zip is quarantined: unzip it with Finder (other tools drop the signature), open the app once, then System Settings > Privacy & Security > Open Anyway (macOS 14 and earlier: right-click > Open). Or run `xattr -dr com.apple.quarantine List2DiGiCo.app`.
 
 Test checklist:
 - Start: boot screen, then the start screen; the traffic lights sit clear of the logo, also in full screen.
@@ -83,6 +83,10 @@ Test checklist:
 - Delete key (⌫) removes the selected channels; text fields still edit with ⌘C / ⌘V / ⌘A.
 - Tools > Open rules folder and Open log folder open Finder at `~/Library/Application Support/List2DiGiCo/config` and `~/Library/Logs/List2DiGiCo/logs`.
 - Session structure dialog, stagebox builder and mic database open and close.
+- Unsaved changes: edit something, then open a project from Finder, drop one on the window, use File > Open, or press Home > New project; each asks first (Cancel keeps the work).
+- Open a file from Finder while the import window is open: the status bar says to close it first; the menu bar does nothing while a dialog is open.
+- Save a showfile for a project named `a: b?`; the suggested name is `a_ b_.ses`. Type a name without `.ses`: the file still gets `.ses`.
+- Unzip the release zip with Finder; the app opens after Privacy & Security > Open Anyway, and `~/Library/Application Support/List2DiGiCo/config` holds no `._` files.
 
 For other people's Macs the app needs a Developer ID signature and notarization (commands in `bundle.sh`).
 ## Files

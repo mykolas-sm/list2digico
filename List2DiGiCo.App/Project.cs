@@ -178,10 +178,11 @@ namespace List2DiGiCo.App
                 var f = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
                 {
                     Title = "Save project", DefaultExtension = "l2dg",
-                    SuggestedFileName = (string.IsNullOrEmpty(_title) ? "show" : _title) + ProjectExt,
+                    SuggestedFileName = (Ui.SafeFileName(_title).Length == 0 ? "show" : Ui.SafeFileName(_title)) + ProjectExt,
                     FileTypeChoices = new[] { new FilePickerFileType("List2DiGiCo project") { Patterns = new[] { "*" + ProjectExt } } }
                 });
                 path = f == null ? null : f.TryGetLocalPath();
+                if (path != null && !IsProjectFile(path) && !File.Exists(path + ProjectExt)) path += ProjectExt;   // a name typed without the extension would not reopen from Finder (never over a file the dialog did not ask about)
                 if (path == null) return false;
             }
             if (WriteProject(path)) return true;
@@ -327,6 +328,14 @@ namespace List2DiGiCo.App
         }
 
         // ------------------------------------------------------------ close confirmation
+
+        /// <summary>Before something replaces the whole project: false when the user keeps the unsaved work (Cancel, or Save failed).</summary>
+        async Task<bool> MayReplaceProject(string opening)
+        {
+            if (!HasUnsavedChanges()) return true;
+            var choice = await UnsavedDialog.Show(this, _title, _projectPath, opening);
+            return choice == UnsavedChoice.Quit || (choice == UnsavedChoice.Save && await SaveProjectAsync(false));
+        }
 
         bool HasUnsavedChanges()
         {

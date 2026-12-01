@@ -111,7 +111,7 @@ namespace List2DiGiCo.App
                 var all = f == null ? new List<string>() : f.Select(x => x.TryGetLocalPath()).Where(x => x != null).ToList();
                 var p = all.FirstOrDefault(File.Exists);   // a folder in the drop is skipped: it used to reach the importer as "access denied"
                 if (p == null) { if (all.Count > 0) await Error(new IOException("Drop a list, project or showfile file, not a folder.")); return; }
-                if (!StartDropped(p)) ImportFile(p);
+                if (!StartDropped(p)) OpenFromSystem(p);   // a dropped project asks about unsaved work first
             });
             KeyDown += OnKey;
             Opened += (s, e) => { AppLog.Snapshot = SafeJson; AppLog.ShowCrash = t => Alert.Show(this, "List2DiGiCo", t); StartUndo(); _blankJson = _savedJson = SafeJson(); if (Program.StartFile != null && File.Exists(Program.StartFile)) ImportFile(Program.StartFile); else ShowStart(); };
@@ -820,8 +820,18 @@ namespace List2DiGiCo.App
 
         async void ImportFile(string f) { await ImportAsync(f); }
 
-        /// <summary>A document the system asked us to open (macOS Finder / Dock).</summary>
-        public void OpenFromSystem(string path) { if (StartVisible) HideStart(); ImportFile(path); Activate(); }
+        /// <summary>A document opened from outside: macOS Finder / Dock, or dropped on the window.</summary>
+        public async void OpenFromSystem(string path)
+        {
+            Activate();
+            if (_writing) { Status("Wait a moment: the showfile is still being written. Then open " + Path.GetFileName(path) + " again.", true); return; }
+            // a dialog (import, PDF picker, structure...) is waiting for an answer: importing underneath it would mix two edits
+            if (OwnedWindows.Count > 0) { Status("Close the open window first, then open " + Path.GetFileName(path) + " again.", true); return; }
+            // a folder dropped on the Dock icon reaches us too: reading it would fail as "access denied"
+            if (!File.Exists(path)) { Status(Directory.Exists(path) ? "Open a list, project or showfile file, not a folder." : Path.GetFileName(path) + " no longer exists.", true); return; }
+            if (StartVisible) HideStart();
+            await ImportAsync(path);
+        }
 
         /// <summary>Reads a list, project or showfile; true when something was loaded.</summary>
         async Task<bool> ImportAsync(string f)
@@ -843,6 +853,8 @@ namespace List2DiGiCo.App
                 f = files[0].TryGetLocalPath();
                 if (f == null) return false;
             }
+            // a project or showfile replaces everything: unsaved work is asked about first, as on quit
+            if ((IsProjectFile(f) || f.EndsWith(".ses", StringComparison.OrdinalIgnoreCase)) && !await MayReplaceProject(Path.GetFileName(f))) return false;
             if (IsProjectFile(f)) { await OpenProject(f); return true; }
             if (f.EndsWith(".ses", StringComparison.OrdinalIgnoreCase)) { await OpenShowfile(f); return true; }
             try
@@ -1424,7 +1436,7 @@ namespace List2DiGiCo.App
         {
             var f = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
-                Title = "Patch sheet", SuggestedFileName = (_title.Length > 0 ? _title : "patch") + " patch.csv", DefaultExtension = "csv",
+                Title = "Patch sheet", SuggestedFileName = Ui.SafeFileName(_title.Length > 0 ? _title : "patch") + " patch.csv", DefaultExtension = "csv",
                 FileTypeChoices = new[] { new FilePickerFileType("CSV") { Patterns = new[] { "*.csv" } } }
             });
             var path = f == null ? null : f.TryGetLocalPath();
@@ -1588,13 +1600,14 @@ namespace List2DiGiCo.App
         async void SaveShowfile()
         {
             if (_inputs.Count == 0 && _outputs.Count == 0) { Status("Nothing to write yet: import an input list first.", true); return; }
-            var name = string.Join("_", (_title.Length > 0 ? _title : "showfile").Split(Path.GetInvalidFileNameChars()));
+            var name = Ui.SafeFileName(_title); if (name.Length == 0) name = "showfile";
             var f = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
                 Title = "Save Quantum3 showfile", SuggestedFileName = name + ".ses", DefaultExtension = "ses",
                 FileTypeChoices = new[] { new FilePickerFileType("Quantum3 session") { Patterns = new[] { "*.ses" } } }
             });
             var path = f == null ? null : f.TryGetLocalPath();
+            if (path != null && !path.EndsWith(".ses", StringComparison.OrdinalIgnoreCase) && !File.Exists(path + ".ses")) path += ".ses";   // the console only lists .ses files
             if (path == null) return;
             if (_writing) { Status("A showfile is already being written.", true); return; }
             _writing = true;

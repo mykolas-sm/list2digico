@@ -1,40 +1,29 @@
 #!/bin/sh
-# Builds List2DiGiCo.app (and a .zip of it) for one macOS architecture.
-#   Usage: macos/bundle.sh [osx-arm64|osx-x64|universal]
-# Run from List2DiGiCo.App/. Publishing works on any OS; codesign, lipo and ditto only run on a Mac
+# Builds List2DiGiCo.app (and a .zip of it) for Apple Silicon, Intel, or both.
+#   Usage: macos/bundle.sh [osx-arm64|osx-x64|both]
+#   Zips: bin/app/<rid>/List2DiGiCo-<version>-mac-apple-silicon.zip / -mac-intel.zip
+# Run from List2DiGiCo.App/. Publishing works on any OS; codesign and ditto only run on a Mac
 # (Apple Silicon refuses unsigned code, so build the final .app on a Mac or sign it there).
+# There is no universal (one-app-for-both) build: .NET's framework files (System.Private.CoreLib and others) are
+# compiled for one CPU, so joining only the native libraries gives an app that can't start on the other one.
 set -eu
 RID="${1:-osx-arm64}"
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 VERSION="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$HERE/List2DiGiCo.App.csproj" | head -1)"
 
-publish() {
-  dotnet publish "$HERE/List2DiGiCo.App.csproj" -c Release -r "$1" -p:UseAppHost=true -o "$HERE/bin/publish/$1"
-}
+if [ "$RID" = "both" ]; then sh "$0" osx-arm64; sh "$0" osx-x64; exit 0; fi
+case "$RID" in
+  osx-arm64) LABEL=apple-silicon ;;
+  osx-x64)   LABEL=intel ;;
+  *) echo "usage: macos/bundle.sh [osx-arm64|osx-x64|both]" >&2; exit 2 ;;
+esac
 
-if [ "$RID" = "universal" ]; then
-  publish osx-arm64; publish osx-x64
-  PUB="$HERE/bin/publish/osx-universal"
-  rm -rf "$PUB"; cp -R "$HERE/bin/publish/osx-arm64" "$PUB"
-  # one binary per native file, both architectures inside. Some NuGet libraries (SkiaSharp, HarfBuzzSharp) already ship
-  # as universal files, so take just the arm64 slice from one build and the x86_64 slice from the other before joining.
-  SL="$HERE/bin/publish/slices"; rm -rf "$SL"; mkdir -p "$SL"
-  slice() {   # slice <file> <arch> <out>: the one architecture of a universal file, or the file itself when it is thin
-    lipo "$1" -thin "$2" -output "$3" 2>/dev/null || cp "$1" "$3"
-  }
-  for f in $(cd "$HERE/bin/publish/osx-arm64" && find . -type f \( -name '*.dylib' -o -name 'List2DiGiCo' \)); do
-    slice "$HERE/bin/publish/osx-arm64/$f" arm64 "$SL/a"
-    slice "$HERE/bin/publish/osx-x64/$f" x86_64 "$SL/x"
-    lipo -create "$SL/a" "$SL/x" -output "$PUB/$f"
-  done
-  rm -rf "$SL"
-else
-  publish "$RID"
-  PUB="$HERE/bin/publish/$RID"
-fi
+PUB="$HERE/bin/publish/$RID"
+rm -rf "$PUB"
+dotnet publish "$HERE/List2DiGiCo.App.csproj" -c Release -r "$RID" -p:UseAppHost=true -o "$PUB"
 
 APP="$HERE/bin/app/$RID/List2DiGiCo.app"
-rm -rf "$APP"
+rm -rf "$HERE/bin/app/$RID"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp -R "$PUB/." "$APP/Contents/MacOS/"
 sed "s/__VERSION__/$VERSION/g" "$HERE/macos/Info.plist" > "$APP/Contents/Info.plist"
@@ -45,10 +34,12 @@ if command -v codesign >/dev/null 2>&1; then
   # ad-hoc signature: enough to run on your own Macs. For other people's Macs sign with a Developer ID and notarize:
   #   codesign --force --deep --options runtime --entitlements macos/entitlements.plist --sign "Developer ID Application: ..." List2DiGiCo.app
   #   xcrun notarytool submit List2DiGiCo.zip --keychain-profile <profile> --wait && xcrun stapler staple List2DiGiCo.app
+  xattr -cr "$APP"   # stray Finder / quarantine attributes would end up in the signature
   codesign --force --deep --entitlements "$HERE/macos/entitlements.plist" --sign - "$APP"
-  ditto -c -k --keepParent "$APP" "$HERE/bin/app/$RID/List2DiGiCo-$VERSION-$RID.zip"
+  codesign --verify --deep --strict "$APP"
+  ditto -c -k --keepParent "$APP" "$HERE/bin/app/$RID/List2DiGiCo-$VERSION-mac-$LABEL.zip"
   echo "ad-hoc signed, zipped"
 else
   echo "codesign not available (not on a Mac). On the Mac: codesign --force --deep --sign - List2DiGiCo.app"
 fi
-echo "built $APP ($VERSION)"
+echo "built $APP ($VERSION, $LABEL)"

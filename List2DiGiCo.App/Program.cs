@@ -22,6 +22,8 @@ namespace List2DiGiCo.App
         public static void Main(string[] args)
         {
             AppLog.Init(args);
+            // legacy code pages (Excel ANSI CSV, Baltic 1257) referenced directly, so a trimmed Mac / Windows build always keeps them
+            System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
             if (args.Length > 0) StartFile = args[0];
             try { BuildAvaloniaApp().StartWithClassicDesktopLifetime(args); }
             catch (Exception ex) { AppLog.Crash("startup / main loop", ex, true); throw; }

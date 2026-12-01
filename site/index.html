@@ -46,7 +46,10 @@ code { font: 600 0.92em Inter, sans-serif; background: var(--deck-2); border: 1p
 .hero .lede { margin: 28px 0 0; max-width: 60ch; font-size: 19px; color: var(--dim); }
 .hero .lede strong { color: var(--text); font-weight: 600; }
 .dl { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 40px; }
-.btn { display: inline-flex; flex-direction: column; justify-content: center; min-height: 64px; padding: 10px 24px; border-radius: 12px; text-decoration: none; font: 600 17px "Inter Tight", sans-serif; }
+.btn { display: inline-flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 24px; border-radius: 12px; text-decoration: none; font: 600 17px "Inter Tight", sans-serif; }
+.btn > span { display: flex; flex-direction: column; }
+.btn .os { flex: none; width: 24px; height: 24px; fill: currentColor; }
+.btn:focus-visible { outline: 2px solid var(--lav); outline-offset: 3px; }
 .btn small { font: 400 13px Inter, sans-serif; opacity: 0.8; margin-top: 2px; }
 .btn.primary { background: var(--lav); color: var(--lav-ink); }
 .btn.primary:hover { background: #CDCDF7; }
@@ -152,11 +155,13 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: 
       <h1>The band's input list, ready on the console.</h1>
       <p class="lede">List2DiGiCo reads the input and output list you were sent, as a <strong>PDF, Excel or CSV</strong>, and writes a <strong>DiGiCo Quantum3 showfile</strong>: channel names, mic gain and 48V, filters, stereo pairs, monitor mixes and the stagebox patch. Load it on the desk and start the line check.</p>
       <div class="dl">
-        <a class="btn primary" href="downloads/__SETUP__">Download for Windows<small>Installer, __SETUP_MB__ MB</small></a>
-        <a class="btn ghost" href="downloads/__PORTABLE__">Portable version<small>Zip, no install, __PORTABLE_MB__ MB</small></a>
+        <a class="btn primary" href="downloads/__SETUP__"><svg class="os" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8.5v8.5H3zM12.5 3H21v8.5h-8.5zM3 12.5h8.5V21H3zM12.5 12.5H21V21h-8.5z"/></svg><span>Download for Windows<small>Installer, __SETUP_MB__ MB</small></span></a>
+        <a class="btn primary" href="downloads/__MACARM__"><svg class="os" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg><span>Download for macOS<small>Apple Silicon (M1 and later), __MACARM_MB__ MB</small></span></a>
+        <a class="btn ghost" href="downloads/__PORTABLE__"><span>Windows portable<small>Zip, no install, __PORTABLE_MB__ MB</small></span></a>
       </div>
       <p class="fine">Version __VERSION__ for Windows 10 and 11 (64-bit). No admin rights needed.
-        <span><a href="downloads/__MAC__">macOS preview</a> (Apple Silicon and Intel, not yet tested on a Mac).</span></p>
+        <span>Mac with an Intel processor? Get the <a href="downloads/__MACINTEL__">Intel version</a>. The Mac version is a preview.</span>
+      </p>
 
       <div class="desk" aria-label="Example: channels as they arrive on the console">
         <div class="ch" style="--c:var(--drums);--n:0"><b>01</b><span>Kick In</span><i>+13 dB</i></div>
@@ -255,7 +260,8 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: 
         <tbody>
           <tr><td><a class="file" href="downloads/__SETUP__">__SETUP__</a></td><td>Windows 10 / 11. Installs for your user, adds a Start menu entry and opens <code>.l2dg</code> projects.</td><td class="size">__SETUP_MB__ MB</td></tr>
           <tr><td><a class="file" href="downloads/__PORTABLE__">__PORTABLE__</a></td><td>Windows 10 / 11. Unzip anywhere and run <code>List2DiGiCo.exe</code>.</td><td class="size">__PORTABLE_MB__ MB</td></tr>
-          <tr><td><a class="file" href="downloads/__MAC__">__MAC__</a></td><td>macOS 12 or later, Apple Silicon and Intel. First build, not yet tested on a Mac.</td><td class="size">__MAC_MB__ MB</td></tr>
+          <tr><td><a class="file" href="downloads/__MACARM__">__MACARM__</a></td><td>macOS 12 or later on a Mac with Apple Silicon (M1 and later). Preview.</td><td class="size">__MACARM_MB__ MB</td></tr>
+          <tr><td><a class="file" href="downloads/__MACINTEL__">__MACINTEL__</a></td><td>macOS 12 or later on a Mac with an Intel processor. Preview.</td><td class="size">__MACINTEL_MB__ MB</td></tr>
         </tbody>
       </table>
       <p class="fine">Checksums: <a href="downloads/SHA256SUMS.txt">SHA256SUMS.txt</a></p>
@@ -274,7 +280,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: 
         <p>Unzip <code>__PORTABLE__</code> to any folder, for example on a USB stick, and run <code>List2DiGiCo.exe</code> inside it. Nothing is installed. The rule files are in the <code>config</code> folder next to the program.</p>
 
         <h3>"Windows protected your PC"</h3>
-        <p>The program isn't code-signed yet, so Windows SmartScreen may warn you the first time. Click <strong>More info</strong>, then <strong>Run anyway</strong>. On a Mac, right-click the app and choose <strong>Open</strong> the first time.</p>
+        <p>The program isn't code-signed yet, so Windows SmartScreen may warn you the first time. Click <strong>More info</strong>, then <strong>Run anyway</strong>. On a Mac, open the app once; when macOS says it can't check it, go to <strong>System Settings &gt; Privacy &amp; Security</strong> and click <strong>Open Anyway</strong> (macOS 14 and earlier: right-click the app and choose <strong>Open</strong>). Unzip with Finder.</p>
 
         <h3>Using it</h3>
         <ol>

@@ -374,7 +374,7 @@ namespace List2DiGiCo.App
 
             Func<string> target = () =>
             {
-                var n = string.Join("_", (name.Text ?? "").Trim().Split(Path.GetInvalidFileNameChars()));
+                var n = Ui.SafeFileName((name.Text ?? "").Trim());
                 var d = (dir.Text ?? "").Trim();
                 // a relative folder ("shows", "C:shows") would land wherever the app happened to start
                 return n.Length == 0 || d.Length == 0 || !Path.IsPathFullyQualified(d) ? null : Path.Combine(d, n + ProjectExt);
@@ -478,6 +478,7 @@ namespace List2DiGiCo.App
         /// <summary>Starts from an empty project, sets the template, imports the list and saves the project file.</summary>
         async Task CreateProject(string name, string template, string list, string path)
         {
+            if (!await MayReplaceProject(name)) return;
             if (_blankJson != null) Restore(ProjectData.FromJson(_blankJson));
             _projectPath = null; _openedShow = null; _matrixKeepPath = null; _matrixClearedPath = null;
             if (template != null && template != _templatePath) { _templatePath = template; TemplateChanged(); }
@@ -534,6 +535,7 @@ namespace List2DiGiCo.App
         /// <summary>Opens a project or showfile from the start screen; a list goes to the new-project form instead.</summary>
         async Task StartOpen(string path)
         {
+            if ((IsProjectFile(path) || path.EndsWith(".ses", StringComparison.OrdinalIgnoreCase)) && !await MayReplaceProject(Path.GetFileName(path))) return;
             if (IsProjectFile(path))
             {
                 if (!File.Exists(path)) { Recents.Remove(path); StartOpenView(); return; }

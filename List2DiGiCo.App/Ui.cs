@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -70,6 +71,14 @@ namespace List2DiGiCo.App
         }
 
         public static bool Mac { get { return OperatingSystem.IsMacOS(); } }
+
+        /// <summary><paramref name="name"/> as a file name every system accepts. macOS allows : ? * " | &lt; &gt; \, but a showfile
+        /// copied from there to a console USB stick or a Windows PC would then fail, so they become _ everywhere.</summary>
+        public static string SafeFileName(string name)
+        {
+            var bad = Path.GetInvalidFileNameChars().Concat("<>:\"/\\|?*").ToArray();
+            return string.Join("_", (name ?? "").Split(bad)).TrimEnd('.', ' ');
+        }
 
         /// <summary>A shortcut written for Windows ("Ctrl+Shift+S") as the platform shows it: Cmd on macOS.</summary>
         public static string Gesture(string g) { return g == null || !Mac ? g : g.Replace("Ctrl+", "Cmd+"); }
@@ -255,7 +264,7 @@ namespace List2DiGiCo.App
                 if (!Directory.Exists(dir) && Directory.Exists(old)) { Directory.CreateDirectory(Path.GetDirectoryName(dir)); Directory.Move(old, dir); }
                 var shipped = Path.Combine(dir, ".shipped");   // what the app last installed, to tell user edits from old defaults
                 Directory.CreateDirectory(shipped);
-                foreach (var f in Directory.GetFiles(bundled, "*.txt"))
+                foreach (var f in Directory.GetFiles(bundled, "*.txt").Where(p => !Path.GetFileName(p).StartsWith("._")))   // ._x.txt: signature data a non-Apple unzip leaves as files
                 {
                     var name = Path.GetFileName(f);
                     var t = Path.Combine(dir, name);

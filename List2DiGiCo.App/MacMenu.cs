@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 
@@ -16,6 +17,18 @@ namespace List2DiGiCo.App
         public static bool MenuJustRan { get { return (DateTime.UtcNow - _lastMenu).TotalMilliseconds < SameKeyMs; } }
         public static void KeyRan() { _lastKey = DateTime.UtcNow; }
 
+        /// <summary>The window's About action, set once the main window's menu exists.</summary>
+        public static Action About;
+
+        /// <summary>The app menu (next to the Apple menu) gets "About List2DiGiCo"; set at startup, before macOS builds that menu,
+        /// or Avalonia puts "About Avalonia" there.</summary>
+        public static void AppMenu(Application app)
+        {
+            var about = new NativeMenuItem { Header = "About List2DiGiCo" };
+            about.Click += (s, e) => { if (About != null) About(); };
+            NativeMenu.SetMenu(app, new NativeMenu { about });
+        }
+
         public static NativeMenu From(Menu menu)
         {
             var bar = new NativeMenu();
@@ -29,9 +42,18 @@ namespace List2DiGiCo.App
                     if (mi == null || Plain(mi.Header) == "Exit") continue;   // the app menu has Quit (Cmd+Q)
                     var ni = new NativeMenuItem { Header = Plain(mi.Header), Gesture = mi.InputGesture };
                     var src = mi;
+                    if (Plain(mi.Header).StartsWith("About "))
+                    {
+                        // About goes first in the app menu, as on every Mac app; without it Avalonia puts "About Avalonia" there
+                        About = () => src.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                        continue;
+                    }
                     ni.Click += (s, e) =>
                     {
                         if ((DateTime.UtcNow - _lastKey).TotalMilliseconds < SameKeyMs) return;
+                        // the system menu bar stays live while a dialog is open; the in-window menu would be blocked, so this one is too
+                        var w = TopLevel.GetTopLevel(src) as Window;
+                        if (w != null && w.OwnedWindows.Count > 0) { w.OwnedWindows[w.OwnedWindows.Count - 1].Activate(); return; }
                         _lastMenu = DateTime.UtcNow;
                         src.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                     };

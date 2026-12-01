@@ -54,8 +54,8 @@ namespace List2DiGiCo.App
             catch { _file = null; }
 
             var asm = typeof(AppLog).Assembly.GetName();
-            Info("---- start " + asm.Name + " " + asm.Version + " | " + Environment.OSVersion + " | .NET " + Environment.Version
-                 + " | " + (Environment.Is64BitProcess ? "x64" : "x86") + (args != null && args.Length > 0 ? " | args: " + string.Join(" ", args) : ""));
+            Info("---- start " + asm.Name + " " + asm.Version + " | " + (OperatingSystem.IsMacOS() ? "macOS " + Environment.OSVersion.Version : Environment.OSVersion.ToString()) + " | .NET " + Environment.Version
+                 + " | " + System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant() + (args != null && args.Length > 0 ? " | args: " + string.Join(" ", args) : ""));
 
             AppDomain.CurrentDomain.UnhandledException += (s, e) => Crash("process", e.ExceptionObject as Exception, true);
             TaskScheduler.UnobservedTaskException += (s, e) => { Error("background task", e.Exception); e.SetObserved(); };

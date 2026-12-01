@@ -52,7 +52,7 @@ namespace List2DiGiCo.App
     /// <summary>Close confirmation when the user has unsaved changes: Save, Cancel, or Quit without saving.</summary>
     public class UnsavedDialog : Dialog
     {
-        UnsavedDialog(string projectName, bool hasPath) : base("Unsaved changes", 510, 200)
+        UnsavedDialog(string projectName, bool hasPath, string opening) : base("Unsaved changes", 510, 200)
         {
             Height = double.NaN; SizeToContent = SizeToContent.Height; CanResize = false;
             Background = Ui.Bg;
@@ -66,12 +66,12 @@ namespace List2DiGiCo.App
                 Child = new TextBlock { Text = "!", Foreground = Ui.Amber, FontSize = 18, FontWeight = FontWeight.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
             };
             var name = string.IsNullOrWhiteSpace(projectName) ? "Untitled" : projectName;
-            var title = new TextBlock { Text = "Quit without saving?", FontFamily = Ui.Tight, FontSize = 18, FontWeight = FontWeight.Bold, Foreground = Ui.Ink };
+            var title = new TextBlock { Text = opening == null ? "Quit without saving?" : "Discard unsaved changes?", FontFamily = Ui.Tight, FontSize = 18, FontWeight = FontWeight.Bold, Foreground = Ui.Ink, TextWrapping = TextWrapping.Wrap };
             var msg = new TextBlock
             {
                 Text = hasPath
-                    ? "You have unsaved changes in \"" + name + "\". If you quit now, changes made since your last save will be lost."
-                    : "You have unsaved work in \"" + name + "\". Save it as a project (.l2dg) before quitting so you can reopen it later.",
+                    ? "You have unsaved changes in \"" + name + "\". If you " + (opening == null ? "quit" : "open \"" + opening + "\"") + " now, changes made since your last save will be lost."
+                    : "You have unsaved work in \"" + name + "\". Save it as a project (.l2dg) before " + (opening == null ? "quitting" : "opening \"" + opening + "\"") + " so you can reopen it later.",
                 FontSize = 13.5, Foreground = Ui.Dim, TextWrapping = TextWrapping.Wrap, LineHeight = 20
             };
 
@@ -80,9 +80,9 @@ namespace List2DiGiCo.App
             Grid.SetColumn(words, 1);
             bodyGrid.Children.Add(badge); bodyGrid.Children.Add(words);
 
-            var quit = Ui.Key("Quit without saving", () => Close(UnsavedChoice.Quit), "Close the app and discard unsaved changes", "danger");
+            var quit = Ui.Key(opening == null ? "Quit without saving" : "Don't save", () => Close(UnsavedChoice.Quit), opening == null ? "Close the app and discard unsaved changes" : "Discard unsaved changes and open " + opening, "danger");
             var cancel = Ui.Key("Cancel", () => Close(UnsavedChoice.Cancel), "Return to the app (Esc)");
-            var save = Ui.Key(hasPath ? "Save" : "Save…", () => Close(UnsavedChoice.Save), "Save project and quit", "lav");
+            var save = Ui.Key(hasPath ? "Save" : "Save…", () => Close(UnsavedChoice.Save), opening == null ? "Save project and quit" : "Save project, then open " + opening, "lav");
 
             var footGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
             var rightKeys = Ui.Row(8, cancel, save);
@@ -96,10 +96,10 @@ namespace List2DiGiCo.App
 
         protected override void OnEscape() { Close(UnsavedChoice.Cancel); }
 
-        public static Task<UnsavedChoice> Show(Window owner, string projectName, string projectPath)
+        public static Task<UnsavedChoice> Show(Window owner, string projectName, string projectPath, string opening = null)
         {
             var label = !string.IsNullOrEmpty(projectPath) ? System.IO.Path.GetFileNameWithoutExtension(projectPath) : projectName;
-            return new UnsavedDialog(label, !string.IsNullOrEmpty(projectPath)).ShowDialog<UnsavedChoice>(owner);
+            return new UnsavedDialog(label, !string.IsNullOrEmpty(projectPath), opening).ShowDialog<UnsavedChoice>(owner);
         }
     }
 

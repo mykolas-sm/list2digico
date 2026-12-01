@@ -1,10 +1,12 @@
-# Builds the macOS app on a GitHub-hosted Mac: List2DiGiCo.app for Apple Silicon, Intel and universal,
+# Builds the macOS app on a GitHub-hosted Mac: List2DiGiCo.app for Apple Silicon and for Intel,
 # ad-hoc signed and zipped, attached to the run as artifacts. Start it from the Actions tab (Run workflow)
 # (tags build the full release: release.yml).
 name: macOS build
 
 on:
   workflow_dispatch:
+  push:
+    branches: [ "mac-test/**" ]   # push a mac-test/... branch to build and smoke-test without a release
 
 jobs:
   build:
@@ -14,18 +16,16 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - name: Bundle (universal)
+      - name: Bundle (Apple Silicon and Intel)
         working-directory: List2DiGiCo.App
-        run: sh macos/bundle.sh universal
-      - name: Smoke test (the app starts and writes its start line)
-        continue-on-error: true   # hosted Macs have a window server, but a GUI start there is best-effort
+        run: sh macos/bundle.sh both
+      - name: Smoke test (starts, imports a list, no crash; Intel under Rosetta)
         working-directory: List2DiGiCo.App
-        run: |
-          APP=bin/app/universal/List2DiGiCo.app/Contents/MacOS/List2DiGiCo
-          ( "$APP" & echo $! > pid ) ; sleep 20 ; kill "$(cat pid)" || true
-          grep -h "start List2DiGiCo" ~/Library/Logs/List2DiGiCo/logs/app-*.log
-          ! ls ~/Library/Logs/List2DiGiCo/logs/crash-* 2>/dev/null
+        run: sh macos/smoke.sh osx-arm64 && sh macos/smoke.sh osx-x64
+      - name: Collect the zips
+        working-directory: List2DiGiCo.App
+        run: mkdir -p bin/zips && cp bin/app/*/*.zip bin/zips/
       - uses: actions/upload-artifact@v4
         with:
           name: List2DiGiCo-macOS
-          path: List2DiGiCo.App/bin/app/universal/*.zip
+          path: List2DiGiCo.App/bin/zips/*.zip

@@ -1,6 +1,6 @@
 # Pushing a tag like v1.2.0 builds every download and publishes them as a GitHub Release:
 #   Windows: List2DiGiCo-<version>-Setup.exe and the portable zip (installer/build-release.ps1)
-#   macOS:   List2DiGiCo-<version>-universal.zip (List2DiGiCo.App/macos/bundle.sh, ad-hoc signed)
+#   macOS:   List2DiGiCo-<version>-mac-apple-silicon.zip and -mac-intel.zip (List2DiGiCo.App/macos/bundle.sh, ad-hoc signed)
 # Release text: .github/release-notes/<tag>.md when it exists, otherwise GitHub's generated notes.
 name: Release
 
@@ -36,13 +36,19 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - name: Bundle (universal)
+      - name: Bundle (Apple Silicon and Intel)
         working-directory: List2DiGiCo.App
-        run: sh macos/bundle.sh universal
+        run: sh macos/bundle.sh both
+      - name: Smoke test (starts, imports a list, no crash; Intel under Rosetta)
+        working-directory: List2DiGiCo.App
+        run: sh macos/smoke.sh osx-arm64 && sh macos/smoke.sh osx-x64
+      - name: Collect the zips
+        working-directory: List2DiGiCo.App
+        run: mkdir -p bin/zips && cp bin/app/*/*.zip bin/zips/
       - uses: actions/upload-artifact@v4
         with:
           name: macos
-          path: List2DiGiCo.App/bin/app/universal/*.zip
+          path: List2DiGiCo.App/bin/zips/*.zip
 
   publish:
     needs: [windows, macos]
