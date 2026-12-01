@@ -207,7 +207,7 @@ namespace List2DiGiCo.App
                 row.Children.Add(outs);
                 if (!gr.Master)
                 {
-                    var keys = Ui.Row(3, Ui.Key("▲", () => MoveGroup(gi, -1), "Move up", "iconbtn"), Ui.Key("▼", () => MoveGroup(gi, 1), "Move down", "iconbtn"), Ui.Key("✕", () => DeleteGroup(gi), "Delete group", "quiet iconbtn"));
+                    var keys = Ui.Row(3, Ui.Key("▲", () => MoveGroup(gi, -1), "Move up", "iconbtn row"), Ui.Key("▼", () => MoveGroup(gi, 1), "Move down", "iconbtn row"), Ui.Key("✕", () => DeleteGroup(gi), "Delete group", "quiet iconbtn row"));
                     keys.VerticalAlignment = VerticalAlignment.Center;
                     Grid.SetColumn(keys, 4);
                     row.Children.Add(keys);
@@ -251,6 +251,7 @@ namespace List2DiGiCo.App
             gr.Children.Clear(); gr.RowDefinitions.Clear(); gr.ColumnDefinitions.Clear();
             gr.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(190)));
             foreach (var _ in _groups) gr.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(78)));
+            gr.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));   // spare width, so the row stripes run to the card edge
             gr.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
             for (int g = 0; g < _groups.Count; g++)
             {
@@ -268,7 +269,7 @@ namespace List2DiGiCo.App
                 if (i % 2 == 1)
                 {
                     var stripe = new Border { Background = alt, CornerRadius = new CornerRadius(5) };
-                    Grid.SetRow(stripe, i + 1); Grid.SetColumnSpan(stripe, _groups.Count + 1);
+                    Grid.SetRow(stripe, i + 1); Grid.SetColumnSpan(stripe, _groups.Count + 2);
                     gr.Children.Add(stripe);
                 }
                 var lbl = new TextBlock { Text = (r.Ch > 0 ? r.Ch.ToString("00") : "--") + "  " + r.ConsoleName(), FontSize = 13.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 4, 0), TextTrimming = TextTrimming.CharacterEllipsis };

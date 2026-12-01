@@ -82,7 +82,9 @@ namespace List2DiGiCo.App
                        "Pick a stagebox you built (Start, Build, Stageboxes) and the showfile gets its cards and socket names; the console shows them in Setup → Audio I/O.",
                 TextWrapping = TextWrapping.Wrap, Foreground = Ui.Dim, FontSize = 12.5, Margin = new Thickness(0, 0, 0, 6)
             };
-            var body = new ScrollViewer { Content = Ui.Col(12, intro, _list), Padding = new Thickness(22, 18), HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+            // the inset is a margin on the content (a ScrollViewer padding still let the intro run past the right edge)
+            var inner = Ui.Col(12, intro, _list); inner.Margin = new Thickness(22, 18);
+            var body = new ScrollViewer { Content = inner, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
             var types = Ui.Key("Edit stagebox types…", editTypes, "stageboxes.txt: name | inputs | outputs");
             var foot = Footer(types, new Border { Width = 200 }, Ui.Key("Cancel", () => Close(false)), Ui.Key("Apply", () => { Result = _racks; Close(true); }, null, "lav"));
             Content = Ui.Dock(null, body, foot);
@@ -92,20 +94,20 @@ namespace List2DiGiCo.App
         {
             var used = Ui.Toggle("In use", "green");
             used.IsChecked = r.Used; used.Width = 84;
-            var chip = new Border { Background = (IBrush)Application.Current.FindResource("LavGrad"), CornerRadius = new CornerRadius(10), Width = 74, Height = 44,
+            var chip = new Border { Background = (IBrush)Application.Current.FindResource("LavGrad"), CornerRadius = new CornerRadius(9), Width = 74, Height = 36, VerticalAlignment = VerticalAlignment.Bottom,
                 Child = new TextBlock { Text = r.Rack == "0" ? "Local" : "Port " + r.Rack, Foreground = Ui.Navy, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
-            var name = new TextBox { Text = r.Label, Watermark = r.Rack == "0" ? "Local" : "Rack " + r.Rack, Width = 170 };
+            var name = new TextBox { Text = r.Label, Watermark = r.Rack == "0" ? "Local" : "Rack " + r.Rack, Width = 170, Height = 36, VerticalContentAlignment = VerticalAlignment.Center };
             name.PropertyChanged += (s, e) => { if (e.Property == TextBox.TextProperty) r.Label = (name.Text ?? "").Trim(); };
             var boxes = new List<string> { "As in the template" };
             boxes.AddRange(_lib.Boxes.Select(b => b.ToString()));
-            var box = new ComboBox { ItemsSource = boxes, Width = 250, SelectedIndex = Math.Max(0, _lib.Boxes.FindIndex(b => b.Name == r.Box) + 1) };
+            var box = new ComboBox { ItemsSource = boxes, Width = 250, Height = 36, VerticalContentAlignment = VerticalAlignment.Center, SelectedIndex = Math.Max(0, _lib.Boxes.FindIndex(b => b.Name == r.Box) + 1) };
 
             var counts = new WrapPanel();
             var spins = new Dictionary<string, NumericUpDown>();
             foreach (var kind in r.Counts.Keys.OrderBy(k => k.StartsWith("out:")).ToList())
             {
                 int max = _max[r.Rack + "|" + kind];
-                var nud = new NumericUpDown { Minimum = 0, Maximum = max, Value = r.Counts[kind], Increment = 1, FormatString = "0", Width = 112, MinHeight = 32 };
+                var nud = new NumericUpDown { Minimum = 0, Maximum = max, Value = r.Counts[kind], Increment = 1, FormatString = "0", Width = 112, Height = 36 };
                 string k = kind;
                 nud.ValueChanged += (s, e) => r.Counts[k] = (int)(nud.Value ?? 0);
                 spins[kind] = nud;

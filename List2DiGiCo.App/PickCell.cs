@@ -227,6 +227,8 @@ namespace List2DiGiCo.App
             _cell = PickCell.ForValue(() => SelectedItem as string ?? "",
                 () => System.Linq.Enumerable.Select(_items, t => MainWindow.SockPick(new SockItem { Name = t, Text = t })),
                 it => { SelectedIndex = _items.IndexOf(it.Text); }, "choose");
+            // outside a grid the chip fills the picker (no cell inset), so it is as tall as the keys next to it
+            _cell.Margin = new Thickness(0); _cell.VerticalAlignment = VerticalAlignment.Stretch; _cell.CornerRadius = new CornerRadius(9);
             Child = _cell;
         }
 

@@ -141,7 +141,8 @@ namespace List2DiGiCo.App
 
         public static ToggleButton Toggle(string text, string cls = null)
         {
-            var t = new ToggleButton { Content = Caps(text, 0.8) };
+            var t = new ToggleButton { Content = text ?? "" };   // plain text, so the key font (not the TextBlock default) applies
+            Avalonia.Automation.AutomationProperties.SetName(t, text ?? "");
             t.Classes.Add("tog");
             if (cls != null) foreach (var c in cls.Split(' ')) t.Classes.Add(c);
             return t;

@@ -37,7 +37,7 @@ namespace List2DiGiCo.App
                     if (pathR == null) return b;
                     var t2 = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, FontSize = 13.5 };
                     t2.Bind(TextBlock.TextProperty, new Binding(pathR));
-                    var hint = new TextBlock { Text = "R name (optional)", Foreground = Ui.Dim, FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center };
+                    var hint = new TextBlock { Text = "R name", Foreground = Ui.Dim, FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center };
                     hint.Bind(Visual.IsVisibleProperty, new Binding(pathR) { Converter = Avalonia.Data.Converters.StringConverters.IsNullOrEmpty });
                     var b2 = new Border { Child = new Panel { Children = { hint, t2 } } };
                     b2.Classes.Add("typedbox");
@@ -53,7 +53,7 @@ namespace List2DiGiCo.App
                         tb.AttachedToVisualTree += (s, e) => { tb.Text = get(tb.DataContext); Dispatcher.UIThread.Post(() => { tb.Focus(); tb.SelectAll(); }); };
                         return tb;
                     }
-                    var tb2 = new TextBox { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 3), Padding = new Thickness(8, 4), MinHeight = 0, Tag = setR, Watermark = "R name (optional)" };
+                    var tb2 = new TextBox { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 3), Padding = new Thickness(8, 4), MinHeight = 0, Tag = setR, Watermark = "R name" };
                     tb2.Bind(Visual.IsVisibleProperty, new Binding("Stereo"));
                     var p = new StackPanel { Children = { tb, tb2 } };
                     p.AttachedToVisualTree += (s, e) =>

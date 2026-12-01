@@ -402,7 +402,14 @@ namespace List2DiGiCo.App
             var keys = Ui.Col(8,
                 Ui.Key("Up", () => Shift(-1), "Alt+Up"), Ui.Key("Down", () => Shift(1), "Alt+Down"),
                 Ui.Key("To top", () => Shift(-10000)), Ui.Key("To bottom", () => Shift(10000)));
-            foreach (var c in keys.Children.OfType<Button>()) c.HorizontalAlignment = HorizontalAlignment.Stretch;
+            foreach (var c in keys.Children.OfType<Button>()) { c.HorizontalAlignment = HorizontalAlignment.Stretch; c.HorizontalContentAlignment = HorizontalAlignment.Center; }
+            // number in a fixed column, so the names line up past 9
+            _list.ItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<string>((s, ns) =>
+            {
+                var parts = (s ?? "").Split(new[] { '\t' }, 2);
+                var num = new TextBlock { Text = parts[0], Width = 30, TextAlignment = TextAlignment.Right, Foreground = Ui.Dim, Margin = new Thickness(0, 0, 14, 0) };
+                return Ui.Row(0, num, new TextBlock { Text = parts.Length > 1 ? parts[1] : "" });
+            });
             var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,130"), ColumnSpacing = 12, Margin = new Thickness(16) };
             Grid.SetColumn(_list, 0); Grid.SetColumn(keys, 1); g.Children.Add(_list); g.Children.Add(keys);
             var hintText = new TextBlock { Text = hint, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(16, 14, 16, 0) };
@@ -418,7 +425,7 @@ namespace List2DiGiCo.App
 
         void Fill(int sel)
         {
-            _list.ItemsSource = _order.Select((o, i) => (i + 1).ToString().PadLeft(3) + "    " + _label(o)).ToList();
+            _list.ItemsSource = _order.Select((o, i) => (i + 1) + "\t" + _label(o)).ToList();
             if (_order.Count > 0) _list.SelectedIndex = Math.Max(0, Math.Min(_order.Count - 1, sel));
         }
 

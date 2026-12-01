@@ -49,7 +49,7 @@ namespace List2DiGiCo.App
             _hdr = new Border { CornerRadius = new CornerRadius(16, 16, 0, 0), Child = hg, Background = new SolidColorBrush(Ui.RoleColor("")) };
 
             // input section
-            _mic = new AutoCompleteBox { ItemsSource = lib.Mics.Select(m => m.Desc).Distinct().ToList(), FilterMode = AutoCompleteFilterMode.ContainsOrdinal, Watermark = "mic or DI", MinimumPrefixLength = 0 };
+            _mic = new AutoCompleteBox { ItemsSource = lib.Mics.Select(m => m.Desc).Distinct().ToList(), FilterMode = AutoCompleteFilterMode.ContainsOrdinal, Watermark = "mic or DI", MinimumPrefixLength = 0, Height = 36 };
             _mic.PropertyChanged += (s, e) => { if (e.Property == AutoCompleteBox.TextProperty) MicChanged(false); };
             _mic.LostFocus += (s, e) => MicChanged(true);
             _mic.KeyDown += (s, e) => { if (e.Key == Key.Enter) MicChanged(true); };
@@ -60,6 +60,8 @@ namespace List2DiGiCo.App
             _sock = PickCell.ForValue(() => _row == null || _row.Socket == null || _row.Socket.Name.Length == 0 ? "" : _row.Socket.Text, () => MainWindow.SockPicks(_sockItems),
                 it => { if (Can() && it.Value is SockItem) { _row.Socket = (SockItem)it.Value; Raise(Changed); } }, "not patched");
             _sock.HorizontalAlignment = HorizontalAlignment.Stretch;
+            // as tall as the 48V and HPF keys on the same line
+            _sock.Margin = new Thickness(0); _sock.Height = 36; _sock.CornerRadius = new CornerRadius(9);
             ToolTip.SetTip(_sock, "Rack socket this channel is patched from");
             _gain = new Knob("gain", -20, 60, 30, false, 1) { Ring = Color.Parse("#F2B233"), Format = v => (v > 0 ? "+" : "") + v.ToString("0", CultureInfo.InvariantCulture) + " dB" };
             _gain.ValueChanged += v => { if (Can()) { _row.Gain = Num.Fmt(v); Raise(Changed); } };
@@ -70,7 +72,7 @@ namespace List2DiGiCo.App
 
             var sockRow = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = 8 };
             Place(sockRow, _phantom, 0); Place(sockRow, _sock, 1);
-            var left = Ui.Col(6, Ui.Text("mic / DI", "label"), _mic, Ui.Text("socket", "label"), sockRow);
+            var left = Ui.Col(6, Ui.Text("Mic / DI", "label"), _mic, Ui.Text("Socket", "label"), sockRow);
             var inGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto"), ColumnSpacing = 14 };
             Place(inGrid, left, 0);
             Place(inGrid, Ui.Col(0, _gain), 1);
@@ -84,7 +86,7 @@ namespace List2DiGiCo.App
             var flat = Ui.Key("Flat", () => { if (_row == null) return; _eq.Eq = new EqState(); EqEdited(); }, "All four bands to 0 dB");
             var deflt = Ui.Key("Role default", RoleDefault, "HPF and EQ from the rules for this source");
             var eqHead = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto,Auto"), ColumnSpacing = 6 };
-            Place(eqHead, Ui.Text("equaliser", "label"), 0); Place(eqHead, _eqIn, 1); Place(eqHead, flat, 2); Place(eqHead, deflt, 3);
+            Place(eqHead, Ui.Text("Equaliser", "label"), 0); Place(eqHead, _eqIn, 1); Place(eqHead, flat, 2); Place(eqHead, deflt, 3);
             _eq = new EqView { Height = 210 };
             ToolTip.SetTip(_eq, "Drag a point: frequency + gain (Ctrl = frequency only). Wheel: Q. Double-click: flat band. Drag the HPF marker; double-click it to switch it in/out.");
             _eq.Changed += () =>
@@ -123,7 +125,7 @@ namespace List2DiGiCo.App
             _check = new TextBlock { Foreground = Ui.Amber, TextWrapping = TextWrapping.Wrap, FontSize = 12 };
 
             _body = Ui.Col(14,
-                Ui.Text("input", "label"), inGrid,
+                Ui.Text("Input", "label"), inGrid,
                 new Border { Height = 1, Background = Ui.Line },
                 eqHead, _eq, bands,
                 new Border { Height = 1, Background = Ui.Line },

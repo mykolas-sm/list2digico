@@ -11,7 +11,7 @@
     <LangVersion>latest</LangVersion>
     <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
-    <Version>1.2.1</Version>
+    <Version>1.2.2</Version>
     <ApplicationIcon>Assets/app.ico</ApplicationIcon>
     <NoWarn>$(NoWarn);CS0168;CS0219;CS0414;CS0649;CS8632;CS0618</NoWarn>
   </PropertyGroup>

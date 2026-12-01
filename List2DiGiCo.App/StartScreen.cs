@@ -230,11 +230,19 @@ namespace List2DiGiCo.App
             return row;
         }
 
+        /// <summary>Folder field plus its key, as wide as the other New project fields.</summary>
+        static Grid SaveRow(Control field, Control key)
+        {
+            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,8,Auto"), Width = 640, HorizontalAlignment = HorizontalAlignment.Left };
+            Grid.SetColumn(key, 2); g.Children.Add(field); g.Children.Add(key);
+            return g;
+        }
+
         static StackPanel Page(params Control[] items)
         {
             var p = Ui.Col(0, items);
             p.Margin = new Thickness(36, 8, 36, 36);
-            p.MaxWidth = 1100; p.HorizontalAlignment = HorizontalAlignment.Left;
+            p.MaxWidth = 1100; p.HorizontalAlignment = HorizontalAlignment.Center;   // centred in a wide window instead of leaving the right half empty
             return p;
         }
 
@@ -313,10 +321,18 @@ namespace List2DiGiCo.App
                 new TextBlock { Text = "Start", FontFamily = Ui.Tight, FontSize = 38, FontWeight = FontWeight.Bold, Foreground = Ui.Ink },
                 new TextBlock { Text = "From a band's input and output list to a Quantum showfile. Drop a list anywhere here to start a project with it.", FontSize = 14, Foreground = Ui.Dim, TextWrapping = TextWrapping.Wrap, MaxWidth = 640, HorizontalAlignment = HorizontalAlignment.Left });
             words.VerticalAlignment = VerticalAlignment.Center;
+            if (HasWork)
+            {
+                // back to the open project sits by the title, where it is seen without scrolling
+                var back = Ui.Key("Back to " + (_title.Length > 0 ? _title : "the open project"), HideStart, "Esc", "lav");
+                back.HorizontalAlignment = HorizontalAlignment.Left; back.Margin = new Thickness(0, 8, 0, 0);
+                words.Children.Add(back);
+            }
             var hero = Ui.Logo("logo-full.png", 112);
             Control head = hero != null ? (Control)Ui.Row(26, hero, words) : words;
             head.Margin = new Thickness(0, 16, 0, 34);
             var page = Page(head, tiles);
+            page.MaxWidth = 940 + 72;   // the three tiles plus the page margins
 
             var recent = Recents.Load().Take(5).ToList();
             if (recent.Count > 0)
@@ -326,12 +342,6 @@ namespace List2DiGiCo.App
                 list.MaxWidth = 940; list.HorizontalAlignment = HorizontalAlignment.Left; list.Width = 940;
                 page.Children.Add(new TextBlock { Text = "Recent projects", FontSize = 15, Foreground = Ui.Label, Margin = new Thickness(0, 40, 0, 10) });
                 page.Children.Add(list);
-            }
-            if (HasWork)
-            {
-                var back = Ui.Key("Back to " + (_title.Length > 0 ? _title : "the open project"), HideStart, "Esc", "lav");
-                back.HorizontalAlignment = HorizontalAlignment.Left; back.Margin = new Thickness(0, 34, 0, 0);
-                page.Children.Add(back);
             }
             StartView(page, p =>
             {
@@ -346,7 +356,7 @@ namespace List2DiGiCo.App
         void StartNew(string listFile)
         {
             string list = listFile, template = null;
-            var name = new TextBox { Watermark = "e.g. Band name, tour or venue", Width = 520, HorizontalAlignment = HorizontalAlignment.Left, FontSize = 15 };
+            var name = new TextBox { Watermark = "e.g. Band name, tour or venue", Width = 640, Height = 36, VerticalContentAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left, FontSize = 15 };
             if (listFile != null) name.Text = Path.GetFileNameWithoutExtension(listFile);
 
             var builtIn = Ui.Toggle("Quantum3, built-in session");
@@ -357,7 +367,7 @@ namespace List2DiGiCo.App
             var listName = new TextBlock { FontSize = 14.5, Foreground = Ui.Ink };
             var listSub = new TextBlock { FontSize = 12, Foreground = Ui.Dim };
             var listClear = Ui.Key("Remove", () => { }, null, "danger");
-            var dir = new TextBox { Text = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "List2DiGiCo"), Width = 520 };
+            var dir = new TextBox { Text = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "List2DiGiCo"), Height = 36, VerticalContentAlignment = VerticalAlignment.Center };
             var saveAs = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap };
             var err = new TextBlock { FontSize = 13, Foreground = Ui.Red, IsVisible = false, TextWrapping = TextWrapping.Wrap };
             var create = Ui.Key("Create project", () => { }, "Ctrl+Enter", "lav");
@@ -453,7 +463,7 @@ namespace List2DiGiCo.App
                 tplText,
                 new Border { Height = 22 },
                 Field("Input / output list", zone),
-                Field("Save in", Ui.Row(8, dir, browse)),
+                Field("Save in", SaveRow(dir, browse)),
                 saveAs,
                 err,
                 Ui.Row(8, Ui.Key("Cancel", StartHome), create));
@@ -491,7 +501,7 @@ namespace List2DiGiCo.App
             var left = Ui.Col(2, new TextBlock { Text = "Recent", FontSize = 15, Foreground = Ui.Label, Margin = new Thickness(14, 0, 0, 10) });
             if (recent.Count == 0) left.Children.Add(new TextBlock { Text = "Projects you open or save show up here.", FontSize = 13, Foreground = Ui.Dim, Margin = new Thickness(14, 0, 0, 0), TextWrapping = TextWrapping.Wrap });
             foreach (var r in recent) left.Children.Add(RecentRow(r, StartOpenView));
-            var leftCard = new Border { Child = left, Width = 380, Padding = new Thickness(8, 18, 8, 12), CornerRadius = new CornerRadius(16), Background = Ui.Panel, BorderBrush = Ui.Line, BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Top };
+            var leftCard = new Border { Child = left, Width = 380, Padding = new Thickness(8, 18, 8, 12), CornerRadius = new CornerRadius(16), Background = Ui.Panel, BorderBrush = Ui.Line, BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Stretch };
 
             var openKey = Ui.Key("Open a project file…", async () => await PickAndOpen(false), "Ctrl+O", "lav");
             var sesKey = Ui.Key("Open a Quantum showfile…", async () => await PickAndOpen(true), "Read an existing .ses: its channels, auxes and groups fill the pages");
@@ -500,11 +510,11 @@ namespace List2DiGiCo.App
                 new TextBlock { Text = "Drop a .l2dg project here", FontSize = 16, Foreground = Ui.Ink, HorizontalAlignment = HorizontalAlignment.Center },
                 Ui.Row(8, openKey, sesKey)), 300);
             ((Control)((StackPanel)zone.Children[1]).Children[0]).HorizontalAlignment = HorizontalAlignment.Center;
-            zone.MinWidth = 520;
+            zone.MinWidth = 520; zone.MinHeight = 300; zone.Height = double.NaN;   // grows to the recent card's height
 
             var body = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,24,*") };
             Grid.SetColumn(zone, 2);
-            zone.VerticalAlignment = VerticalAlignment.Top;
+            zone.VerticalAlignment = VerticalAlignment.Stretch;   // the recent card and the drop zone share one height
             body.Children.Add(leftCard); body.Children.Add(zone);
             StartView(Page(ViewHead("Open project", "Pick up where you left off, or open a project or showfile from disk.", StartHome), body), async p => await StartOpen(p));
         }
@@ -629,7 +639,7 @@ namespace List2DiGiCo.App
             rows.Children.Clear();
             var head = MicGrid(new TextBlock { Text = "Name", Foreground = Ui.Label, FontSize = 12.5 }, new TextBlock { Text = "Matches in the list", Foreground = Ui.Label, FontSize = 12.5 },
                 new TextBlock { Text = "Gain", Foreground = Ui.Label, FontSize = 12.5 }, new TextBlock { Text = "48V", Foreground = Ui.Label, FontSize = 12.5 }, new Border());
-            head.Margin = new Thickness(40, 8, 14, 6);
+            head.Margin = new Thickness(42, 8, 14, 6);   // lines up with the rows: indent 26 + tree line 2 + padding 14
             rows.Children.Add(head);
             var groups = MicGroups();
             if (groups.Count == 0) { rows.Children.Add(new TextBlock { Text = "No preset matches. Clear the search or pick All.", Foreground = Ui.Dim, FontSize = 13, Margin = new Thickness(14, 10, 0, 0) }); return; }
@@ -651,9 +661,8 @@ namespace List2DiGiCo.App
                 {
                     var m = _lib.Mics[i];
                     int at = i;
-                    var edit = Ui.Key("Edit", async () => await EditMic(at), null, "quiet");
-                    var del = Ui.Key("Delete", async () => await DeleteMic(at), "Delete this preset", "danger");
-                    edit.MinHeight = del.MinHeight = 30; edit.Padding = del.Padding = new Thickness(10, 2);
+                    var edit = Ui.Key("Edit", async () => await EditMic(at), null, "quiet row");
+                    var del = Ui.Key("Delete", async () => await DeleteMic(at), "Delete this preset", "danger row");
                     var line = MicGrid(
                         new TextBlock { Text = m.Desc, Foreground = Ui.Ink, FontSize = 14, TextTrimming = TextTrimming.CharacterEllipsis },
                         new TextBlock { Text = PresetDialog.Words(m.Pattern.ToString()), Foreground = Ui.Dim, FontSize = 12.5, TextTrimming = TextTrimming.CharacterEllipsis },
@@ -668,9 +677,9 @@ namespace List2DiGiCo.App
 
         static Grid MicGrid(Control name, Control match, Control gain, Control ph, Control keys)
         {
-            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("280,*,70,50,Auto") };
+            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("280,*,70,50,104") };   // fixed key column, so the header (no keys) lines up with the rows
             var cs = new[] { name, match, gain, ph, keys };
-            for (int i = 0; i < cs.Length; i++) { Grid.SetColumn(cs[i], i); cs[i].VerticalAlignment = VerticalAlignment.Center; if (i < 4) cs[i].Margin = new Thickness(0, 0, 12, 0); g.Children.Add(cs[i]); }
+            for (int i = 0; i < cs.Length; i++) { Grid.SetColumn(cs[i], i); cs[i].VerticalAlignment = VerticalAlignment.Center; if (i < 4) cs[i].Margin = new Thickness(0, 0, 12, 0); else cs[i].HorizontalAlignment = HorizontalAlignment.Right; g.Children.Add(cs[i]); }
             return g;
         }
 

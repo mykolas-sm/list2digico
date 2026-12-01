@@ -98,8 +98,9 @@
       <Setter Property="BorderBrush" Value="#363D58" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="9" />
-      <Setter Property="Padding" Value="14,7" />
-      <Setter Property="MinHeight" Value="36" />
+      <Setter Property="Padding" Value="16,0" />
+      <Setter Property="Height" Value="36" />
+      <Setter Property="MinWidth" Value="36" />
       <Setter Property="FontFamily" Value="{StaticResource TightFont}" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="FontSize" Value="14" />
@@ -133,7 +134,7 @@
       <Setter Property="Background" Value="{StaticResource LavGrad}" />
       <Setter Property="BorderBrush" Value="Transparent" />
       <Setter Property="Foreground" Value="{StaticResource Navy}" />
-      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style Selector="Button.lav:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{StaticResource LavenderHover}" />
@@ -144,7 +145,7 @@
       <Setter Property="Background" Value="{StaticResource Green}" />
       <Setter Property="BorderBrush" Value="Transparent" />
       <Setter Property="Foreground" Value="White" />
-      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style Selector="Button.go:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="#22903F" />
@@ -156,7 +157,7 @@
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="Foreground" Value="#FF6B7C" />
       <Setter Property="BorderBrush" Value="{StaticResource Red}" />
-      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style Selector="Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{StaticResource Red}" />
@@ -173,9 +174,9 @@
 
     <!-- top bar: compact keys and the menu -->
     <Style Selector="Button.bar">
-      <Setter Property="MinHeight" Value="32" />
-      <Setter Property="Padding" Value="12,4" />
-      <Setter Property="FontSize" Value="13" />
+      <Setter Property="Height" Value="32" />
+      <Setter Property="Padding" Value="14,0" />
+      <Setter Property="FontSize" Value="13.5" />
       <Setter Property="CornerRadius" Value="8" />
     </Style>
     <Style Selector="Menu.addon-top > MenuItem">
@@ -216,12 +217,17 @@
       <Setter Property="Foreground" Value="{StaticResource Ink}" />
     </Style>
     <Style Selector="Button.iconbtn">
-      <Setter Property="Padding" Value="8,4" />
-      <Setter Property="MinHeight" Value="30" />
-      <Setter Property="MinWidth" Value="30" />
-      <Setter Property="FontSize" Value="13" />
-      <Setter Property="CornerRadius" Value="7" />
+      <Setter Property="Padding" Value="10,0" />
+      <Setter Property="MinWidth" Value="36" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <!-- keys inside a table row (trash, move up / down): the same height as the row's fields and chips -->
+    <Style Selector="Button.key.row">
+      <Setter Property="Height" Value="26" />
+      <Setter Property="MinWidth" Value="26" />
+      <Setter Property="Padding" Value="7,0" />
+      <Setter Property="FontSize" Value="12.5" />
+      <Setter Property="CornerRadius" Value="6" />
     </Style>
 
     <!-- bottom "+ Channel" / "+ Mix" / "+ Matrix output" action row -->
@@ -230,12 +236,6 @@
     <Style Selector="Border.addline">
       <Setter Property="Padding" Value="0" />
       <Setter Property="Margin" Value="16,4,16,16" />
-    </Style>
-    <Style Selector="Button.addkey">
-      <Setter Property="MinHeight" Value="30" />
-      <Setter Property="Padding" Value="14,4" />
-      <Setter Property="FontSize" Value="13.5" />
-      <Setter Property="CornerRadius" Value="8" />
     </Style>
 
     <Style Selector="Button.addrow">
@@ -300,11 +300,12 @@
       <Setter Property="Foreground" Value="#CBD0E6" />
       <Setter Property="BorderBrush" Value="#343B54" />
       <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="8" />
-      <Setter Property="Padding" Value="10,4" />
-      <Setter Property="MinHeight" Value="30" />
+      <Setter Property="CornerRadius" Value="9" />
+      <Setter Property="Padding" Value="16,0" />
+      <Setter Property="Height" Value="36" />
       <Setter Property="FontFamily" Value="{StaticResource TightFont}" />
-      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
       <Setter Property="Cursor" Value="Hand" />
@@ -328,9 +329,10 @@
       <Setter Property="Foreground" Value="White" />
     </Style>
     <Style Selector="ToggleButton.tog.small">
-      <Setter Property="MinHeight" Value="26" />
-      <Setter Property="Padding" Value="8,2" />
+      <Setter Property="Height" Value="26" />
+      <Setter Property="Padding" Value="8,0" />
       <Setter Property="FontSize" Value="11.5" />
+      <Setter Property="FontWeight" Value="Bold" />
       <Setter Property="CornerRadius" Value="6" />
     </Style>
 

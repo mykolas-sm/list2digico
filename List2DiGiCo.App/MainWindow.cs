@@ -351,8 +351,8 @@ namespace List2DiGiCo.App
                 t.HorizontalAlignment = HorizontalAlignment.Center;
                 return t;
             }));
-            _gIn.Columns.Add(TypedCol(_gIn, "Gain dB", "Gain", 78, o => ((InRow)o).Gain, (o, v) => ((InRow)o).Gain = v, "Analog gain, -20 to +60 dB", mono: true));
-            _gIn.Columns.Add(TypedCol(_gIn, "HPF Hz", "Hpf", 76, o => ((InRow)o).Hpf, (o, v) => ((InRow)o).Hpf = v, "20 to 1000 Hz, or off", mono: true));
+            _gIn.Columns.Add(TypedCol(_gIn, "Gain dB", "Gain", 84, o => ((InRow)o).Gain, (o, v) => ((InRow)o).Gain = v, "Analog gain, -20 to +60 dB", mono: true));
+            _gIn.Columns.Add(TypedCol(_gIn, "HPF Hz", "Hpf", 80, o => ((InRow)o).Hpf, (o, v) => ((InRow)o).Hpf = v, "20 to 1000 Hz, or off", mono: true));
             _gIn.Columns.Add(TemplateCol<InRow>("EQ", 92, r => { var m = new MiniEq { Margin = new Thickness(6, 0), VerticalAlignment = VerticalAlignment.Center, Cursor = new Cursor(StandardCursorType.Hand) }; ToolTip.SetTip(m, "Click to edit HPF and EQ in the channel strip"); m.PointerPressed += (s, e) => ShowStrip(true); return m; }));
             _gIn.Columns.Add(PickCol("Role", 112, () => new PickCell("Role", o => _lib.Roles.Select(x => x.Role).Distinct().Select(x => new PickItem { Text = x, Value = x }),
                 (o, it) => { foreach (var r in Targets((InRow)o)) RoleChosen(r, (string)it.Value); BulkStatus((InRow)o, "role " + it.Value); }, "+ Add role…", o => AddRole((InRow)o), "none")));
@@ -387,7 +387,12 @@ namespace List2DiGiCo.App
             var stripKey = Ui.Toggle("Channel strip");
             stripKey.IsChecked = false; side.IsVisible = false; _stripKey = stripKey;
             stripKey.MinHeight = 36;
-            stripKey.IsCheckedChanged += (s, e) => side.IsVisible = stripKey.IsChecked == true;
+            stripKey.IsCheckedChanged += (s, e) =>
+            {
+                side.IsVisible = stripKey.IsChecked == true;
+                // an empty strip says nothing: open it on the first channel when none is selected
+                if (side.IsVisible && _gIn.SelectedIndex < 0 && _inRows.Count > 0) _gIn.SelectedIndex = 0;
+            };
             ToolTip.SetTip(stripKey, "Show or hide the channel strip (EQ, gain, HPF of the selected channel)");
             var moreMenu = new MenuFlyout();
             var miOrder = new MenuItem { Header = "Channel order…" };
@@ -473,7 +478,7 @@ namespace List2DiGiCo.App
             _mx = new MixFaders();
             _mx.Edited += () => _mixEdited = true;
             _mixEmpty = Hint("Open an input and an output list to build the monitor mixes.");
-            _mixEmpty.Margin = new Thickness(20);
+            _mixEmpty.Margin = new Thickness(20); _mixEmpty.HorizontalAlignment = HorizontalAlignment.Center; _mixEmpty.VerticalAlignment = VerticalAlignment.Center;
             _pre = Ui.Toggle("Pre-fader sends", "green");
             _pre.IsChecked = true;
             _pre.MinHeight = 36;
@@ -527,8 +532,8 @@ namespace List2DiGiCo.App
 
         Control PatchPage()
         {
-            _cbInStart = new IndexPick { Width = 175 };
-            _cbOutStart = new IndexPick { Width = 175 };
+            _cbInStart = new IndexPick { Width = 175, Height = 36 };   // the height of the Auto patch key beside it
+            _cbOutStart = new IndexPick { Width = 175, Height = 36 };
             FillStarts();
 
             // Left: editable Input Patch grid (bound live to _inRows)
@@ -551,7 +556,7 @@ namespace List2DiGiCo.App
             }));
             _gPatchIn.Columns.Add(TypedCol(_gPatchIn, "Notes", "Notes", 0, o => ((InRow)o).Notes, (o, v) => ((InRow)o).Notes = v, "Stage / patch notes"));
             _gPatchIn.Columns.Add(WarnCol<InRow>());
-            HoldWidths(_gPatchIn, 120);
+            HoldWidths(_gPatchIn, 72);
             _gPatchIn.ItemsSource = _inRows;
 
             // Right: editable Output Patch grid (bound live to _outRows)
@@ -560,13 +565,13 @@ namespace List2DiGiCo.App
             WireTyped(_gPatchOut);
             TallRows(_gPatchOut);
             _gPatchOut.Columns.Add(TemplateCol<OutRow>("Aux", 70, r => Chip("Aux", "#3A4A8C")));
-            _gPatchOut.Columns.Add(TypedCol(_gPatchOut, "Signal", "Name", 144, o => ((OutRow)o).Name, (o, v) => ((OutRow)o).Name = v, "Mix name (syncs with Outputs)",
+            _gPatchOut.Columns.Add(TypedCol(_gPatchOut, "Signal", "Name", 132, o => ((OutRow)o).Name, (o, v) => ((OutRow)o).Name = v, "Mix name (syncs with Outputs)",
                 "NameR", o => ((OutRow)o).NameR, (o, v) => ((OutRow)o).NameR = v));
-            _gPatchOut.Columns.Add(PickCol("Socket", 215, OutSocketsCell));
+            _gPatchOut.Columns.Add(PickCol("Socket", 196, OutSocketsCell));
             _gPatchOut.Columns.Add(StCol<OutRow>("Stereo mix: one aux on two output sockets (names follow the L / R scheme, as on Outputs)"));
             _gPatchOut.Columns.Add(TypedCol(_gPatchOut, "Notes", "Notes", 0, o => ((OutRow)o).Notes, (o, v) => ((OutRow)o).Notes = v, "Output / stage notes"));
             _gPatchOut.Columns.Add(WarnCol<OutRow>());
-            HoldWidths(_gPatchOut, 120);
+            HoldWidths(_gPatchOut, 72);
             _gPatchOut.ItemsSource = _outRows;
 
             var inHead = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(Ui.Space, Ui.Space, Ui.Space, Ui.Gap) };
@@ -657,14 +662,14 @@ namespace List2DiGiCo.App
                 host.Children.Add(cb);
             };
 
-            var grpInputs = Ui.Col(4, Ui.Text("INPUTS & PATCH", "label"));
+            var grpInputs = Ui.Col(4, Ui.Text("Inputs & patch", "label"));
             addOpt(grpInputs, "names", "Channel names", "Write channel names onto strips");
             addOpt(grpInputs, "eq", "HPF & EQ", "Write filters and 4-band EQ settings");
             addOpt(grpInputs, "patch", "Socket patch", "Patch input and output sockets");
             addOpt(grpInputs, "preamp", "Preamp gain & 48V", "Set analog gain and phantom on patched sockets");
             addOpt(grpInputs, "pan", "Pan L / R pairs", "Hard-pan mono channels ending in L / R");
 
-            var grpConsole = Ui.Col(4, Ui.Text("MIXES & CONSOLE", "label"));
+            var grpConsole = Ui.Col(4, Ui.Text("Mixes & console", "label"));
             addOpt(grpConsole, "auxnames", "Aux names & widths", "Write mix names and mono/stereo widths");
             addOpt(grpConsole, "sends", "Monitor mix sends", "Write all levels from the Mixes page");
             addOpt(grpConsole, "faders", "Faders at 0 dB", "Set input and aux faders to 0 dB");
@@ -693,15 +698,15 @@ namespace List2DiGiCo.App
             Func<Border> hdiv = () => new Border { Height = 1, Background = Ui.Line, Margin = new Thickness(0, 4) };
 
             var secStruct = Ui.Col(8,
-                Ui.Text("SESSION STRUCTURE", "label"),
+                Ui.Text("Session structure", "label"),
                 _lblStructure,
                 Ui.Key("Edit structure…", EditStructure, "Channel/bus counts, sample rate, title (Ctrl+T)"));
             var secTpl = Ui.Col(8,
-                Ui.Text("BASE TEMPLATE", "label"),
+                Ui.Text("Base template", "label"),
                 _lblTemplate,
                 Ui.Row(8, Ui.Key("Choose template…", PickTemplate), Ui.Key("Built-in default", () => { _templatePath = Paths.TemplatePath; TemplateChanged(); }, null, "quiet")));
             var secProj = Ui.Col(8,
-                Ui.Text("PROJECT FILE (.L2DG)", "label"),
+                Ui.Text("Project file (.l2dg)", "label"),
                 new TextBlock { Text = "Saves your lists, mixes, groups, matrix, and stageboxes to reopen later.", TextWrapping = TextWrapping.Wrap, Foreground = Ui.Dim, FontSize = 12.5 },
                 Ui.Row(8,
                     Ui.Key("Save project", () => SaveProject(false), "Ctrl+Shift+S", "lav"),
@@ -895,8 +900,7 @@ namespace List2DiGiCo.App
             else { BuildMix(); _mixEdited = _inputs.Count > 0 && _outputs.Count > 0; }
             BuildPatch();
             UpdateSummary();
-            ShowPage(0);
-            if (_inRows.Count > 0) _gIn.SelectedIndex = 0;
+            ShowPage(0);   // nothing selected: a freshly imported list shows no ticked row
             Status(string.Format("{0}: {1} inputs, {2} output mixes. {3} channel(s) need a look (Check column).", source, _inputs.Count, _outputs.Count, _inputs.Count(r => r.Check.Length > 0)));
             return true;
         }
@@ -947,7 +951,8 @@ namespace List2DiGiCo.App
             foreach (var r in _inputs) { var v = new InRow(r); v.Edited += InputEdited; _inRows.Add(v); }
             _gIn.ItemsSource = _inRows;
             if (_gPatchIn != null) _gPatchIn.ItemsSource = _inRows;
-            if (_inRows.Count > 0) { _gIn.SelectedIndex = Math.Max(0, Math.Min(_inRows.Count - 1, sel)); _gIn.ScrollIntoView(_gIn.SelectedItem, null); }
+            // keep the selection the user had; never invent one (a ticked first row looks like a mistake)
+            if (_inRows.Count > 0 && sel >= 0) { _gIn.SelectedIndex = Math.Min(_inRows.Count - 1, sel); _gIn.ScrollIntoView(_gIn.SelectedItem, null); }
             _strip.Bind(_gIn.SelectedItem as InRow);
         }
 
@@ -1317,6 +1322,7 @@ namespace List2DiGiCo.App
             if (_inputs.Count > 0 && _outputs.Count > 0) _mixEdited = true;
             _mx.SetData(rows.ToList(), _outputs.ToList(), _inputs.Select(r => r.Role).ToList());
             _mixEmpty.IsVisible = rows.Count == 0 || _outputs.Count == 0;
+            _mx.IsVisible = !_mixEmpty.IsVisible;   // the hint replaces the faders instead of lying on top of them
         }
 
         /// <param name="keep">typed levels to show instead of the rules' (from a project or undo); used only when its size fits</param>
@@ -1339,6 +1345,7 @@ namespace List2DiGiCo.App
             _mixOutRef = _outputs.ToList();
             _mx.SetData(rows.ToList(), _outputs.ToList(), _inputs.Select(r => r.Role).ToList());
             _mixEmpty.IsVisible = rows.Count == 0 || _outputs.Count == 0;
+            _mx.IsVisible = !_mixEmpty.IsVisible;   // the hint replaces the faders instead of lying on top of them
         }
 
         double[,] ReadMix()

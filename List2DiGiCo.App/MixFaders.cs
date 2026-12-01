@@ -172,7 +172,7 @@ namespace List2DiGiCo.App
 
         public MixFaders()
         {
-            _pick = new ComboBox { MinWidth = 300, MaxDropDownHeight = 480, VerticalAlignment = VerticalAlignment.Center };
+            _pick = new ComboBox { MinWidth = 300, Height = 36, MaxDropDownHeight = 480, VerticalAlignment = VerticalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center };
             _pick.SelectionChanged += (s, e) => { if (!_loading && _pick.SelectedIndex >= 0) { _col = _pick.SelectedIndex; Refresh(); FillCopy(); } };
             var prev = Ui.Key("‹", () => Step(-1), "Previous mix", "iconbtn");
             var next = Ui.Key("›", () => Step(1), "Next mix", "iconbtn");
