@@ -80,7 +80,8 @@ namespace List2DiGiCo.App
 
         public string PresetName { get { return (_name.Text ?? "").Trim().Replace("|", "/"); } }
 
-        static string Rx(string words)
+        /// <summary>Comma-separated match words to the rule-file pattern.</summary>
+        public static string Rx(string words)
         {
             var parts = (words ?? "").Split(',').Select(w => Library.Norm(w)).Where(w => w.Length > 0)
                 .Select(w => Regex.Escape(w).Replace("\\ ", " ?").Replace("|", "\\|"));

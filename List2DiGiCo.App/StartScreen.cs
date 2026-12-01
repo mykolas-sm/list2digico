@@ -633,17 +633,12 @@ namespace List2DiGiCo.App
             var openAll = Ui.Key("Unfold all", () => { _micFolded.Clear(); FillMics(rows); }, null, "quiet");
             find.TextChanged += (s, e) => { _micFind = (find.Text ?? "").Trim(); FillMics(rows); };
             var filters = new WrapPanel();
-            foreach (var c in new Control[] { find, kinds, Ui.Row(6, byBrand, byType), Ui.Row(6, foldAll, openAll) }) { c.Margin = new Thickness(0, 0, 18, 10); filters.Children.Add(c); }
+            // the save message sits after the fold keys, so showing it never moves the list under the pointer
+            _micMsg = new TextBlock { FontSize = 12.5, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 520, IsVisible = false, VerticalAlignment = VerticalAlignment.Center };
+            foreach (var c in new Control[] { find, kinds, Ui.Row(6, byBrand, byType), Ui.Row(6, foldAll, openAll), _micMsg }) { c.Margin = new Thickness(0, 0, 18, 10); filters.Children.Add(c); }
             FillMics(rows);
-            var add = Ui.Key("Add mic or DI…", async () =>
-            {
-                var d = new PresetDialog(false, "", _lib, null);
-                if (!await d.ShowDialog<bool>(this)) return;
-                try { PresetDialog.Save(_configDir, false, d.Line); ReloadLib(); StartMics(); }
-                catch (Exception ex) { await Error(ex); }
-            }, null, "lav");
-            add.HorizontalAlignment = HorizontalAlignment.Left; add.Margin = new Thickness(0, 0, 0, 18);
-            var note = new TextBlock { Text = "The first preset whose words appear in a list's mic column wins, so the list is read top to bottom. Saved in " + Path.Combine(_configDir, "mics.txt") + ".", FontSize = 12, Foreground = Ui.Dim, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 16, 0, 0) };
+            var add = AddMicRow();
+            var note = new TextBlock { Text = "Click a name, the words, or the gain to change it: Enter or clicking elsewhere saves, Esc undoes. The first preset whose words appear in a list's mic column wins, so the list is read top to bottom. Saved in " + Path.Combine(_configDir, "mics.txt") + ".", FontSize = 12, Foreground = Ui.Dim, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 16, 0, 0) };
             var page = Page(ViewHead("Microphone / DI database", _lib.Mics.Count + " presets. A channel whose mic matches one gets its analog gain and 48V.", StartBuild), add, filters, rows, note);
             page.Width = 980;
             StartView(page, null);
@@ -691,37 +686,120 @@ namespace List2DiGiCo.App
                 int n = 0;
                 foreach (var i in g)
                 {
-                    var m = _lib.Mics[i];
-                    int at = i;
-                    var edit = Ui.Key("Edit", async () => await EditMic(at), null, "quiet row");
-                    var del = Ui.Key("Delete", async () => await DeleteMic(at), "Delete this preset", "danger row");
-                    var line = MicGrid(
-                        new TextBlock { Text = m.Desc, Foreground = Ui.Ink, FontSize = 14, TextTrimming = TextTrimming.CharacterEllipsis },
-                        new TextBlock { Text = PresetDialog.Words(m.Pattern.ToString()), Foreground = Ui.Dim, FontSize = 12.5, TextTrimming = TextTrimming.CharacterEllipsis },
-                        new TextBlock { Text = Num.Fmt(m.Gain) + " dB", FontFamily = Ui.Tight, FontWeight = FontWeight.SemiBold, Foreground = Ui.Ink, FontSize = 13.5 },
-                        new TextBlock { Text = m.Phantom ? "48V" : "", Foreground = Ui.Red, FontSize = 12.5, FontWeight = FontWeight.SemiBold },
-                        Ui.Row(6, edit, del));
                     // indented under the group, with a tree line on the left
-                    rows.Children.Add(new Border { Child = line, Padding = new Thickness(14, 5), Margin = new Thickness(26, 0, 0, 0), CornerRadius = new CornerRadius(0, 8, 8, 0), BorderBrush = Ui.Line, BorderThickness = new Thickness(2, 0, 0, 0), Background = n++ % 2 == 0 ? Ui.CardBg : Brushes.Transparent });
+                    rows.Children.Add(new Border { Child = MicRow(i), Padding = new Thickness(14, 3), Margin = new Thickness(26, 0, 0, 0), CornerRadius = new CornerRadius(0, 8, 8, 0), BorderBrush = Ui.Line, BorderThickness = new Thickness(2, 0, 0, 0), Background = n++ % 2 == 0 ? Ui.CardBg : Brushes.Transparent });
                 }
             }
         }
 
         static Grid MicGrid(Control name, Control match, Control gain, Control ph, Control keys)
         {
-            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("280,*,70,50,104") };   // fixed key column, so the header (no keys) lines up with the rows
+            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("280,*,70,68,104") };   // fixed key column, so the header (no keys) lines up with the rows
             var cs = new[] { name, match, gain, ph, keys };
             for (int i = 0; i < cs.Length; i++) { Grid.SetColumn(cs[i], i); cs[i].VerticalAlignment = VerticalAlignment.Center; if (i < 4) cs[i].Margin = new Thickness(0, 0, 12, 0); else cs[i].HorizontalAlignment = HorizontalAlignment.Right; g.Children.Add(cs[i]); }
             return g;
         }
 
-        async Task EditMic(int index)
+        TextBlock _micMsg;
+
+        void MicMessage(string text, bool bad)
+        {
+            if (_micMsg == null) return;
+            _micMsg.Text = text; _micMsg.Foreground = bad ? Ui.Red : Ui.Dim; _micMsg.IsVisible = text.Length > 0;
+        }
+
+        /// <summary>A field that looks like text until it is clicked; Enter commits (by losing focus), Esc puts the last saved text back.</summary>
+        static TextBox MicBox(string text, string watermark, string tip, bool mono = false)
+        {
+            var t = new TextBox { Text = text, Watermark = watermark, MinHeight = 0, Padding = new Thickness(8, 5), FontSize = mono ? 13.5 : 14, VerticalAlignment = VerticalAlignment.Center, Tag = text };
+            if (mono) { t.FontFamily = Ui.Tight; t.FontWeight = FontWeight.SemiBold; }
+            ToolTip.SetTip(t, tip);
+            Ui.SelectAllOnFocus(t);
+            return t;
+        }
+
+        /// <summary>One preset, edited in place: each change is written to its line in mics.txt as soon as the field is left.</summary>
+        Control MicRow(int index)
         {
             var m = _lib.Mics[index];
-            var d = new PresetDialog(false, m.Desc, _lib, null, m);
-            if (!await d.ShowDialog<bool>(this)) return;
-            try { PresetDialog.ReplaceMic(_configDir, index, d.Line); ReloadLib(); StartMics(); }
-            catch (Exception ex) { await Error(ex); }
+            var name = MicBox(m.Desc, "name", "The mic or DI name shown in the list");
+            var match = MicBox(PresetDialog.Words(m.Pattern.ToString()), "words, comma separated", "Words that pick this preset when they appear in a list's mic column, comma separated");
+            match.FontSize = 12.5; match.Foreground = Ui.Dim;
+            var gain = MicBox(Num.Fmt(m.Gain), "dB", "Analog gain in dB, -20 to 60", true);
+            var ph = Ui.Toggle("48V", "red small");
+            ph.IsChecked = m.Phantom; ph.HorizontalAlignment = HorizontalAlignment.Left;
+            ToolTip.SetTip(ph, "Phantom power for this mic or DI");
+            var boxes = new[] { name, match, gain };
+            Action save = () =>
+            {
+                if (index >= _lib.Mics.Count) return;
+                var cur = _lib.Mics[index];
+                string nm = (name.Text ?? "").Trim().Replace("|", "/");
+                // the stored pattern stays exactly as it is unless the words were changed
+                string rx = (match.Text ?? "").Trim() == ((string)match.Tag ?? "").Trim() ? cur.Pattern.ToString() : PresetDialog.Rx(match.Text);
+                double g;
+                string err = nm.Length == 0 ? "A preset needs a name." : rx.Length == 0 ? "Add at least one word to match."
+                           : !Num.Parse(gain.Text, out g) || g < -20 || g > 60 ? "Gain must be a number from -20 to 60." : null;
+                if (err != null) { foreach (var b in boxes) b.Text = (string)b.Tag; MicMessage(err + " The change was undone.", true); return; }
+                Num.Parse(gain.Text, out g);
+                bool on = ph.IsChecked == true;
+                if (nm == cur.Desc && rx == cur.Pattern.ToString() && g == cur.Gain && on == cur.Phantom) return;
+                try
+                {
+                    PresetDialog.ReplaceMic(_configDir, index, string.Join(" | ", rx, Num.Fmt(g), on ? "1" : "0", nm));
+                    ReloadLib();
+                    name.Text = nm; gain.Text = Num.Fmt(g);
+                    match.Text = PresetDialog.Words(_lib.Mics[index].Pattern.ToString());
+                    foreach (var b in boxes) b.Tag = b.Text;
+                    MicMessage("Saved " + nm + ".", false);
+                }
+                catch (Exception ex) { foreach (var b in boxes) b.Text = (string)b.Tag; MicMessage(ex.Message, true); }
+            };
+            foreach (var b in boxes)
+            {
+                var box = b;
+                box.LostFocus += (s, e) => save();
+                box.AddHandler(InputElement.KeyDownEvent, (s, e) =>
+                {
+                    if (e.Key == Key.Enter) { e.Handled = true; TopLevel.GetTopLevel(box)?.FocusManager?.ClearFocus(); }
+                    else if (e.Key == Key.Escape) { e.Handled = true; box.Text = (string)box.Tag; TopLevel.GetTopLevel(box)?.FocusManager?.ClearFocus(); }
+                }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+            }
+            ph.Click += (s, e) => save();
+            var del = Ui.Key("Delete", async () => await DeleteMic(index), "Delete this preset", "danger row");
+            return MicGrid(name, match, gain, ph, del);
+        }
+
+        /// <summary>The new-preset line above the list: fill it in and press Add (or Enter); no window.</summary>
+        Control AddMicRow()
+        {
+            var name = MicBox("", "New mic or DI, e.g. Shure SM7B", "The name shown in the list");
+            var match = MicBox("", "matches (empty = the name)", "Words in a list's mic column that pick this preset, comma separated");
+            var gain = MicBox("30", "dB", "Analog gain in dB, -20 to 60", true);
+            var ph = Ui.Toggle("48V", "red small"); ph.HorizontalAlignment = HorizontalAlignment.Left;
+            Action add = () =>
+            {
+                string nm = (name.Text ?? "").Trim().Replace("|", "/");
+                string rx = PresetDialog.Rx((match.Text ?? "").Trim().Length > 0 ? match.Text : nm);
+                double g;
+                if (nm.Length == 0) { MicMessage("Type the mic or DI name first.", true); name.Focus(); return; }
+                if (rx.Length == 0) { MicMessage("Add at least one word to match.", true); return; }
+                if (!Num.Parse(gain.Text, out g) || g < -20 || g > 60) { MicMessage("Gain must be a number from -20 to 60.", true); return; }
+                try
+                {
+                    PresetDialog.Save(_configDir, false, string.Join(" | ", rx, Num.Fmt(g), ph.IsChecked == true ? "1" : "0", nm));
+                    ReloadLib();
+                    _micFind = nm; _micKind = "All";   // show the new preset
+                    StartMics();
+                    MicMessage("Added " + nm + " at the top of mics.txt, so it wins over older presets.", false);
+                }
+                catch (Exception ex) { MicMessage(ex.Message, true); }
+            };
+            foreach (var b in new[] { name, match, gain })
+                b.AddHandler(InputElement.KeyDownEvent, (s, e) => { if (e.Key == Key.Enter) { e.Handled = true; add(); } }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+            var go = Ui.Key("Add", add, "Add this preset at the top of the database", "lav row");
+            var g2 = MicGrid(name, match, gain, ph, go);
+            return new Border { Child = g2, Padding = new Thickness(14, 8), Margin = new Thickness(0, 0, 0, 18), CornerRadius = new CornerRadius(10), Background = Ui.Panel, BorderBrush = Ui.Lavender, BorderThickness = new Thickness(1) };
         }
 
         async Task DeleteMic(int index)

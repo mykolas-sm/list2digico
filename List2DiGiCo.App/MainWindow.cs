@@ -561,7 +561,7 @@ namespace List2DiGiCo.App
             WireTyped(_gPatchIn);
             TallRows(_gPatchIn);
             _gPatchIn.Columns.Add(TemplateCol<InRow>("Ch", 64, r => Chip("ChText", "RoleBrush")));
-            _gPatchIn.Columns.Add(TypedCol(_gPatchIn, "Signal", "Name", 136, o => ((InRow)o).Name, (o, v) => ((InRow)o).Name = v, "Channel name (syncs with Inputs)",
+            _gPatchIn.Columns.Add(TypedCol(_gPatchIn, "Signal", "Name", 0, o => ((InRow)o).Name, (o, v) => ((InRow)o).Name = v, "Channel name (syncs with Inputs)",
                 "NameR", o => ((InRow)o).NameR, (o, v) => ((InRow)o).NameR = v));
             _gPatchIn.Columns.Add(PickCol("Socket", 168, InputCell));
             _gPatchIn.Columns.Add(StCol<InRow>("Stereo channel: this line and the next socket become L / R (names follow the L / R scheme, as on Inputs)"));
@@ -573,10 +573,9 @@ namespace List2DiGiCo.App
                 t.HorizontalAlignment = HorizontalAlignment.Left; t.Margin = new Thickness(4, 0, 0, 0);   // under the header text
                 return t;
             }));
-            _gPatchIn.Columns.Add(TypedCol(_gPatchIn, "Notes", "Notes", 0, o => ((InRow)o).Notes, (o, v) => ((InRow)o).Notes = v, "Stage / patch notes"));
             _gPatchIn.Columns.Add(WarnCol<InRow>());
             _gPatchIn.Columns.Add(BinCol(o => { _gPatchIn.SelectedItem = o; DeleteChannels(_gPatchIn); }, "Delete this input line and its channel (Delete key deletes the selected lines). To only unpatch it, pick 'not patched' as the socket"));
-            HoldWidths(_gPatchIn, 56);
+            HoldWidths(_gPatchIn, 136);   // Signal fills the width
             _gPatchIn.ItemsSource = _inRows;
 
             // Right: editable Output Patch grid (bound live to _outRows)
@@ -585,14 +584,13 @@ namespace List2DiGiCo.App
             WireTyped(_gPatchOut);
             TallRows(_gPatchOut);
             _gPatchOut.Columns.Add(TemplateCol<OutRow>("Aux", 70, r => Chip("Aux", "#3A4A8C")));
-            _gPatchOut.Columns.Add(TypedCol(_gPatchOut, "Signal", "Name", 108, o => ((OutRow)o).Name, (o, v) => ((OutRow)o).Name = v, "Mix name (syncs with Outputs)",
+            _gPatchOut.Columns.Add(TypedCol(_gPatchOut, "Signal", "Name", 0, o => ((OutRow)o).Name, (o, v) => ((OutRow)o).Name = v, "Mix name (syncs with Outputs)",
                 "NameR", o => ((OutRow)o).NameR, (o, v) => ((OutRow)o).NameR = v));
             _gPatchOut.Columns.Add(PickCol("Socket", 196, OutSocketsCell));
             _gPatchOut.Columns.Add(StCol<OutRow>("Stereo mix: one aux on two output sockets (names follow the L / R scheme, as on Outputs)"));
-            _gPatchOut.Columns.Add(TypedCol(_gPatchOut, "Notes", "Notes", 0, o => ((OutRow)o).Notes, (o, v) => ((OutRow)o).Notes = v, "Output / stage notes"));
             _gPatchOut.Columns.Add(WarnCol<OutRow>());
             _gPatchOut.Columns.Add(BinCol(o => { _gPatchOut.SelectedItem = o; DeleteMixes(_gPatchOut); }, "Delete this output line and its mix (Delete key deletes the selected lines). To only unpatch it, pick 'not patched' as the socket"));
-            HoldWidths(_gPatchOut, 56);
+            HoldWidths(_gPatchOut, 120);
             _gPatchOut.ItemsSource = _outRows;
 
             var inHead = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(Ui.Space, Ui.Space, Ui.Space, Ui.Gap) };
@@ -622,7 +620,7 @@ namespace List2DiGiCo.App
                 Ui.Key("Audio I/O…", EditAudioIo, "Console model (Pulse or not) and per port: name, device type, connection, cards and the sockets in use - like Setup, Audio I/O on the console", "lav"),
                 Ui.Key("Export patch sheet…", ExportPatch, "Export CSV patch sheet for the stage crew"),
                 Ui.HelpKey("Patch sheet",
-                    Tuple.Create("Live editing", "Edit Signal, Socket, Gain, 48V and Notes right here — changes sync immediately with Inputs and Outputs."),
+                    Tuple.Create("Live editing", "Edit Signal, Socket, Gain and 48V right here — changes sync immediately with Inputs and Outputs."),
                     Tuple.Create("Auto patch", "Use the start picker on each side to patch all inputs or outputs in order."),
                     Tuple.Create("Red ! badge", "Appears whenever two signals share the same physical socket.")));
             return Ui.Dock(bar, panes);
