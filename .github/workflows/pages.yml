@@ -1,5 +1,3 @@
-          MACARM="$(ls *-mac-apple-silicon.zip 2>/dev/null | head -1 || true)"
-          MACINTEL="$(ls *-mac-intel.zip 2>/dev/null | head -1 || true)"
 # Publishes the download page (site/) to GitHub Pages, with the latest release's files under downloads/.
 # The files are copied onto the site itself because a private repository's release files can't be downloaded by the public.
 # Runs after the Release workflow finishes, when site/ changes on main, or by hand (Actions > Download page > Run workflow).
