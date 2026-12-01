@@ -17,7 +17,7 @@ Shure	Beta 87A	Beta 87A, Beta87A, Beta 87, Beta87	condenser	2.4	yes	vocal	https:
 Shure	Beta 87C	Beta 87C, Beta87C	condenser	2.8	yes	vocal	https://pubs.shure.com/view/guide/BETA87C/en-US.pdf (-51 dBV/Pa converted)
 Shure	Beta 91A	Beta 91A, Beta91A, Beta 91, Beta91	boundary	3.8	yes	kick	https://pubs.shure.com/view/guide/BETA91A/en-US.pdf
 Shure	Beta 98AD/C	Beta 98AD/C, Beta 98A, Beta98A, Beta 98AD, Beta98	condenser	4.0	yes	tom	https://content-files.shure.com/Pubs/BETA98A/C/beta98a-specification-sheet-english.pdf
-Shure	Beta 98H/C	Beta 98H/C, Beta 98H, Beta98H	condenser	1.6	yes	instrument	https://content-files.shure.com/Pubs/Beta98H/C/beta98hc-specification-sheet-english.pdf (-56 dBV/Pa; BETA98AMP guide lists -50.5, conflict)
+Shure	Beta 98H/C	Beta 98H/C, Beta 98H, Beta98H	condenser	1.6	yes	brass	https://content-files.shure.com/Pubs/Beta98H/C/beta98hc-specification-sheet-english.pdf (-56 dBV/Pa; BETA98AMP guide lists -50.5, conflict)
 Shure	Beta 98D/S	Beta 98D/S, Beta98D/S, Beta 98/S	condenser	1.12	yes	tom	https://pubs.shure.com/view/guide/BETA98/en-US.pdf (-59 dBV/Pa converted)
 Shure	Beta 181/C	Beta 181, Beta181, Beta 181/C	condenser	4.7	yes	overhead	https://pubs.shure.com/view/guide/BETA181/en-US.pdf (cardioid capsule; supercardioid 3.4, omni 2.5, figure-8 2.8)
 Shure	KSM8	KSM8, KSM 8	dynamic	2.66	no	vocal	https://pubs.shure.com/view/guide/KSM8/en-US.pdf (guide prints -51.5 dBV/Pa and 1.85 mV which disagree; dBV converted)

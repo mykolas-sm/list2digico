@@ -68,7 +68,7 @@ Earthworks	DM6	DM6, DM 6	condenser	1	yes	kick	https://fullcompass.com/common/fil
 Earthworks	TC20	TC20, TC 20	condenser	8	yes	overhead	https://manuals.online/earthworks/microphone/tc20/user-manual/1q9vn
 Royer	R-121	R-121, R121, R 121	ribbon	2.0	no	guitar cab	https://media.sweetwater.com/store/media/r121_R-121cutsheet.pdf
 Royer	R-10	R-10, R10, R 10	ribbon	2	no	guitar cab	https://www.soundonsound.com/reviews/royer-r-10 (review quoting spec)
-Royer	R-122	R-122, R122, R 122	ribbon		yes	guitar cab	not found
+Royer	R-122	R-122, R122, R 122	ribbon	15.8	yes	guitar cab	https://www.soundonsound.com/reviews/royer-r122-mkii (2.8 mV/Pa with the 15 dB pad in)
 Lewitt	MTP 440 DM	MTP 440, MTP440, MTP 440 DM	dynamic	2.5	no	vocal	https://www.sonovente.com/en-gb/lewitt-mtp-440-dm-p78221.html (retailer)
 Lewitt	MTP 550 DM	MTP 550, MTP550, MTP 550 DM	dynamic	2	no	vocal	https://zzounds.com/item--LEWMTP550DM (retailer)
 Lewitt	DTP 640 REX	DTP 640, DTP640, DTP 640 REX	dynamic	0.4	yes	vocal	https://www.thomann.co.uk/lewitt_dtp_640_rex.htm (retailer; dynamic capsule, condenser capsule 2 mV/Pa)

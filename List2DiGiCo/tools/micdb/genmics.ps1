@@ -12,18 +12,20 @@ foreach ($f in 'a','b','c','d') {
 # one row per brand + model
 $rows = $rows | Group-Object { ($_.Brand + ' ' + $_.Model).ToLower() } | ForEach-Object { $_.Group[0] }
 
-# typical source level at the mic for its main use (dB SPL); the gain aims the mic's output at about -12 dBu
-$spl = @{ vocal=98; speech=92; choir=85; kick=115; snare=108; tom=105; hihat=95; overhead=95; 'guitar cab'=105; 'bass cab'=105; brass=105; woodwind=95; strings=90; piano=95; percussion=98; ambience=80; instrument=95 }
-$diGain = @{ keys=20; bass=22; 'acoustic guitar'=25; playback=15; laptop=15; generic=22 }
+# typical level at a close (live) mic for its main use, dB SPL; the gain aims the mic's output at about -6 dBu, so peaks keep 15-20 dB of headroom
+$spl = @{ vocal=108; speech=96; choir=88; kick=125; snare=118; tom=114; hihat=105; overhead=108; 'guitar cab'=118; 'bass cab'=115; brass=112; woodwind=102; strings=100; piano=102; percussion=110; ambience=90; instrument=104 }
+$diGain = @{ keys=10; bass=18; 'acoustic guitar'=20; playback=8; laptop=8; generic=15 }
 function Gain($r) {
-  if ($r.Kind -like 'di-*') { $g = $diGain[$r.Use]; if (-not $g) { $g = 22 }; return $g }
+  # a wireless head feeds its transmitter: the console sees the receiver output, like the wireless rule
+  if ($r.Model -match 'capsule') { return 0 }
+  if ($r.Kind -like 'di-*') { $g = $diGain[$r.Use]; if (-not $g) { $g = 15 }; return $g }
   $s = 0.0
   if (-not [double]::TryParse($r.Sens, [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$s) -or $s -le 0) {
-    switch ($r.Kind) { 'condenser' { return 25 } 'ribbon' { return 40 } default { return 32 } }
+    switch ($r.Kind) { 'condenser' { return 20 } 'ribbon' { return 35 } default { return 30 } }
   }
-  $p = $spl[$r.Use]; if (-not $p) { $p = 100 }
+  $p = $spl[$r.Use]; if (-not $p) { $p = 104 }
   $outDbu = 20 * [Math]::Log10($s / 1000) + 2.2 + ($p - 94)
-  return [int][Math]::Max(0, [Math]::Min(60, [Math]::Round(-12 - $outDbu)))
+  return [int][Math]::Max(0, [Math]::Min(60, [Math]::Round(-6 - $outDbu)))
 }
 
 # rider spelling -> pattern: tokens split at spaces, hyphens and letter/digit changes, joined by an optional space or hyphen
@@ -66,19 +68,19 @@ $cyc = 0; for ($i = 0; $i -lt $n; $i++) { if (-not $order.Contains($i)) { $order
 $lines = @(
   '# MIC LIBRARY  -  matched against the "MIC" column (lower-case, accents removed). First match wins.',
   '# regex | analog gain dB (-20..+60) | 48V phantom (1/0) | description',
-  '# Built from the makers'' published sensitivity (mV/Pa at 1 kHz). Gain = the level that puts the mic at about -12 dBu',
-  '# for its usual source (vocal ~98 dB SPL, kick ~115, snare ~108, ...). A starting point: trim by ear. Your own presets go above.',
+  '# Built from the makers'' published sensitivity (mV/Pa at 1 kHz). Gain = the level that puts the mic at about -6 dBu',
+  '# for its usual close-miked source (vocal ~108 dB SPL, kick ~125, snare ~118, overheads ~108). A starting point: trim by ear.',
   '',
   '# talkback and wireless first: "SM58 talkback" / "SM58 wireless" are not the wired vocal mic',
   'sm58s|t\.bone|t ?bone|akg ?switch|\bswitch|tb ?mic|talk ?back | 25 | 0 | Dynamic Talkback Mic',
   '\bwireless|\bradio\b|\brf\b|\brx\b|receiver | 0 | 0 | Wireless receiver, line/mic-level out',
   '# bare numbers riders use for the classic Shure kick mics',
-  '^b?91\b | 13 | 1 | Shure Beta 91A (boundary, kick)',
-  '^b?52\b | 29 | 0 | Shure Beta 52A (dynamic, kick)',
+  '^b?91\b | 9 | 1 | Shure Beta 91A (boundary, kick)',
+  '^b?52\b | 25 | 0 | Shure Beta 52A (dynamic, kick)',
   '')
 foreach ($i in $order) {
   $m = $models[$i]; $r = $m.R
-  $ph = if ($r.Phantom -eq 'yes') { 1 } else { 0 }
+  $ph = if ($r.Phantom -eq 'yes' -and $r.Model -notmatch 'capsule') { 1 } else { 0 }
   $kind = switch -Wildcard ($r.Kind) { 'di-active' { 'active DI' } 'di-passive' { 'passive DI' } default { $r.Kind } }
   $desc = "$($r.Brand) $($r.Model) ($kind, $($r.Use))" -replace '\|', '/'
   $src = ($r.Source -split ' \| ')[0]
@@ -89,8 +91,8 @@ foreach ($i in $order) {
 $lines += ''
 $lines += '# generic fallbacks: kept from the original library, after every named model'
 $lines += 'dpa|d:vote                          | 25 | 1 | DPA clip-on condenser'
-$lines += 'active ?di|adi                      | 22 | 1 | Active DI box'
-$lines += '\bd\.? ?i\.?(?![a-z0-9])|\bdi ?box|passive ?di|radial | 22 | 1 | DI box (48V on: harmless for passive, needed for active)'
+$lines += 'active ?di|adi                      | 15 | 1 | Active DI box'
+$lines += '\bd\.? ?i\.?(?![a-z0-9])|\bdi ?box|passive ?di|radial | 15 | 1 | DI box (48V on: harmless for passive, needed for active)'
 $lines += 'xlr|line|interface|playback|pc      | 0  | 0 | Line level source'
 [IO.File]::WriteAllLines($out, $lines, (New-Object Text.UTF8Encoding($false)))
 "models $n, cycles broken $cyc, rules written $($order.Count)"

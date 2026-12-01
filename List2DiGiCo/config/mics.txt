@@ -1,598 +1,598 @@
 # MIC LIBRARY  -  matched against the "MIC" column (lower-case, accents removed). First match wins.
 # regex | analog gain dB (-20..+60) | 48V phantom (1/0) | description
-# Built from the makers' published sensitivity (mV/Pa at 1 kHz). Gain = the level that puts the mic at about -12 dBu
-# for its usual source (vocal ~98 dB SPL, kick ~115, snare ~108, ...). A starting point: trim by ear. Your own presets go above.
+# Built from the makers' published sensitivity (mV/Pa at 1 kHz). Gain = the level that puts the mic at about -6 dBu
+# for its usual close-miked source (vocal ~108 dB SPL, kick ~125, snare ~118, overheads ~108). A starting point: trim by ear.
 
 # talkback and wireless first: "SM58 talkback" / "SM58 wireless" are not the wired vocal mic
 sm58s|t\.bone|t ?bone|akg ?switch|\bswitch|tb ?mic|talk ?back | 25 | 0 | Dynamic Talkback Mic
 \bwireless|\bradio\b|\brf\b|\brx\b|receiver | 0 | 0 | Wireless receiver, line/mic-level out
 # bare numbers riders use for the classic Shure kick mics
-^b?91\b | 13 | 1 | Shure Beta 91A (boundary, kick)
-^b?52\b | 29 | 0 | Shure Beta 52A (dynamic, kick)
+^b?91\b | 9 | 1 | Shure Beta 91A (boundary, kick)
+^b?52\b | 25 | 0 | Shure Beta 52A (dynamic, kick)
 
 # 1.12 mV/Pa  https://pubs.shure.com/view/guide/SM7B/en-US.pdf
-\bsm[ -]?7[ -]?b(?!\d)|\bsm[ -]?7(?!\d) | 41 | 0 | Shure SM7B (dynamic, vocal)
+\bsm[ -]?7[ -]?b(?!\d)|\bsm[ -]?7(?!\d) | 37 | 0 | Shure SM7B (dynamic, vocal)
 # 1.3 mV/Pa  https://content-files.shure.com/publications/specSheet/en/sm58-spec-sheet.pdf
-\bsm[ -]?48(?!\d) | 40 | 0 | Shure SM48 (dynamic, vocal)
+\bsm[ -]?48(?!\d) | 36 | 0 | Shure SM48 (dynamic, vocal)
 # 14.1 mV/Pa  https://content-files.shure.com/publications/specSheet/en/sm58-spec-sheet.pdf
-\bsm[ -]?27(?!\d) | 22 | 1 | Shure SM27 (condenser, instrument)
+\bsm[ -]?27(?!\d) | 19 | 1 | Shure SM27 (condenser, instrument)
 # 5.6 mV/Pa  https://pubs.shure.com/view/guide/SM81/en-US.pdf
-\bsm[ -]?81(?!\d) | 30 | 1 | Shure SM81 (condenser, overhead)
+\bsm[ -]?81(?!\d) | 23 | 1 | Shure SM81 (condenser, overhead)
 # 3.15 mV/Pa  https://pubs.shure.com/view/guide/SM86/en-US.pdf
-\bsm[ -]?86(?!\d) | 32 | 1 | Shure SM86 (condenser, vocal)
+\bsm[ -]?86(?!\d) | 28 | 1 | Shure SM86 (condenser, vocal)
 # 2.4 mV/Pa  https://pubs.shure.com/view/guide/SM87A/en-US.pdf
-\bsm[ -]?87[ -]?a(?!\d)|\bsm[ -]?87(?!\d) | 34 | 1 | Shure SM87A (condenser, vocal)
+\bsm[ -]?87[ -]?a(?!\d)|\bsm[ -]?87(?!\d) | 30 | 1 | Shure SM87A (condenser, vocal)
 # 3.5 mV/Pa  https://pubs.shure.com/view/guide/SM94/en-US.pdf (-49 dBV/Pa phantom; also in SM spec sheet PDF)
-\bsm[ -]?94(?!\d) | 34 | 1 | Shure SM94 (condenser, instrument)
+\bsm[ -]?94(?!\d) | 31 | 1 | Shure SM94 (condenser, instrument)
 # 8.9 mV/Pa  https://pubs.shure.com/view/guide/SM137/en-US.pdf (-41 dBV/Pa converted)
-\bsm[ -]?137(?!\d) | 26 | 1 | Shure SM137 (condenser, hihat)
+\bsm[ -]?137(?!\d) | 22 | 1 | Shure SM137 (condenser, hihat)
 # 0.6 mV/Pa  https://pubs.shure.com/view/guide/BETA52A/en-US.pdf
-\bbeta[ -]?52[ -]?a(?!\d)|\bbeta[ -]?52(?!\d)|\bb[ -]?52(?!\d) | 29 | 0 | Shure Beta 52A (dynamic, kick)
+\bbeta[ -]?52[ -]?a(?!\d)|\bbeta[ -]?52(?!\d)|\bb[ -]?52(?!\d) | 25 | 0 | Shure Beta 52A (dynamic, kick)
 # 2.8 mV/Pa  https://pubs.shure.com/view/guide/BETA56A/en-US.pdf
-\bbeta[ -]?56[ -]?a(?!\d)|\bbeta[ -]?56(?!\d) | 26 | 0 | Shure Beta 56A (dynamic, tom)
+\bbeta[ -]?56[ -]?a(?!\d)|\bbeta[ -]?56(?!\d) | 23 | 0 | Shure Beta 56A (dynamic, tom)
 # 2.8 mV/Pa  https://pubs.shure.com/view/guide/BETA57A/en-US.pdf
-\bbeta[ -]?57[ -]?a(?!\d)|\bbeta[ -]?57(?!\d) | 23 | 0 | Shure Beta 57A (dynamic, snare)
+\bbeta[ -]?57[ -]?a(?!\d)|\bbeta[ -]?57(?!\d) | 19 | 0 | Shure Beta 57A (dynamic, snare)
 # 2.6 mV/Pa  https://pubs.shure.com/view/guide/BETA58A/en-US.pdf (-51.5 dBV/Pa; spec sheet lists -51/2.8)
-\bbeta[ -]?58[ -]?a(?!\d)|\bbeta[ -]?58(?!\d)|\bb[ -]?58(?!\d) | 34 | 0 | Shure Beta 58A (dynamic, vocal)
+\bbeta[ -]?58[ -]?a(?!\d)|\bbeta[ -]?58(?!\d)|\bb[ -]?58(?!\d) | 30 | 0 | Shure Beta 58A (dynamic, vocal)
 # 2.8 mV/Pa  https://pubs.shure.com/view/guide/BETA87C/en-US.pdf (-51 dBV/Pa converted)
-\bbeta[ -]?87[ -]?c(?!\d) | 33 | 1 | Shure Beta 87C (condenser, vocal)
+\bbeta[ -]?87[ -]?c(?!\d) | 29 | 1 | Shure Beta 87C (condenser, vocal)
 # 3.8 mV/Pa  https://pubs.shure.com/view/guide/BETA91A/en-US.pdf
-\bbeta[ -]?91[ -]?a(?!\d)|\bbeta[ -]?91(?!\d) | 13 | 1 | Shure Beta 91A (boundary, kick)
+\bbeta[ -]?91[ -]?a(?!\d)|\bbeta[ -]?91(?!\d) | 9 | 1 | Shure Beta 91A (boundary, kick)
 # 1.6 mV/Pa  https://content-files.shure.com/Pubs/Beta98H/C/beta98hc-specification-sheet-english.pdf (-56 dBV/Pa; BETA98AMP guide lists -50.5, conflict)
-\bbeta[ -]?98[ -]?hc(?!\d)|\bbeta[ -]?98[ -]?h(?!\d) | 41 | 1 | Shure Beta 98H/C (condenser, instrument)
+\bbeta[ -]?98[ -]?hc(?!\d)|\bbeta[ -]?98[ -]?h(?!\d) | 30 | 1 | Shure Beta 98H/C (condenser, brass)
 # 1.12 mV/Pa  https://pubs.shure.com/view/guide/BETA98/en-US.pdf (-59 dBV/Pa converted)
-\bbeta[ -]?98[ -]?ds(?!\d)|\bbeta[ -]?98[ -]?s(?!\d) | 34 | 1 | Shure Beta 98D/S (condenser, tom)
+\bbeta[ -]?98[ -]?ds(?!\d)|\bbeta[ -]?98[ -]?s(?!\d) | 31 | 1 | Shure Beta 98D/S (condenser, tom)
 # 4.7 mV/Pa  https://pubs.shure.com/view/guide/BETA181/en-US.pdf (cardioid capsule; supercardioid 3.4, omni 2.5, figure-8 2.8)
-\bbeta[ -]?181(?!\d)|\bbeta[ -]?181[ -]?c(?!\d) | 31 | 1 | Shure Beta 181/C (condenser, overhead)
+\bbeta[ -]?181(?!\d)|\bbeta[ -]?181[ -]?c(?!\d) | 24 | 1 | Shure Beta 181/C (condenser, overhead)
 # 2.66 mV/Pa  https://pubs.shure.com/view/guide/KSM8/en-US.pdf (guide prints -51.5 dBV/Pa and 1.85 mV which disagree; dBV converted)
-\bksm[ -]?8(?!\d) | 33 | 0 | Shure KSM8 (dynamic, vocal)
+\bksm[ -]?8(?!\d) | 29 | 0 | Shure KSM8 (dynamic, vocal)
 # 2.99 mV/Pa  https://pubs.shure.com/view/guide/KSM9HS/en-US.pdf (hypercardioid; subcardioid 2.24)
-\bksm[ -]?9[ -]?hs(?!\d) | 32 | 1 | Shure KSM9HS (condenser, vocal)
+\bksm[ -]?9[ -]?hs(?!\d) | 28 | 1 | Shure KSM9HS (condenser, vocal)
 # 16 mV/Pa  https://pubs.shure.com/view/guide/KSM32/en-US.pdf
-\bksm[ -]?32(?!\d) | 21 | 1 | Shure KSM32 (condenser, instrument)
+\bksm[ -]?32(?!\d) | 18 | 1 | Shure KSM32 (condenser, instrument)
 # 29.8 mV/Pa  https://pubs.shure.com/view/guide/KSM44A/en-US.pdf (cardioid; omni 14.8, fig-8 16.8)
-\bksm[ -]?44[ -]?a(?!\d)|\bksm[ -]?44(?!\d) | 12 | 1 | Shure KSM44A (condenser, vocal)
+\bksm[ -]?44[ -]?a(?!\d)|\bksm[ -]?44(?!\d) | 8 | 1 | Shure KSM44A (condenser, vocal)
 # 14.1 mV/Pa  https://pubs.shure.com/view/guide/KSM137/en-US.pdf
-\bksm[ -]?137(?!\d) | 22 | 1 | Shure KSM137 (condenser, hihat)
+\bksm[ -]?137(?!\d) | 18 | 1 | Shure KSM137 (condenser, hihat)
 # 14.1 mV/Pa  https://pubs.shure.com/view/guide/KSM141/en-US.pdf
-\bksm[ -]?141(?!\d) | 22 | 1 | Shure KSM141 (condenser, overhead)
+\bksm[ -]?141(?!\d) | 15 | 1 | Shure KSM141 (condenser, overhead)
 # 1.88 mV/Pa  https://content-files.shure.com/Pubs/KSM313/NE/ksm313ne-specification-sheet-english.pdf
-\bksm[ -]?313(?!\d)|\bksm[ -]?313[ -]?ne(?!\d) | 29 | 0 | Shure KSM313 (ribbon, guitar cab)
+\bksm[ -]?313(?!\d)|\bksm[ -]?313[ -]?ne(?!\d) | 22 | 0 | Shure KSM313 (ribbon, guitar cab)
 # 1.5 mV/Pa  https://pubs.shure.com/view/guide/PGA57/en-US.pdf
-\bpga[ -]?57(?!\d) | 28 | 0 | Shure PGA57 (dynamic, snare)
+\bpga[ -]?57(?!\d) | 24 | 0 | Shure PGA57 (dynamic, snare)
 # 1.79 mV/Pa  https://pubs.shure.com/view/guide/PGA58/en-US.pdf
-\bpga[ -]?58(?!\d) | 37 | 0 | Shure PGA58 (dynamic, vocal)
+\bpga[ -]?58(?!\d) | 33 | 0 | Shure PGA58 (dynamic, vocal)
 # 1.75 mV/Pa  https://pubs.shure.com/view/guide/PGA52/en-US.pdf
-\bpga[ -]?52(?!\d) | 20 | 0 | Shure PGA52 (dynamic, kick)
+\bpga[ -]?52(?!\d) | 16 | 0 | Shure PGA52 (dynamic, kick)
 # 2.10 mV/Pa  https://content-files.shure.com/Pubs/PGA48/pga48-specification-sheet-english.pdf
-\bpga[ -]?48(?!\d) | 35 | 0 | Shure PGA48 (dynamic, vocal)
+\bpga[ -]?48(?!\d) | 31 | 0 | Shure PGA48 (dynamic, vocal)
 # 17.8 mV/Pa  https://content-files.shure.com/Pubs/PGA27/pga27-specification-sheet-english.pdf
-\bpga[ -]?27(?!\d) | 20 | 1 | Shure PGA27 (condenser, overhead)
+\bpga[ -]?27(?!\d) | 13 | 1 | Shure PGA27 (condenser, overhead)
 # 3.8 mV/Pa  https://content-files.shure.com/Pubs/PGA81/pga81-specification-sheet-english.pdf
-\bpga[ -]?81(?!\d) | 33 | 1 | Shure PGA81 (condenser, overhead)
+\bpga[ -]?81(?!\d) | 26 | 1 | Shure PGA81 (condenser, overhead)
 # 12.7 mV/Pa  https://pubs.shure.com/view/guide/PGA181/en-US.pdf
-\bpga[ -]?181(?!\d) | 23 | 1 | Shure PGA181 (condenser, overhead)
+\bpga[ -]?181(?!\d) | 16 | 1 | Shure PGA181 (condenser, overhead)
 # 18 mV/Pa  https://pubs.shure.com/view/guide/MX400/en-US.pdf (cardioid capsule -35 dBV/Pa)
-\bmx[ -]?412(?!\d) | 23 | 1 | Shure MX412 (condenser, speech)
+\bmx[ -]?412(?!\d) | 25 | 1 | Shure MX412 (condenser, speech)
 # 2.0 mV/Pa  https://content-files.shure.com/publications/specSheet/ja/nexadyne-spec-sheet.pdf (-54 dBV/Pa; Japanese-market sheet)
-\bnexadyne[ -]?8[ -]?c(?!\d)|\bnexadyne[ -]?8(?!\d)|\bnxn[ -]?8[ -]?c(?!\d) | 36 | 0 | Shure Nexadyne 8/C (dynamic, vocal)
+\bnexadyne[ -]?8[ -]?c(?!\d)|\bnexadyne[ -]?8(?!\d)|\bnxn[ -]?8[ -]?c(?!\d) | 32 | 0 | Shure Nexadyne 8/C (dynamic, vocal)
 # sensitivity not published: gain by type  not found
-\bsm[ -]?63(?!\d) | 32 | 0 | Shure SM63 (dynamic, speech)
+\bsm[ -]?63(?!\d) | 30 | 0 | Shure SM63 (dynamic, speech)
 # 1.5 mV/Pa  https://www.electrovoice.com/product/re20
-\bre[ -]?20(?!\d) | 21 | 0 | Electro-Voice RE20 (dynamic, kick)
+\bre[ -]?20(?!\d) | 17 | 0 | Electro-Voice RE20 (dynamic, kick)
 # 2.5 mV/Pa  https://www.electrovoice.com/product/re320
-\bre[ -]?320(?!\d) | 17 | 0 | Electro-Voice RE320 (dynamic, kick)
+\bre[ -]?320(?!\d) | 13 | 0 | Electro-Voice RE320 (dynamic, kick)
 # 2.52 mV/Pa  https://www.electrovoice.com/product/re27n-d
-\bre[ -]?27[ -]?nd(?!\d)|\bre[ -]?27(?!\d) | 27 | 0 | Electro-Voice RE27N/D (dynamic, guitar cab)
+\bre[ -]?27[ -]?nd(?!\d)|\bre[ -]?27(?!\d) | 20 | 0 | Electro-Voice RE27N/D (dynamic, guitar cab)
 # 3.2 mV/Pa  https://products.electrovoice.com/binary/RE510%20EDS%20F01U177702.pdf
-\bre[ -]?510(?!\d) | 32 | 1 | Electro-Voice RE510 (condenser, vocal)
+\bre[ -]?510(?!\d) | 28 | 1 | Electro-Voice RE510 (condenser, vocal)
 # 5.6 mV/Pa  https://www.electrovoice.com/product/re520
-\bre[ -]?520(?!\d) | 27 | 1 | Electro-Voice RE520 (condenser, vocal)
+\bre[ -]?520(?!\d) | 23 | 1 | Electro-Voice RE520 (condenser, vocal)
 # 5.6 mV/Pa  https://www.electrovoice.com/product/re420
-\bre[ -]?420(?!\d) | 27 | 1 | Electro-Voice RE420 (condenser, vocal)
+\bre[ -]?420(?!\d) | 23 | 1 | Electro-Voice RE420 (condenser, vocal)
 # sensitivity not published: gain by type  not found
-\bre[ -]?410(?!\d) | 25 | 1 | Electro-Voice RE410 (condenser, vocal)
+\bre[ -]?410(?!\d) | 20 | 1 | Electro-Voice RE410 (condenser, vocal)
 # sensitivity not published: gain by type  not found
-\bre[ -]?200(?!\d) | 25 | 1 | Electro-Voice RE200 (condenser, kick)
+\bre[ -]?200(?!\d) | 20 | 1 | Electro-Voice RE200 (condenser, kick)
 # 4.7 mV/Pa  https://www.electrovoice.com/product/nd96 (flat; vocal-presence switch 3.2)
-\bnd[ -]?96(?!\d) | 28 | 0 | Electro-Voice ND96 (dynamic, vocal)
+\bnd[ -]?96(?!\d) | 24 | 0 | Electro-Voice ND96 (dynamic, vocal)
 # 5.6 mV/Pa  https://www.electrovoice.com/product/nd86
-\bnd[ -]?86(?!\d) | 27 | 0 | Electro-Voice ND86 (dynamic, vocal)
+\bnd[ -]?86(?!\d) | 23 | 0 | Electro-Voice ND86 (dynamic, vocal)
 # 2.4 mV/Pa  https://products.electrovoice.com/na/en/nd76
-\bnd[ -]?76(?!\d)|\bnd[ -]?76[ -]?s(?!\d) | 34 | 0 | Electro-Voice ND76 (dynamic, vocal)
+\bnd[ -]?76(?!\d)|\bnd[ -]?76[ -]?s(?!\d) | 30 | 0 | Electro-Voice ND76 (dynamic, vocal)
 # 10 mV/Pa  https://products.electrovoice.com/cn/pt/nd66 (via search snippet of EDS)
-\bnd[ -]?66(?!\d) | 25 | 1 | Electro-Voice ND66 (condenser, overhead)
+\bnd[ -]?66(?!\d) | 18 | 1 | Electro-Voice ND66 (condenser, overhead)
 # 2.4 mV/Pa  https://www.electrovoice.com/product/nd46
-\bnd[ -]?46(?!\d) | 27 | 0 | Electro-Voice ND46 (dynamic, tom)
+\bnd[ -]?46(?!\d) | 24 | 0 | Electro-Voice ND46 (dynamic, tom)
 # 2.4 mV/Pa  https://www.electrovoice.com/product/nd44
-\bnd[ -]?44(?!\d) | 24 | 0 | Electro-Voice ND44 (dynamic, snare)
+\bnd[ -]?44(?!\d) | 20 | 0 | Electro-Voice ND44 (dynamic, snare)
 # 0.8 mV/Pa  https://www.electrovoice.com/product/nd68
-\bnd[ -]?68(?!\d) | 27 | 0 | Electro-Voice ND68 (dynamic, kick)
+\bnd[ -]?68(?!\d) | 23 | 0 | Electro-Voice ND68 (dynamic, kick)
 # 1.0 mV/Pa  https://products.electrovoice.com/na/en/nd868
-\bnd[ -]?868(?!\d) | 25 | 0 | Electro-Voice N/D868 (dynamic, kick)
+\bnd[ -]?868(?!\d) | 21 | 0 | Electro-Voice N/D868 (dynamic, kick)
 # 3.1 mV/Pa  https://products.electrovoice.com/na/en/nd767a
-\bnd[ -]?767[ -]?a(?!\d)|\bnd[ -]?767(?!\d) | 32 | 0 | Electro-Voice N/D767a (dynamic, vocal)
+\bnd[ -]?767[ -]?a(?!\d)|\bnd[ -]?767(?!\d) | 28 | 0 | Electro-Voice N/D767a (dynamic, vocal)
 # 4 mV/Pa  https://products.electrovoice.com/ap/en/nd967
-\bnd[ -]?967(?!\d) | 30 | 0 | Electro-Voice N/D967 (dynamic, vocal)
+\bnd[ -]?967(?!\d) | 26 | 0 | Electro-Voice N/D967 (dynamic, vocal)
 # 3.1 mV/Pa  https://products.electrovoice.com/ap/en/nd468
-\bnd[ -]?468(?!\d) | 22 | 0 | Electro-Voice N/D468 (dynamic, snare)
+\bnd[ -]?468(?!\d) | 18 | 0 | Electro-Voice N/D468 (dynamic, snare)
 # 2.9 mV/Pa  https://products.electrovoice.com/na/en/nd267a
-\bnd[ -]?267[ -]?a(?!\d)|\bnd[ -]?267(?!\d) | 33 | 0 | Electro-Voice N/D267a (dynamic, vocal)
+\bnd[ -]?267[ -]?a(?!\d)|\bnd[ -]?267(?!\d) | 29 | 0 | Electro-Voice N/D267a (dynamic, vocal)
 # 2.2 mV/Pa  https://products.electrovoice.com/binary/ND357A%20and%20ND357AS%20Engineering%20Data%20Sheet.pdf
-\bnd[ -]?357[ -]?a(?!\d)|\bnd[ -]?357(?!\d) | 35 | 0 | Electro-Voice N/D357a (dynamic, vocal)
+\bnd[ -]?357[ -]?a(?!\d)|\bnd[ -]?357(?!\d) | 31 | 0 | Electro-Voice N/D357a (dynamic, vocal)
 # 3.1 mV/Pa  https://products.electrovoice.com/binary/ND408A%20Engineering%20Data%20Sheet.pdf
-\bnd[ -]?408[ -]?a(?!\d)|\bnd[ -]?408(?!\d) | 22 | 0 | Electro-Voice N/D408A (dynamic, snare)
+\bnd[ -]?408[ -]?a(?!\d)|\bnd[ -]?408(?!\d) | 18 | 0 | Electro-Voice N/D408A (dynamic, snare)
 # 2.2 mV/Pa  https://www.electrovoice.com/product/pl80a
-\bpl[ -]?80[ -]?a(?!\d)|\bpl[ -]?80(?!\d) | 35 | 0 | Electro-Voice PL80a (dynamic, vocal)
+\bpl[ -]?80[ -]?a(?!\d)|\bpl[ -]?80(?!\d) | 31 | 0 | Electro-Voice PL80a (dynamic, vocal)
 # 2.2 mV/Pa  https://www.electrovoice.com/product/pl35
-\bpl[ -]?35(?!\d) | 25 | 0 | Electro-Voice PL35 (dynamic, snare)
+\bpl[ -]?35(?!\d) | 21 | 0 | Electro-Voice PL35 (dynamic, snare)
 # 7.0 mV/Pa  https://www.electrovoice.com/product/pl37
-\bpl[ -]?37(?!\d) | 28 | 1 | Electro-Voice PL37 (condenser, overhead)
+\bpl[ -]?37(?!\d) | 21 | 1 | Electro-Voice PL37 (condenser, overhead)
 # 2.2 mV/Pa  https://products.electrovoice.com/ap/es/pl-44
-\bpl[ -]?44(?!\d) | 35 | 0 | Electro-Voice PL44 (dynamic, vocal)
+\bpl[ -]?44(?!\d) | 31 | 0 | Electro-Voice PL44 (dynamic, vocal)
 # 0.5 mV/Pa  https://www.electrovoice.com/product/pl33
-\bpl[ -]?33(?!\d) | 31 | 0 | Electro-Voice PL33 (dynamic, kick)
+\bpl[ -]?33(?!\d) | 27 | 0 | Electro-Voice PL33 (dynamic, kick)
 # 1.4 mV/Pa  https://products.electrovoice.com/na/en/635a (via search snippet)
-\b635[ -]?a(?!\d)|\bev[ -]?635(?!\d) | 45 | 0 | Electro-Voice 635A (dynamic, speech)
+\b635[ -]?a(?!\d)|\bev[ -]?635(?!\d) | 47 | 0 | Electro-Voice 635A (dynamic, speech)
 # 2.0 mV/Pa  https://heilsound.com/press/pr-40-vs-sm7b-vs-re20/ (-53.9 dB at 1 kHz)
-\bpr[ -]?40(?!\d) | 19 | 0 | Heil Sound PR 40 (dynamic, kick)
+\bpr[ -]?40(?!\d) | 15 | 0 | Heil Sound PR 40 (dynamic, kick)
 # 2.8 mV/Pa  https://heilsound.com/product/pr-30/ (-51 dB converted)
-\bpr[ -]?30(?!\d) | 33 | 0 | Heil Sound PR 30 (dynamic, vocal)
+\bpr[ -]?30(?!\d) | 29 | 0 | Heil Sound PR 30 (dynamic, vocal)
 # 2.3 mV/Pa  https://heilsound.com/product/pr35/ (-52.9 dB converted)
-\bpr[ -]?35(?!\d) | 35 | 0 | Heil Sound PR 35 (dynamic, vocal)
+\bpr[ -]?35(?!\d) | 31 | 0 | Heil Sound PR 35 (dynamic, vocal)
 # 1.8 mV/Pa  https://heilsound.com/product/pr20ut/ (-55 dB converted)
-\bpr[ -]?20(?!\d)|\bpr[ -]?20[ -]?ut(?!\d) | 27 | 0 | Heil Sound PR 20 (dynamic, snare)
+\bpr[ -]?20(?!\d)|\bpr[ -]?20[ -]?ut(?!\d) | 23 | 0 | Heil Sound PR 20 (dynamic, snare)
 # 1.8 mV/Pa  https://heilsound.com/press/the-pr-22-low-handling-noise-vocal-mic-2/ (-55 dB converted, UT matrix)
-\bpr[ -]?22(?!\d)|\bpr[ -]?22[ -]?ut(?!\d) | 27 | 0 | Heil Sound PR 22 (dynamic, snare)
+\bpr[ -]?22(?!\d)|\bpr[ -]?22[ -]?ut(?!\d) | 23 | 0 | Heil Sound PR 22 (dynamic, snare)
 # 1.85 mV/Pa  https://www.telefunken-elektroakustik.com/wp-content/uploads/2023/01/Dynamic-Manual.pdf
-\bm[ -]?82(?!\d)|\bela[ -]?m[ -]?82(?!\d) | 19 | 0 | Telefunken M82 (dynamic, kick)
+\bm[ -]?82(?!\d)|\bela[ -]?m[ -]?82(?!\d) | 15 | 0 | Telefunken M82 (dynamic, kick)
 # 1.54 mV/Pa  https://www.telefunken-elektroakustik.com/product/m80-sh/
-\bm[ -]?80[ -]?sh(?!\d) | 38 | 0 | Telefunken M80-SH (dynamic, vocal)
+\bm[ -]?80[ -]?sh(?!\d) | 34 | 0 | Telefunken M80-SH (dynamic, vocal)
 # 1.54 mV/Pa  https://www.telefunken-elektroakustik.com/product/m81-sh-low-profile-universal-dynamic/
-\bm[ -]?81[ -]?sh(?!\d) | 28 | 0 | Telefunken M81-SH (dynamic, snare)
+\bm[ -]?81[ -]?sh(?!\d) | 24 | 0 | Telefunken M81-SH (dynamic, snare)
 # 10 mV/Pa  https://www.telefunken-elektroakustik.com/wp-content/uploads/2023/01/SDC-Manual.pdf
-\bm[ -]?60(?!\d)|\bm[ -]?60[ -]?fet(?!\d) | 25 | 1 | Telefunken M60 (condenser, overhead)
+\bm[ -]?60(?!\d)|\bm[ -]?60[ -]?fet(?!\d) | 18 | 1 | Telefunken M60 (condenser, overhead)
 # 16.5 mV/Pa  https://www.telefunken-elektroakustik.com/product/ela-m-260/ (product page 16.5; SDC manual says 19.5)
-\bela[ -]?m[ -]?260(?!\d)|\bm[ -]?260(?!\d) | 20 | 1 | Telefunken ELA M 260 (condenser, overhead)
+\bela[ -]?m[ -]?260(?!\d)|\bm[ -]?260(?!\d) | 13 | 1 | Telefunken ELA M 260 (condenser, overhead)
 # 0.25 mV/Pa  https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e602.html
-\be[ -]?602(?!\d)|\be[ -]?602[ -]?ii(?!\d) | 37 | 0 | Sennheiser e 602 II (dynamic, kick)
+\be[ -]?602(?!\d)|\be[ -]?602[ -]?ii(?!\d) | 33 | 0 | Sennheiser e 602 II (dynamic, kick)
 # 1.8 mV/Pa  https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e604.html
-\be[ -]?604(?!\d) | 30 | 0 | Sennheiser e 604 (dynamic, tom)
+\be[ -]?604(?!\d) | 27 | 0 | Sennheiser e 604 (dynamic, tom)
 # sensitivity not published: gain by type  not found
-\be[ -]?606(?!\d) | 32 | 0 | Sennheiser e 606 (dynamic, guitar cab)
+\be[ -]?606(?!\d) | 30 | 0 | Sennheiser e 606 (dynamic, guitar cab)
 # 0.8 mV/Pa  https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e608.html
-\be[ -]?608(?!\d) | 34 | 0 | Sennheiser e 608 (dynamic, snare)
+\be[ -]?608(?!\d) | 30 | 0 | Sennheiser e 608 (dynamic, snare)
 # 1.5 mV/Pa  https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e609.html
-\be[ -]?609(?!\d)|\be[ -]?609[ -]?silver(?!\d) | 31 | 0 | Sennheiser e 609 silver (dynamic, guitar cab)
+\be[ -]?609(?!\d)|\be[ -]?609[ -]?silver(?!\d) | 24 | 0 | Sennheiser e 609 silver (dynamic, guitar cab)
 # 3 mV/Pa  https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e614.html
-\be[ -]?614(?!\d) | 35 | 1 | Sennheiser e 614 (condenser, overhead)
+\be[ -]?614(?!\d) | 28 | 1 | Sennheiser e 614 (condenser, overhead)
 # 1.5 mV/Pa  https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e825-s.html
-\be[ -]?825(?!\d)|\be[ -]?825[ -]?s(?!\d) | 38 | 0 | Sennheiser e 825-S (dynamic, vocal)
+\be[ -]?825(?!\d)|\be[ -]?825[ -]?s(?!\d) | 34 | 0 | Sennheiser e 825-S (dynamic, vocal)
 # 2.7 mV/Pa  https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e835-s.html
-\be[ -]?835(?!\d)|\be[ -]?835[ -]?s(?!\d) | 33 | 0 | Sennheiser e 835 (dynamic, vocal)
+\be[ -]?835(?!\d)|\be[ -]?835[ -]?s(?!\d) | 29 | 0 | Sennheiser e 835 (dynamic, vocal)
 # 1.8 mV/Pa  https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e845-s.html
-\be[ -]?845(?!\d)|\be[ -]?845[ -]?s(?!\d) | 37 | 0 | Sennheiser e 845 (dynamic, vocal)
+\be[ -]?845(?!\d)|\be[ -]?845[ -]?s(?!\d) | 33 | 0 | Sennheiser e 845 (dynamic, vocal)
 # 3 mV/Pa  https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e865-s.html
-\be[ -]?865(?!\d)|\be[ -]?865[ -]?s(?!\d) | 32 | 1 | Sennheiser e 865 (condenser, vocal)
+\be[ -]?865(?!\d)|\be[ -]?865[ -]?s(?!\d) | 28 | 1 | Sennheiser e 865 (condenser, vocal)
 # 0.5 mV/Pa  https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e901.html
-\be[ -]?901(?!\d) | 31 | 1 | Sennheiser e 901 (condenser, kick)
+\be[ -]?901(?!\d) | 27 | 1 | Sennheiser e 901 (condenser, kick)
 # 0.2 mV/Pa  https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e902.html
-\be[ -]?902(?!\d) | 39 | 0 | Sennheiser e 902 (dynamic, kick)
+\be[ -]?902(?!\d) | 35 | 0 | Sennheiser e 902 (dynamic, kick)
 # 2 mV/Pa  https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e904.html
-\be[ -]?904(?!\d) | 29 | 0 | Sennheiser e 904 (dynamic, tom)
+\be[ -]?904(?!\d) | 26 | 0 | Sennheiser e 904 (dynamic, tom)
 # 2.2 mV/Pa  https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e906.html
-\be[ -]?906(?!\d) | 28 | 0 | Sennheiser e 906 (dynamic, guitar cab)
+\be[ -]?906(?!\d) | 21 | 0 | Sennheiser e 906 (dynamic, guitar cab)
 # 4 mV/Pa  https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e908.html
-\be[ -]?908(?!\d)|\be[ -]?908[ -]?b(?!\d)|\be[ -]?908[ -]?d(?!\d) | 33 | 0 | Sennheiser e 908 (dynamic, instrument)
+\be[ -]?908(?!\d)|\be[ -]?908[ -]?b(?!\d)|\be[ -]?908[ -]?d(?!\d) | 30 | 0 | Sennheiser e 908 (dynamic, instrument)
 # 7 mV/Pa  https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e914.html
-\be[ -]?914(?!\d) | 28 | 1 | Sennheiser e 914 (condenser, overhead)
+\be[ -]?914(?!\d) | 21 | 1 | Sennheiser e 914 (condenser, overhead)
 # 2.8 mV/Pa  https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e935.html
-\be[ -]?935(?!\d) | 33 | 0 | Sennheiser e 935 (dynamic, vocal)
+\be[ -]?935(?!\d) | 29 | 0 | Sennheiser e 935 (dynamic, vocal)
 # 2 mV/Pa  https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e945.html
-\be[ -]?945(?!\d) | 36 | 0 | Sennheiser e 945 (dynamic, vocal)
+\be[ -]?945(?!\d) | 32 | 0 | Sennheiser e 945 (dynamic, vocal)
 # 7 mV/Pa  https://docs.cloud.sennheiser.com/en-us/evolution-wired/specifications-e965.html
-\be[ -]?965(?!\d) | 25 | 1 | Sennheiser e 965 (condenser, vocal)
+\be[ -]?965(?!\d) | 21 | 1 | Sennheiser e 965 (condenser, vocal)
 # 2 mV/Pa  https://sennheiser.com/globalassets/digizuite/47848-en-md-421-ii-product-specification-v1.1-en.pdf
-\bmd[ -]?421(?!\d)|\bmd[ -]?421[ -]?ii(?!\d) | 29 | 0 | Sennheiser MD 421-II (dynamic, tom)
+\bmd[ -]?421(?!\d)|\bmd[ -]?421[ -]?ii(?!\d) | 26 | 0 | Sennheiser MD 421-II (dynamic, tom)
 # 1.8 mV/Pa  https://www.sennheiser.com/globalassets/digizuite/41239-en-quick_guide_md_441-u_11_2022.pdf
-\bmd[ -]?441(?!\d)|\bmd[ -]?441[ -]?u(?!\d) | 37 | 0 | Sennheiser MD 441-U (dynamic, vocal)
+\bmd[ -]?441(?!\d)|\bmd[ -]?441[ -]?u(?!\d) | 33 | 0 | Sennheiser MD 441-U (dynamic, vocal)
 # 2 mV/Pa  https://www.sennheiser.com/globalassets/digizuite/41814-en-sp_1319_v1.0_md_431_ii_product_specification_en.pdf
-\bmd[ -]?431(?!\d)|\bmd[ -]?431[ -]?ii(?!\d) | 36 | 0 | Sennheiser MD 431-II (dynamic, vocal)
+\bmd[ -]?431(?!\d)|\bmd[ -]?431[ -]?ii(?!\d) | 32 | 0 | Sennheiser MD 431-II (dynamic, vocal)
 # 25 mV/Pa  https://www.sennheiser.com/globalassets/digizuite/41790-en-sp_1303_v1.0_mkh_416_product_specification_en.pdf
-\bmkh[ -]?416(?!\d) | 20 | 1 | Sennheiser MKH 416 (condenser, speech)
+\bmkh[ -]?416(?!\d) | 22 | 1 | Sennheiser MKH 416 (condenser, speech)
 # 25 mV/Pa  3rd-party (Sennheiser manual on archive.org): https://archive.org/download/manualsonline-id-45ecd2c7-d6e5-a6c4-3557-5ad6243beb9d/45ecd2c7-d6e5-a6c4-3557-5ad6243beb9d.pdf
-\bmkh[ -]?40(?!\d)|\bmkh[ -]?40[ -]?p[ -]?48(?!\d) | 17 | 1 | Sennheiser MKH 40 (condenser, overhead)
+\bmkh[ -]?40(?!\d)|\bmkh[ -]?40[ -]?p[ -]?48(?!\d) | 10 | 1 | Sennheiser MKH 40 (condenser, overhead)
 # 25 mV/Pa  https://www.sennheiser.com/globalassets/digizuite/41146-en-mkh_50-p48_quick_guide_10_2021.pdf
-\bmkh[ -]?50(?!\d)|\bmkh[ -]?50[ -]?p[ -]?48(?!\d) | 17 | 1 | Sennheiser MKH 50 (condenser, overhead)
+\bmkh[ -]?50(?!\d)|\bmkh[ -]?50[ -]?p[ -]?48(?!\d) | 10 | 1 | Sennheiser MKH 50 (condenser, overhead)
 # 5 mV/Pa  https://www.sennheiser.com/globalassets/digizuite/41613-en-mke-2-product-specification-v2.0_en.pdf
-\bmke[ -]?2(?!\d)|\bmke[ -]?2[ -]?gold(?!\d) | 31 | 0 | Sennheiser MKE 2 (condenser, instrument)
+\bmke[ -]?2(?!\d)|\bmke[ -]?2[ -]?gold(?!\d) | 28 | 0 | Sennheiser MKE 2 (condenser, instrument)
 # 21 mV/Pa  https://www.sennheiser.com/globalassets/digizuite/41788-en-sp_1302_v1.0_mke_600_product_specification_en.pdf
-\bmke[ -]?600(?!\d) | 21 | 1 | Sennheiser MKE 600 (condenser, speech)
+\bmke[ -]?600(?!\d) | 23 | 1 | Sennheiser MKE 600 (condenser, speech)
 # 2.1 mV/Pa  3rd-party (Sennheiser spec sheet on retailer CDN): https://cdn.shopify.com/s/files/1/0708/6197/9946/files/MMD_835_845_865_Spec_Sheet_EN.pdf
-\bmmd[ -]?835(?!\d) | 35 | 0 | Sennheiser MMD 835 (wireless capsule) (dynamic, vocal)
+\bmmd[ -]?835(?!\d) | 0 | 0 | Sennheiser MMD 835 (wireless capsule) (dynamic, vocal)
 # 1.6 mV/Pa  3rd-party (Sennheiser spec sheet on retailer CDN): https://cdn.shopify.com/s/files/1/0708/6197/9946/files/MMD_835_845_865_Spec_Sheet_EN.pdf
-\bmmd[ -]?845(?!\d) | 38 | 0 | Sennheiser MMD 845 (wireless capsule) (dynamic, vocal)
+\bmmd[ -]?845(?!\d) | 0 | 0 | Sennheiser MMD 845 (wireless capsule) (dynamic, vocal)
 # 1.6 mV/Pa  3rd-party (Sennheiser spec sheet on retailer CDN): https://cdn.shopify.com/s/files/1/0708/6197/9946/files/MMD_835_845_865_Spec_Sheet_EN.pdf
-\bmme[ -]?865(?!\d) | 38 | 0 | Sennheiser MME 865 (wireless capsule) (condenser, vocal)
+\bmme[ -]?865(?!\d) | 0 | 0 | Sennheiser MME 865 (wireless capsule) (condenser, vocal)
 # 12 mV/Pa  https://www.neumann.com/en-fi/products/microphones/km-183-series-180
-\bkm[ -]?183(?!\d) | 23 | 1 | Neumann KM 183 (condenser, overhead)
+\bkm[ -]?183(?!\d) | 16 | 1 | Neumann KM 183 (condenser, overhead)
 # 15 mV/Pa  https://www.neumann.com/en-gb/products/microphones/km-184-series-180/
-\bkm[ -]?184(?!\d) | 21 | 1 | Neumann KM 184 (condenser, overhead)
+\bkm[ -]?184(?!\d) | 14 | 1 | Neumann KM 184 (condenser, overhead)
 # 10 mV/Pa  https://www.neumann.com/en-dk/products/microphones/km-185-series-180
-\bkm[ -]?185(?!\d) | 25 | 1 | Neumann KM 185 (condenser, overhead)
+\bkm[ -]?185(?!\d) | 18 | 1 | Neumann KM 185 (condenser, overhead)
 # 4.5 mV/Pa  https://www.neumann.com/en-gb/products/microphones/kms-105
-\bkms[ -]?105(?!\d) | 29 | 1 | Neumann KMS 105 (condenser, vocal)
+\bkms[ -]?105(?!\d) | 25 | 1 | Neumann KMS 105 (condenser, vocal)
 # 11 mV/Pa  https://www.neumann.com/en-gb/products/microphones/tlm-102
-\btlm[ -]?102(?!\d) | 21 | 1 | Neumann TLM 102 (condenser, vocal)
+\btlm[ -]?102(?!\d) | 17 | 1 | Neumann TLM 102 (condenser, vocal)
 # 23 mV/Pa  https://www.neumann.com/en-gb/products/microphones/tlm-103
-\btlm[ -]?103(?!\d) | 15 | 1 | Neumann TLM 103 (condenser, vocal)
+\btlm[ -]?103(?!\d) | 11 | 1 | Neumann TLM 103 (condenser, vocal)
 # 11 mV/Pa  https://www.neumann.com/en-gb/products/microphones/tlm-107
-\btlm[ -]?107(?!\d) | 21 | 1 | Neumann TLM 107 (condenser, vocal)
+\btlm[ -]?107(?!\d) | 17 | 1 | Neumann TLM 107 (condenser, vocal)
 # 28 mV/Pa  https://www.neumann.com/en-gb/products/microphones/u-87-ai
-\bu[ -]?87(?!\d)|\bu[ -]?87[ -]?ai(?!\d) | 13 | 1 | Neumann U 87 Ai (condenser, vocal)
+\bu[ -]?87(?!\d)|\bu[ -]?87[ -]?ai(?!\d) | 9 | 1 | Neumann U 87 Ai (condenser, vocal)
 # 8 mV/Pa  https://www.neumann.com/en-de/products/microphones/u-47-fet-i
-\bu[ -]?47[ -]?fet(?!\d) | 7 | 1 | Neumann U 47 fet (condenser, kick)
+\bu[ -]?47[ -]?fet(?!\d) | 3 | 1 | Neumann U 47 fet (condenser, kick)
 # 1.7 mV/Pa  https://www.neumann.com/en-gb/products/microphones/kk-104-s
-\bkk[ -]?104(?!\d)|\bkk[ -]?104[ -]?s(?!\d) | 37 | 1 | Neumann KK 104 S (capsule) (condenser, vocal)
+\bkk[ -]?104(?!\d)|\bkk[ -]?104[ -]?s(?!\d) | 0 | 0 | Neumann KK 104 S (capsule) (condenser, vocal)
 # 1.3 mV/Pa  https://www.neumann.com/en-gb/products/microphones/kk-105-s
-\bkk[ -]?105(?!\d)|\bkk[ -]?105[ -]?s(?!\d) | 40 | 1 | Neumann KK 105 S (capsule) (condenser, vocal)
+\bkk[ -]?105(?!\d)|\bkk[ -]?105[ -]?s(?!\d) | 0 | 0 | Neumann KK 105 S (capsule) (condenser, vocal)
 # 20 mV/Pa  https://www.neumann.com/en-gb/products/microphones/m-147-tube
 \bm[ -]?147(?!\d)|\bm[ -]?147[ -]?tube(?!\d) | 0 | 0 | Neumann M 147 Tube (condenser, kick)
 # 3.3 mV/Pa  https://www.neumann.com/en/products/microphones/miniature-clip-mic-system-mcm
-\bmcm[ -]?kk[ -]?13(?!\d)|\bkk[ -]?13(?!\d) | 34 | 1 | Neumann MCM KK 13 (omni) (condenser, instrument)
+\bmcm[ -]?kk[ -]?13(?!\d)|\bkk[ -]?13(?!\d) | 31 | 1 | Neumann MCM KK 13 (omni) (condenser, instrument)
 # 3 mV/Pa  https://www.neumann.com/en/products/microphones/miniature-clip-mic-system-mcm
-\bmcm[ -]?kk[ -]?15(?!\d)|\bkk[ -]?15(?!\d) | 35 | 1 | Neumann MCM KK 15 (supercardioid) (condenser, instrument)
+\bmcm[ -]?kk[ -]?15(?!\d)|\bkk[ -]?15(?!\d) | 32 | 1 | Neumann MCM KK 15 (supercardioid) (condenser, instrument)
 # 2.9 mV/Pa  https://api.beyerdynamic.de/amfile/file/download/file/1717
-\bm[ -]?88(?!\d)|\bm[ -]?88[ -]?tg(?!\d) | 16 | 0 | beyerdynamic M 88 TG (dynamic, kick)
+\bm[ -]?88(?!\d)|\bm[ -]?88[ -]?tg(?!\d) | 12 | 0 | beyerdynamic M 88 TG (dynamic, kick)
 # 1.2 mV/Pa  https://api.beyerdynamic.de/amfile/file/download/file/1717
-\bm[ -]?201(?!\d)|\bm[ -]?201[ -]?tg(?!\d) | 30 | 0 | beyerdynamic M 201 TG (dynamic, snare)
+\bm[ -]?201(?!\d)|\bm[ -]?201[ -]?tg(?!\d) | 26 | 0 | beyerdynamic M 201 TG (dynamic, snare)
 # 1 mV/Pa  https://api.beyerdynamic.de/amfile/file/download/file/1717
-\bm[ -]?160(?!\d) | 45 | 0 | beyerdynamic M 160 (ribbon, overhead)
+\bm[ -]?160(?!\d) | 38 | 0 | beyerdynamic M 160 (ribbon, overhead)
 # 1.3 mV/Pa  https://api.beyerdynamic.de/amfile/file/download/file/1717
-\bm[ -]?130(?!\d) | 43 | 0 | beyerdynamic M 130 (ribbon, overhead)
+\bm[ -]?130(?!\d) | 36 | 0 | beyerdynamic M 130 (ribbon, overhead)
 # 30 mV/Pa  https://api.beyerdynamic.de/amfile/file/download/file/1717
-\bmc[ -]?930(?!\d) | 15 | 1 | beyerdynamic MC 930 (condenser, overhead)
+\bmc[ -]?930(?!\d) | 8 | 1 | beyerdynamic MC 930 (condenser, overhead)
 # 35 mV/Pa  https://api.beyerdynamic.de/amfile/file/download/file/1736
-\bmc[ -]?950(?!\d) | 14 | 1 | beyerdynamic MC 950 (condenser, overhead)
+\bmc[ -]?950(?!\d) | 7 | 1 | beyerdynamic MC 950 (condenser, overhead)
 # 2.2 mV/Pa  https://api.beyerdynamic.de/amfile/file/download/file/1518
-\btg[ -]?d[ -]?70(?!\d)|\btgd[ -]?70(?!\d)|\btg[ -]?d[ -]?70[ -]?d(?!\d) | 18 | 0 | beyerdynamic TG D70 (dynamic, kick)
+\btg[ -]?d[ -]?70(?!\d)|\btgd[ -]?70(?!\d)|\btg[ -]?d[ -]?70[ -]?d(?!\d) | 14 | 0 | beyerdynamic TG D70 (dynamic, kick)
 # 5 mV/Pa  https://api.beyerdynamic.de/amfile/file/download/file/1256
-\btg[ -]?d[ -]?58(?!\d)|\btgd[ -]?58(?!\d)|\btg[ -]?d[ -]?58[ -]?c(?!\d) | 21 | 1 | beyerdynamic TG D58 (condenser, tom)
+\btg[ -]?d[ -]?58(?!\d)|\btgd[ -]?58(?!\d)|\btg[ -]?d[ -]?58[ -]?c(?!\d) | 18 | 1 | beyerdynamic TG D58 (condenser, tom)
 # 5 mV/Pa  https://api.beyerdynamic.de/amfile/file/download/file/1253
-\btg[ -]?d[ -]?57(?!\d)|\btgd[ -]?57(?!\d)|\btg[ -]?d[ -]?57[ -]?c(?!\d) | 21 | 1 | beyerdynamic TG D57 (condenser, tom)
+\btg[ -]?d[ -]?57(?!\d)|\btgd[ -]?57(?!\d)|\btg[ -]?d[ -]?57[ -]?c(?!\d) | 18 | 1 | beyerdynamic TG D57 (condenser, tom)
 # 2.2 mV/Pa  https://api.beyerdynamic.de/amfile/file/download/file/1243
-\btg[ -]?d[ -]?35(?!\d)|\btgd[ -]?35(?!\d)|\btg[ -]?d[ -]?35[ -]?d(?!\d) | 25 | 0 | beyerdynamic TG D35 (dynamic, snare)
+\btg[ -]?d[ -]?35(?!\d)|\btgd[ -]?35(?!\d)|\btg[ -]?d[ -]?35[ -]?d(?!\d) | 21 | 0 | beyerdynamic TG D35 (dynamic, snare)
 # 1.5 mV/Pa  https://api.beyerdynamic.de/amfile/file/download/file/1263
-\btg[ -]?d[ -]?71(?!\d)|\btgd[ -]?71(?!\d)|\btg[ -]?d[ -]?71[ -]?d(?!\d) | 21 | 0 | beyerdynamic TG D71 (dynamic, kick)
+\btg[ -]?d[ -]?71(?!\d)|\btgd[ -]?71(?!\d)|\btg[ -]?d[ -]?71[ -]?d(?!\d) | 17 | 0 | beyerdynamic TG D71 (dynamic, kick)
 # 3.2 mV/Pa  https://api.beyerdynamic.de/amfile/file/download/file/1186
-\btg[ -]?v[ -]?70(?!\d)|\btgv[ -]?70(?!\d)|\btg[ -]?v[ -]?70[ -]?d(?!\d)|\btg[ -]?v[ -]?70[ -]?s(?!\d) | 32 | 0 | beyerdynamic TG V70 (dynamic, vocal)
+\btg[ -]?v[ -]?70(?!\d)|\btgv[ -]?70(?!\d)|\btg[ -]?v[ -]?70[ -]?d(?!\d)|\btg[ -]?v[ -]?70[ -]?s(?!\d) | 28 | 0 | beyerdynamic TG V70 (dynamic, vocal)
 # 2.4 mV/Pa  https://api.beyerdynamic.de/amfile/file/download/file/1181
-\btg[ -]?v[ -]?50(?!\d)|\btgv[ -]?50(?!\d)|\btg[ -]?v[ -]?50[ -]?d(?!\d)|\btg[ -]?v[ -]?50[ -]?s(?!\d) | 34 | 0 | beyerdynamic TG V50 (dynamic, vocal)
+\btg[ -]?v[ -]?50(?!\d)|\btgv[ -]?50(?!\d)|\btg[ -]?v[ -]?50[ -]?d(?!\d)|\btg[ -]?v[ -]?50[ -]?s(?!\d) | 30 | 0 | beyerdynamic TG V50 (dynamic, vocal)
 # 2.5 mV/Pa  https://api.beyerdynamic.de/amfile/file/download/file/1233
-\btg[ -]?v[ -]?35(?!\d)|\btgv[ -]?35(?!\d)|\btg[ -]?v[ -]?35[ -]?s(?!\d)|\btg[ -]?v[ -]?35[ -]?d(?!\d) | 34 | 0 | beyerdynamic TG V35 (dynamic, vocal)
+\btg[ -]?v[ -]?35(?!\d)|\btgv[ -]?35(?!\d)|\btg[ -]?v[ -]?35[ -]?s(?!\d)|\btg[ -]?v[ -]?35[ -]?d(?!\d) | 30 | 0 | beyerdynamic TG V35 (dynamic, vocal)
 # 0.9 mV/Pa  3rd-party (manual on manualshive): https://manualshive.com/en/manual/beyerdynamic/tg-v90r/2745797?page=2
-\btg[ -]?v[ -]?90(?!\d)|\btgv[ -]?90(?!\d)|\btg[ -]?v[ -]?90[ -]?r(?!\d) | 43 | 0 | beyerdynamic TG V90 (ribbon, vocal)
+\btg[ -]?v[ -]?90(?!\d)|\btgv[ -]?90(?!\d)|\btg[ -]?v[ -]?90[ -]?r(?!\d) | 39 | 0 | beyerdynamic TG V90 (ribbon, vocal)
 # 2.7 mV/Pa  https://api.beyerdynamic.de/amfile/file/download/file/1521
-\btg[ -]?i[ -]?51(?!\d)|\btgi[ -]?51(?!\d) | 36 | 0 | beyerdynamic TG I51 (dynamic, instrument)
+\btg[ -]?i[ -]?51(?!\d)|\btgi[ -]?51(?!\d) | 33 | 0 | beyerdynamic TG I51 (dynamic, instrument)
 # 6.8 mV/Pa  https://api.beyerdynamic.de/amfile/file/download/file/1213
-\btg[ -]?i[ -]?53(?!\d)|\btgi[ -]?53(?!\d)|\btg[ -]?i[ -]?53[ -]?c(?!\d) | 28 | 1 | beyerdynamic TG I53 (condenser, instrument)
+\btg[ -]?i[ -]?53(?!\d)|\btgi[ -]?53(?!\d)|\btg[ -]?i[ -]?53[ -]?c(?!\d) | 25 | 1 | beyerdynamic TG I53 (condenser, instrument)
 # sensitivity not published: gain by type  not found
-\bopus[ -]?51(?!\d) | 32 | 0 | beyerdynamic Opus 51 (dynamic, instrument)
+\bopus[ -]?51(?!\d) | 30 | 0 | beyerdynamic Opus 51 (dynamic, instrument)
 # sensitivity not published: gain by type  not found
-\bopus[ -]?53(?!\d) | 32 | 0 | beyerdynamic Opus 53 (dynamic, instrument)
+\bopus[ -]?53(?!\d) | 30 | 0 | beyerdynamic Opus 53 (dynamic, instrument)
 # 6 mV/Pa  3rd-party (manual on manualslib): https://www.manualslib.de/manual/82455/Beyerdynamic-Opus-54.html?page=8
-\bopus[ -]?54(?!\d)|\bopus[ -]?54[ -]?\.[ -]?16(?!\d) | 29 | 1 | beyerdynamic Opus 54 (condenser, instrument)
+\bopus[ -]?54(?!\d)|\bopus[ -]?54[ -]?\.[ -]?16(?!\d) | 26 | 1 | beyerdynamic Opus 54 (condenser, instrument)
 # 6 mV/Pa  3rd-party (micpedia): https://micpedia.com/?p=6596
-\bopus[ -]?55(?!\d)|\bopus[ -]?55[ -]?\.[ -]?18(?!\d) | 29 | 1 | beyerdynamic Opus 55 (condenser, instrument)
+\bopus[ -]?55(?!\d)|\bopus[ -]?55[ -]?\.[ -]?18(?!\d) | 26 | 1 | beyerdynamic Opus 55 (condenser, instrument)
 # sensitivity not published: gain by type  not found
-\bopus[ -]?61(?!\d) | 32 | 0 | beyerdynamic Opus 61 (dynamic, vocal)
+\bopus[ -]?61(?!\d) | 30 | 0 | beyerdynamic Opus 61 (dynamic, vocal)
 # sensitivity not published: gain by type  not found
-\bopus[ -]?65(?!\d) | 32 | 0 | beyerdynamic Opus 65 (dynamic, vocal)
+\bopus[ -]?65(?!\d) | 30 | 0 | beyerdynamic Opus 65 (dynamic, vocal)
 # 1.5 mV/Pa  3rd-party (manual on manualslib): https://www.manualslib.fr/manual/1132712/Beyerdynamic-Opus-67.html?page=4
-\bopus[ -]?67(?!\d) | 38 | 1 | beyerdynamic Opus 67 (condenser, vocal)
+\bopus[ -]?67(?!\d) | 34 | 1 | beyerdynamic Opus 67 (condenser, vocal)
 # 2.5 mV/Pa  3rd-party (spec sheet at retailer): https://www.musicalstore2005.com/strumenti_accessori/opus69_.pdf
-\bopus[ -]?69(?!\d) | 34 | 0 | beyerdynamic Opus 69 (dynamic, vocal)
+\bopus[ -]?69(?!\d) | 30 | 0 | beyerdynamic Opus 69 (dynamic, vocal)
 # 3.2 mV/Pa  3rd-party (spec sheet at retailer): https://www.musicalstore2005.com/strumenti_accessori/opus81_.pdf
-\bopus[ -]?81(?!\d) | 32 | 0 | beyerdynamic Opus 81 (dynamic, vocal)
+\bopus[ -]?81(?!\d) | 28 | 0 | beyerdynamic Opus 81 (dynamic, vocal)
 # sensitivity not published: gain by type  not found
-\bopus[ -]?83(?!\d) | 25 | 1 | beyerdynamic Opus 83 (condenser, overhead)
+\bopus[ -]?83(?!\d) | 20 | 1 | beyerdynamic Opus 83 (condenser, overhead)
 # sensitivity not published: gain by type  not found
-\bopus[ -]?85(?!\d) | 25 | 1 | beyerdynamic Opus 85 (condenser, overhead)
+\bopus[ -]?85(?!\d) | 20 | 1 | beyerdynamic Opus 85 (condenser, overhead)
 # 5 mV/Pa  3rd-party (manual on manualslib): https://www.manualslib.fr/manual/1132822/Beyerdynamic-Opus-87.html?page=6
-\bopus[ -]?87(?!\d) | 28 | 1 | beyerdynamic Opus 87 (condenser, vocal)
+\bopus[ -]?87(?!\d) | 24 | 1 | beyerdynamic Opus 87 (condenser, vocal)
 # 3 mV/Pa  3rd-party (manual on manualslib): https://www.manualslib.de/manual/1073707/Beyerdynamic-Opus-89.html?page=7
-\bopus[ -]?89(?!\d) | 32 | 1 | beyerdynamic Opus 89 (condenser, vocal)
+\bopus[ -]?89(?!\d) | 28 | 1 | beyerdynamic Opus 89 (condenser, vocal)
 # 15 mV/Pa  https://schoeps.de/en/products/colette/capsules/cardioids/mk-4.html
-\bcmc[ -]?6[ -]?mk[ -]?4(?!\d)|\bmk[ -]?4(?!\d) | 21 | 1 | Schoeps CMC 6 + MK 4 (condenser, overhead)
+\bcmc[ -]?6[ -]?mk[ -]?4(?!\d)|\bmk[ -]?4(?!\d) | 14 | 1 | Schoeps CMC 6 + MK 4 (condenser, overhead)
 # 16 mV/Pa  https://schoeps.de/en/products/colette/capsules/supercardioids/mk-41.html
-\bcmc[ -]?6[ -]?mk[ -]?41(?!\d)|\bmk[ -]?41(?!\d) | 21 | 1 | Schoeps CMC 6 + MK 41 (condenser, overhead)
+\bcmc[ -]?6[ -]?mk[ -]?41(?!\d)|\bmk[ -]?41(?!\d) | 14 | 1 | Schoeps CMC 6 + MK 41 (condenser, overhead)
 # 14 mV/Pa  https://schoeps.de/en/products/colette/capsules/wide-cardioids/mk-21.html
-\bcmc[ -]?6[ -]?mk[ -]?21(?!\d)|\bmk[ -]?21(?!\d) | 22 | 1 | Schoeps CMC 6 + MK 21 (condenser, overhead)
+\bcmc[ -]?6[ -]?mk[ -]?21(?!\d)|\bmk[ -]?21(?!\d) | 15 | 1 | Schoeps CMC 6 + MK 21 (condenser, overhead)
 # 12 mV/Pa  https://schoeps.de/en/products/colette/capsules/switchable/mk-5.html
-\bmk[ -]?5[ -]?omni(?!\d)|\bcmc[ -]?6[ -]?mk[ -]?5[ -]?omni(?!\d) | 38 | 1 | Schoeps CMC 6 + MK 5 (omni) (condenser, ambience)
+\bmk[ -]?5[ -]?omni(?!\d)|\bcmc[ -]?6[ -]?mk[ -]?5[ -]?omni(?!\d) | 34 | 1 | Schoeps CMC 6 + MK 5 (omni) (condenser, ambience)
 # 17 mV/Pa  https://schoeps.de/en/products/shotgun-microphones/cmit-series/cmit-5.html
-\bcmit[ -]?5(?!\d)|\bcmit[ -]?5[ -]?u(?!\d) | 23 | 1 | Schoeps CMIT 5 U (condenser, speech)
+\bcmit[ -]?5(?!\d)|\bcmit[ -]?5[ -]?u(?!\d) | 25 | 1 | Schoeps CMIT 5 U (condenser, speech)
 # 16 mV/Pa  https://schoeps.de/en/products/v4/v4.html
-\bv[ -]?4[ -]?u(?!\d) | 18 | 1 | Schoeps V4 U (condenser, vocal)
+\bv[ -]?4[ -]?u(?!\d) | 14 | 1 | Schoeps V4 U (condenser, vocal)
 # 1.8 mV/Pa  https://support.harmanaudio.com/on/demandware.static/-/Sites-masterCatalog_Harman/default/dwef0475a5/pdfs/AKG_d112_mkII_cutsheet.pdf
-\bd[ -]?112(?!\d)|\bd[ -]?112[ -]?mkii(?!\d)|\bd[ -]?112[ -]?mk[ -]?2(?!\d) | 20 | 0 | AKG D112 MKII (dynamic, kick)
+\bd[ -]?112(?!\d)|\bd[ -]?112[ -]?mkii(?!\d)|\bd[ -]?112[ -]?mk[ -]?2(?!\d) | 16 | 0 | AKG D112 MKII (dynamic, kick)
 # 1.2 mV/Pa  https://support.harmanaudio.com/on/demandware.static/-/Sites-masterCatalog_Harman/default/dw8e457e5f/pdfs/AKG_D12VR_Cutsheet.pdf
-\bd[ -]?12[ -]?vr(?!\d)|\bd[ -]?12(?!\d) | 23 | 0 | AKG D12 VR (dynamic, kick)
+\bd[ -]?12[ -]?vr(?!\d)|\bd[ -]?12(?!\d) | 19 | 0 | AKG D12 VR (dynamic, kick)
 # 2.5 mV/Pa  https://support.harmanaudio.com/on/demandware.static/-/Sites-masterCatalog_Harman/default/dw98fb51c7/pdfs/AKG_CutSheet_D40.pdf
-\bd[ -]?40(?!\d) | 37 | 0 | AKG D40 (dynamic, instrument)
+\bd[ -]?40(?!\d) | 34 | 0 | AKG D40 (dynamic, instrument)
 # 2.6 mV/Pa  https://www.fullcompass.com/common/files/23942-AKGD5CCSQuickUserGuide.pdf
-\bd[ -]?5(?!\d)|\bd[ -]?5[ -]?s(?!\d) | 34 | 0 | AKG D5 (dynamic, vocal)
+\bd[ -]?5(?!\d)|\bd[ -]?5[ -]?s(?!\d) | 30 | 0 | AKG D5 (dynamic, vocal)
 # 20 mV/Pa  https://support.harmanaudio.com/on/demandware.static/-/Sites-masterCatalog_Harman/default/dwecba0db0/pdfs/AKG_CutSheet_C214 Matched Pair_080116.pdf
-\bc[ -]?214(?!\d) | 19 | 1 | AKG C214 (condenser, overhead)
+\bc[ -]?214(?!\d) | 12 | 1 | AKG C214 (condenser, overhead)
 # 23 mV/Pa  https://support.harmanaudio.com/product-registration/C414+XLII.html
-\bc[ -]?414[ -]?xlii(?!\d)|\bc[ -]?414[ -]?xl[ -]?2(?!\d) | 18 | 1 | AKG C414 XLII (condenser, overhead)
+\bc[ -]?414[ -]?xlii(?!\d)|\bc[ -]?414[ -]?xl[ -]?2(?!\d) | 11 | 1 | AKG C414 XLII (condenser, overhead)
 # 9 mV/Pa  https://support.harmanaudio.com/au/en/microphones/microphones-condenser-microphones/C451B.html
-\bc[ -]?451(?!\d)|\bc[ -]?451[ -]?b(?!\d)|\b451(?!\d) | 26 | 1 | AKG C451 B (condenser, overhead)
+\bc[ -]?451(?!\d)|\bc[ -]?451[ -]?b(?!\d)|\b451(?!\d) | 19 | 1 | AKG C451 B (condenser, overhead)
 # 5 mV/Pa  https://tmppro.com/documents/42748.pdf
-\bc[ -]?519(?!\d)|\bc[ -]?519[ -]?m(?!\d) | 21 | 1 | AKG C519 M (condenser, brass)
+\bc[ -]?519(?!\d)|\bc[ -]?519[ -]?m(?!\d) | 20 | 1 | AKG C519 M (condenser, brass)
 # 2 mV/Pa  https://support.harmanaudio.com/on/demandware.static/-/Sites-masterCatalog_Harman/default/dwa17ec60d/pdfs/AKG_CutSheet_C411PP Mic.pdf
-\bc[ -]?411(?!\d)|\bc[ -]?411[ -]?l(?!\d)|\bc[ -]?411[ -]?pp(?!\d) | 44 | 1 | AKG C411 (condenser, strings)
+\bc[ -]?411(?!\d)|\bc[ -]?411[ -]?l(?!\d)|\bc[ -]?411[ -]?pp(?!\d) | 40 | 1 | AKG C411 (condenser, strings)
 # 5 mV/Pa  https://support.harmanaudio.com/on/demandware.static/-/Sites-masterCatalog_Harman/default/dw8bd92c74/pdfs/AKG_C518_Cutsheet.pdf
-\bc[ -]?518(?!\d)|\bc[ -]?518[ -]?ml(?!\d) | 21 | 1 | AKG C518 ML (condenser, tom)
+\bc[ -]?518(?!\d)|\bc[ -]?518[ -]?ml(?!\d) | 18 | 1 | AKG C518 ML (condenser, tom)
 # 5 mV/Pa  https://support.harmanaudio.com/on/demandware.static/-/Sites-masterCatalog_Harman/default/dw0e45de25/pdfs/AKG_CutSheet_C516 ML Mic.pdf
-\bc[ -]?516(?!\d)|\bc[ -]?516[ -]?ml(?!\d) | 31 | 1 | AKG C516 ML (condenser, instrument)
+\bc[ -]?516(?!\d)|\bc[ -]?516[ -]?ml(?!\d) | 28 | 1 | AKG C516 ML (condenser, instrument)
 # 15 mV/Pa  https://www.harmanaudio.com/on/demandware.static/-/Sites-masterCatalog_Harman/default/dw8954b049/pdfs/AKG_P170_Cutsheet.pdf
-\bp[ -]?170(?!\d) | 21 | 1 | AKG P170 (condenser, overhead)
+\bp[ -]?170(?!\d) | 14 | 1 | AKG P170 (condenser, overhead)
 # 28 mV/Pa  https://support.harmanaudio.com/on/demandware.static/-/Sites-masterCatalog_Harman/default/dw6c56c12b/pdfs/AKG_P420_Cutsheet.pdf
-\bp[ -]?420(?!\d) | 16 | 1 | AKG P420 (condenser, overhead)
+\bp[ -]?420(?!\d) | 9 | 1 | AKG P420 (condenser, overhead)
 # 6 mV/Pa  https://im.static-thomann.de/pics/atg/atgdata/document/specs/345417.pdf (retailer-hosted AKG spec)
-\bc[ -]?1000(?!\d)|\bc[ -]?1000[ -]?s(?!\d) | 29 | 1 | AKG C1000 S (condenser, overhead)
+\bc[ -]?1000(?!\d)|\bc[ -]?1000[ -]?s(?!\d) | 22 | 1 | AKG C1000 S (condenser, overhead)
 # 2.8 mV/Pa  https://docs.audio-technica.com/eu/ae2500_english.pdf (condenser element; dynamic element 1.9)
-\bae[ -]?2500(?!\d) | 16 | 1 | Audio-Technica AE2500 (condenser, kick)
+\bae[ -]?2500(?!\d) | 12 | 1 | Audio-Technica AE2500 (condenser, kick)
 # 1.9 mV/Pa  https://www.audio-technica.com/en-eu/microphones/wired/best-for/instrument/atm250
-\batm[ -]?250(?!\d) | 19 | 0 | Audio-Technica ATM250 (dynamic, kick)
+\batm[ -]?250(?!\d) | 15 | 0 | Audio-Technica ATM250 (dynamic, kick)
 # 3.5 mV/Pa  https://www.zzounds.com/pagearea--61/item--AUTATM350 (retailer)
-\batm[ -]?350(?!\d) | 34 | 1 | Audio-Technica ATM350 (condenser, instrument)
+\batm[ -]?350(?!\d) | 31 | 1 | Audio-Technica ATM350 (condenser, instrument)
 # 8.9 mV/Pa  https://www.audio-technica.com/en-eu/atm450
-\batm[ -]?450(?!\d) | 26 | 1 | Audio-Technica ATM450 (condenser, overhead)
+\batm[ -]?450(?!\d) | 19 | 1 | Audio-Technica ATM450 (condenser, overhead)
 # 1.5 mV/Pa  https://docs.audio-technica.com/us/p52569_atm650_spec_sheet.pdf
-\batm[ -]?650(?!\d) | 28 | 0 | Audio-Technica ATM650 (dynamic, snare)
+\batm[ -]?650(?!\d) | 24 | 0 | Audio-Technica ATM650 (dynamic, snare)
 # 7.0 mV/Pa  https://www.audio-technica.com/en-eu/microphones/wired/all/ae3000
-\bae[ -]?3000(?!\d) | 18 | 1 | Audio-Technica AE3000 (condenser, guitar cab)
+\bae[ -]?3000(?!\d) | 11 | 1 | Audio-Technica AE3000 (condenser, guitar cab)
 # 1.7 mV/Pa  https://www.audio-technica.com/en-eu/ae6100
-\bae[ -]?6100(?!\d) | 37 | 0 | Audio-Technica AE6100 (dynamic, vocal)
+\bae[ -]?6100(?!\d) | 33 | 0 | Audio-Technica AE6100 (dynamic, vocal)
 # 15.8 mV/Pa  https://www.audio-technica.com/en-eu/at4050
-\bat[ -]?4050(?!\d)|\b4050(?!\d) | 21 | 1 | Audio-Technica AT4050 (condenser, overhead)
+\bat[ -]?4050(?!\d)|\b4050(?!\d) | 14 | 1 | Audio-Technica AT4050 (condenser, overhead)
 # 25.1 mV/Pa  https://www.audio-technica.com/en-gb/at4033
-\bat[ -]?4033(?!\d)|\bat[ -]?4033[ -]?a(?!\d)|\b4033(?!\d) | 17 | 1 | Audio-Technica AT4033 (condenser, overhead)
+\bat[ -]?4033(?!\d)|\bat[ -]?4033[ -]?a(?!\d)|\b4033(?!\d) | 10 | 1 | Audio-Technica AT4033 (condenser, overhead)
 # 15.8 mV/Pa  https://www.audio-technica.com/en-gb/at4041
-\bat[ -]?4041(?!\d)|\b4041(?!\d) | 21 | 1 | Audio-Technica AT4041 (condenser, overhead)
+\bat[ -]?4041(?!\d)|\b4041(?!\d) | 14 | 1 | Audio-Technica AT4041 (condenser, overhead)
 # 14.1 mV/Pa  https://www.farnell.com/datasheets/2364729.pdf (A-T datasheet via distributor)
-\bat[ -]?2020(?!\d)|\b2020(?!\d) | 19 | 1 | Audio-Technica AT2020 (condenser, vocal)
+\bat[ -]?2020(?!\d)|\b2020(?!\d) | 15 | 1 | Audio-Technica AT2020 (condenser, vocal)
 # 1.9 mV/Pa  https://docs.audio-technica.com/us/p52331_atm25_le_spec.pdf
-\batm[ -]?25(?!\d) | 19 | 0 | Audio-Technica ATM25 (dynamic, kick)
+\batm[ -]?25(?!\d) | 15 | 0 | Audio-Technica ATM25 (dynamic, kick)
 # 5.6 mV/Pa  https://audio-technica.com/en-us/pro35
-\bpro[ -]?35(?!\d) | 20 | 1 | Audio-Technica PRO35 (condenser, brass)
+\bpro[ -]?35(?!\d) | 19 | 1 | Audio-Technica PRO35 (condenser, brass)
 # 0.8 mV/Pa  https://audixusa.com/products/d6/
-\bd[ -]?6(?!\d) | 27 | 0 | Audix D6 (dynamic, kick)
+\bd[ -]?6(?!\d) | 23 | 0 | Audix D6 (dynamic, kick)
 # 1.4 mV/Pa  https://audixusa.com/cdn/shop/files/D4_v3_0516.pdf
-\bd[ -]?4(?!\d) | 32 | 0 | Audix D4 (dynamic, tom)
+\bd[ -]?4(?!\d) | 29 | 0 | Audix D4 (dynamic, tom)
 # 1.5 mV/Pa  https://im.static-thomann.de/pics/atg/atgdata/document/manual/178792.pdf (Audix manual, retailer-hosted)
-\bi[ -]?5(?!\d) | 28 | 0 | Audix i5 (dynamic, snare)
+\bi[ -]?5(?!\d) | 24 | 0 | Audix i5 (dynamic, snare)
 # 1.6 mV/Pa  https://audixusa.com/cdn/shop/files/OM2_v3_0516.pdf
-\bom[ -]?2(?!\d) | 38 | 0 | Audix OM2 (dynamic, vocal)
+\bom[ -]?2(?!\d) | 34 | 0 | Audix OM2 (dynamic, vocal)
 # 2.0 mV/Pa  https://audixusa.com/cdn/shop/files/OM5_V3_0516.pdf
-\bom[ -]?5(?!\d) | 36 | 0 | Audix OM5 (dynamic, vocal)
+\bom[ -]?5(?!\d) | 32 | 0 | Audix OM5 (dynamic, vocal)
 # 0.8 mV/Pa  https://audixusa.com/cdn/shop/files/OM7_v3_0516.pdf
-\bom[ -]?7(?!\d) | 44 | 0 | Audix OM7 (dynamic, vocal)
+\bom[ -]?7(?!\d) | 40 | 0 | Audix OM7 (dynamic, vocal)
 # 1.9 mV/Pa  https://audixusa.com/cdn/shop/files/OM11_v3_0516.pdf
-\bom[ -]?11(?!\d) | 36 | 0 | Audix OM11 (dynamic, vocal)
+\bom[ -]?11(?!\d) | 32 | 0 | Audix OM11 (dynamic, vocal)
 # 17 mV/Pa  https://www.la-bs.com/Objets/AUDIX-ADX51_dt.pdf (Audix datasheet via distributor)
-\badx[ -]?51(?!\d) | 20 | 1 | Audix ADX51 (condenser, overhead)
+\badx[ -]?51(?!\d) | 13 | 1 | Audix ADX51 (condenser, overhead)
 # 9 mV/Pa  https://audixusa.com/cdn/shop/files/ADX60_v2.1_0419.pdf
-\badx[ -]?60(?!\d) | 26 | 1 | Audix ADX60 (condenser, piano)
+\badx[ -]?60(?!\d) | 25 | 1 | Audix ADX60 (condenser, piano)
 # 10 mV/Pa  https://manualmachine.com/audix/m1250b/7649732-user-manual
-\bm[ -]?1250(?!\d)|\bm[ -]?1250[ -]?b(?!\d) | 25 | 1 | Audix M1250B (condenser, instrument)
+\bm[ -]?1250(?!\d)|\bm[ -]?1250[ -]?b(?!\d) | 22 | 1 | Audix M1250B (condenser, instrument)
 # 26 mV/Pa  https://cdn.shopify.com/s/files/1/0290/4132/8221/files/audix_scx1.pdf
-\bscx[ -]?1(?!\d) | 17 | 1 | Audix SCX1 (condenser, overhead)
+\bscx[ -]?1(?!\d) | 10 | 1 | Audix SCX1 (condenser, overhead)
 # 1.2 mV/Pa  https://audixusa.com/cdn/shop/files/f6_v3_0516.pdf
-\bf[ -]?6(?!\d) | 23 | 0 | Audix F6 (dynamic, kick)
+\bf[ -]?6(?!\d) | 19 | 0 | Audix F6 (dynamic, kick)
 # 2.2 mV/Pa  https://audixusa.com/cdn/shop/files/f5_v3_0516.pdf
-\bf[ -]?5(?!\d) | 25 | 0 | Audix F5 (dynamic, snare)
+\bf[ -]?5(?!\d) | 21 | 0 | Audix F5 (dynamic, snare)
 # 12 mV/Pa  https://edge.rode.com//pdf/products/79/NT5_Datasheet_FA.pdf
-\bnt[ -]?5(?!\d) | 23 | 1 | Rode NT5 (condenser, overhead)
+\bnt[ -]?5(?!\d) | 16 | 1 | Rode NT5 (condenser, overhead)
 # 12.6 mV/Pa  https://edge.rode.com//pdf/products/80/NT55_ds_V03_FA.pdf
-\bnt[ -]?55(?!\d) | 23 | 1 | Rode NT55 (condenser, overhead)
+\bnt[ -]?55(?!\d) | 16 | 1 | Rode NT55 (condenser, overhead)
 # 25 mV/Pa  https://edge.rode.com//pdf/products/69/nt1a_ds_V03.pdf
-\bnt[ -]?1[ -]?a(?!\d) | 14 | 1 | Rode NT1-A (condenser, vocal)
+\bnt[ -]?1[ -]?a(?!\d) | 10 | 1 | Rode NT1-A (condenser, vocal)
 # 12 mV/Pa  https://www.tlu.ee/sites/default/files/Instituudid/BFM/Instituut/Kasutusjuhendid/RODE-NT4-Stereo-Microphone-SPECIFICATIONS.pdf (Rode spec, mirrored)
-\bnt[ -]?4(?!\d) | 38 | 1 | Rode NT4 (condenser, ambience)
+\bnt[ -]?4(?!\d) | 34 | 1 | Rode NT4 (condenser, ambience)
 # 20 mV/Pa  https://edge.rode.com//pdf/products/48/M5_Matched_pair_DS_V02.pdf
-\bm[ -]?5(?!\d) | 19 | 1 | Rode M5 (condenser, overhead)
+\bm[ -]?5(?!\d) | 12 | 1 | Rode M5 (condenser, overhead)
 # 1.6 mV/Pa  https://edge.rode.com/pdf/products/108/PodMic_Datasheet_FA.pdf
-\bpodmic(?!\d)|\bpod[ -]?mic(?!\d) | 44 | 0 | Rode PodMic (dynamic, speech)
+\bpodmic(?!\d)|\bpod[ -]?mic(?!\d) | 46 | 0 | Rode PodMic (dynamic, speech)
 # 6.3 mV/Pa  https://images.static-thomann.de/pics/atg/atgdata/document/specs/114534_datasheet.pdf (Rode datasheet, retailer-hosted)
-\bm[ -]?2(?!\d) | 26 | 1 | Rode M2 (condenser, vocal)
+\bm[ -]?2(?!\d) | 22 | 1 | Rode M2 (condenser, vocal)
 # 5 mV/Pa  https://rode.com/en-ca/products/s1
-\bs[ -]?1(?!\d) | 28 | 1 | Rode S1 (condenser, vocal)
+\bs[ -]?1(?!\d) | 24 | 1 | Rode S1 (condenser, vocal)
 # 6 mV/Pa  https://www.dpamicrophones.com/downloads/microphones/instrument/4099-instrument-microphone/4099-manual
-\b4099(?!\d)|\bd[ -]?:[ -]?vote[ -]?4099(?!\d)|\bd[ -]?:[ -]?vote(?!\d)|\bdvote(?!\d) | 29 | 1 | DPA 4099 (condenser, instrument)
+\b4099(?!\d)|\bd[ -]?:[ -]?vote[ -]?4099(?!\d)|\bd[ -]?:[ -]?vote(?!\d)|\bdvote(?!\d) | 26 | 1 | DPA 4099 (condenser, instrument)
 # 6 mV/Pa  https://www.dpamicrophones.com/downloads/microphones/headset-and-earset/4088-directional-headset-microphone/4088-manual
-\b4088(?!\d)|\bd[ -]?:[ -]?fine[ -]?4088(?!\d) | 26 | 1 | DPA 4088 (condenser, vocal)
+\b4088(?!\d)|\bd[ -]?:[ -]?fine[ -]?4088(?!\d) | 22 | 1 | DPA 4088 (condenser, vocal)
 # 6 mV/Pa  https://www.dpamicrophones.com/dfine/4066-omnidirectional-headset-microphone
-\b4066(?!\d)|\bd[ -]?:[ -]?fine[ -]?4066(?!\d) | 26 | 1 | DPA 4066 (condenser, vocal)
+\b4066(?!\d)|\bd[ -]?:[ -]?fine[ -]?4066(?!\d) | 22 | 1 | DPA 4066 (condenser, vocal)
 # 6 mV/Pa  https://www.dpamicrophones.com/downloads/microphones/lavalier/4061-miniature-omnidirectional-microphone/4061-manual
-\b4061(?!\d)|\bd[ -]?:[ -]?screet[ -]?4061(?!\d) | 29 | 1 | DPA 4061 (condenser, instrument)
+\b4061(?!\d)|\bd[ -]?:[ -]?screet[ -]?4061(?!\d) | 26 | 1 | DPA 4061 (condenser, instrument)
 # 20 mV/Pa  https://im.static-thomann.de/pics/atg/atgdata/document/specs/4060_bm.pdf (DPA spec, retailer-hosted)
-\b4060(?!\d)|\bd[ -]?:[ -]?screet[ -]?4060(?!\d) | 22 | 1 | DPA 4060 (condenser, speech)
+\b4060(?!\d)|\bd[ -]?:[ -]?screet[ -]?4060(?!\d) | 24 | 1 | DPA 4060 (condenser, speech)
 # 10 mV/Pa  https://musicarts.com/dpa-microphones-2011c-twin-diaphragm-cardioid-microphone-compact-main0119458 (retailer)
-\b2011(?!\d)|\b2011[ -]?c(?!\d)|\bd[ -]?:[ -]?dicate[ -]?2011(?!\d) | 25 | 1 | DPA 2011C (condenser, overhead)
+\b2011(?!\d)|\b2011[ -]?c(?!\d)|\bd[ -]?:[ -]?dicate[ -]?2011(?!\d) | 18 | 1 | DPA 2011C (condenser, overhead)
 # 5 mV/Pa  https://www.dpamicrophones.com/document-portal/manual/product/206/variant/13/
-\b2028(?!\d)|\bd[ -]?:[ -]?facto[ -]?2028(?!\d) | 28 | 1 | DPA 2028 (condenser, vocal)
+\b2028(?!\d)|\bd[ -]?:[ -]?facto[ -]?2028(?!\d) | 24 | 1 | DPA 2028 (condenser, vocal)
 # 10 mV/Pa  https://www.manualslib.com/manual/1102793/Dpa-4011.html?page=10
-\b4011(?!\d)|\b4011[ -]?a(?!\d)|\b4011[ -]?c(?!\d)|\bd[ -]?:[ -]?dicate[ -]?4011(?!\d) | 25 | 1 | DPA 4011 (condenser, overhead)
+\b4011(?!\d)|\b4011[ -]?a(?!\d)|\b4011[ -]?c(?!\d)|\bd[ -]?:[ -]?dicate[ -]?4011(?!\d) | 18 | 1 | DPA 4011 (condenser, overhead)
 # 10 mV/Pa  https://www.manualslib.com/manual/1102793/Dpa-4011.html?page=10
-\b4015(?!\d)|\b4015[ -]?c(?!\d)|\bd[ -]?:[ -]?dicate[ -]?4015(?!\d) | 25 | 1 | DPA 4015 (condenser, overhead)
+\b4015(?!\d)|\b4015[ -]?c(?!\d)|\bd[ -]?:[ -]?dicate[ -]?4015(?!\d) | 18 | 1 | DPA 4015 (condenser, overhead)
 # 10 mV/Pa  https://cdn.shopify.com/s/files/1/0290/4132/8221/files/earthworks-sr25.pdf
-\bsr[ -]?25(?!\d) | 25 | 1 | Earthworks SR25 (condenser, overhead)
+\bsr[ -]?25(?!\d) | 18 | 1 | Earthworks SR25 (condenser, overhead)
 # 10 mV/Pa  https://manualmachine.com/earthworks/sr40v/7206591-datasheet
-\bsr[ -]?40[ -]?v(?!\d) | 22 | 1 | Earthworks SR40V (condenser, vocal)
+\bsr[ -]?40[ -]?v(?!\d) | 18 | 1 | Earthworks SR40V (condenser, vocal)
 # 3 mV/Pa  https://earthworksaudio.com/drum-microphones/dm20/
-\bdm[ -]?20(?!\d) | 25 | 1 | Earthworks DM20 (condenser, tom)
+\bdm[ -]?20(?!\d) | 22 | 1 | Earthworks DM20 (condenser, tom)
 # 1 mV/Pa  https://fullcompass.com/common/files/90010-DM6UserGuide.pdf
-\bdm[ -]?6(?!\d) | 25 | 1 | Earthworks DM6 (condenser, kick)
+\bdm[ -]?6(?!\d) | 21 | 1 | Earthworks DM6 (condenser, kick)
 # 8 mV/Pa  https://manuals.online/earthworks/microphone/tc20/user-manual/1q9vn
-\btc[ -]?20(?!\d) | 27 | 1 | Earthworks TC20 (condenser, overhead)
+\btc[ -]?20(?!\d) | 20 | 1 | Earthworks TC20 (condenser, overhead)
 # 2.0 mV/Pa  https://media.sweetwater.com/store/media/r121_R-121cutsheet.pdf
-\br[ -]?121(?!\d) | 29 | 0 | Royer R-121 (ribbon, guitar cab)
+\br[ -]?121(?!\d) | 22 | 0 | Royer R-121 (ribbon, guitar cab)
 # 2 mV/Pa  https://www.soundonsound.com/reviews/royer-r-10 (review quoting spec)
-\br[ -]?10(?!\d) | 29 | 0 | Royer R-10 (ribbon, guitar cab)
-# sensitivity not published: gain by type  not found
-\br[ -]?122(?!\d) | 40 | 1 | Royer R-122 (ribbon, guitar cab)
+\br[ -]?10(?!\d) | 22 | 0 | Royer R-10 (ribbon, guitar cab)
+# 15.8 mV/Pa  https://www.soundonsound.com/reviews/royer-r122-mkii (2.8 mV/Pa with the 15 dB pad in)
+\br[ -]?122(?!\d) | 4 | 1 | Royer R-122 (ribbon, guitar cab)
 # 2.5 mV/Pa  https://www.sonovente.com/en-gb/lewitt-mtp-440-dm-p78221.html (retailer)
-\bmtp[ -]?440(?!\d)|\bmtp[ -]?440[ -]?dm(?!\d) | 34 | 0 | Lewitt MTP 440 DM (dynamic, vocal)
+\bmtp[ -]?440(?!\d)|\bmtp[ -]?440[ -]?dm(?!\d) | 30 | 0 | Lewitt MTP 440 DM (dynamic, vocal)
 # 2 mV/Pa  https://zzounds.com/item--LEWMTP550DM (retailer)
-\bmtp[ -]?550(?!\d)|\bmtp[ -]?550[ -]?dm(?!\d) | 36 | 0 | Lewitt MTP 550 DM (dynamic, vocal)
+\bmtp[ -]?550(?!\d)|\bmtp[ -]?550[ -]?dm(?!\d) | 32 | 0 | Lewitt MTP 550 DM (dynamic, vocal)
 # 0.4 mV/Pa  https://www.thomann.co.uk/lewitt_dtp_640_rex.htm (retailer; dynamic capsule, condenser capsule 2 mV/Pa)
-\bdtp[ -]?640(?!\d)|\bdtp[ -]?640[ -]?rex(?!\d) | 50 | 1 | Lewitt DTP 640 REX (dynamic, vocal)
+\bdtp[ -]?640(?!\d)|\bdtp[ -]?640[ -]?rex(?!\d) | 46 | 1 | Lewitt DTP 640 REX (dynamic, vocal)
 # 27.4 mV/Pa  https://www.thomann.de/be/lewitt_lct_440_pure.htm (retailer)
-\blct[ -]?440(?!\d)|\blct[ -]?440[ -]?pure(?!\d) | 16 | 1 | Lewitt LCT 440 PURE (condenser, overhead)
+\blct[ -]?440(?!\d)|\blct[ -]?440[ -]?pure(?!\d) | 9 | 1 | Lewitt LCT 440 PURE (condenser, overhead)
 # 2.0 mV/Pa  https://www.soundonsound.com/reviews/se-electronics-v3-v7?amp (review quoting spec)
-\bv[ -]?7(?!\d)|\bse[ -]?v[ -]?7(?!\d) | 36 | 0 | sE Electronics V7 (dynamic, vocal)
+\bv[ -]?7(?!\d)|\bse[ -]?v[ -]?7(?!\d) | 32 | 0 | sE Electronics V7 (dynamic, vocal)
 # 2.0 mV/Pa  https://seelectronics.com/products/v-beat (value via retailer listings)
-\bv[ -]?beat(?!\d)|\bvbeat(?!\d)|\bse[ -]?v[ -]?beat(?!\d) | 26 | 0 | sE Electronics V Beat (dynamic, snare)
+\bv[ -]?beat(?!\d)|\bvbeat(?!\d)|\bse[ -]?v[ -]?beat(?!\d) | 22 | 0 | sE Electronics V Beat (dynamic, snare)
 # 0.4 mV/Pa  https://seelectronics.com/products/v-kick (0.2/0.4 mV/Pa switchable; 0.4 listed)
-\bv[ -]?kick(?!\d)|\bvkick(?!\d)|\bse[ -]?v[ -]?kick(?!\d) | 33 | 0 | sE Electronics V Kick (dynamic, kick)
+\bv[ -]?kick(?!\d)|\bvkick(?!\d)|\bse[ -]?v[ -]?kick(?!\d) | 29 | 0 | sE Electronics V Kick (dynamic, kick)
 # 12 mV/Pa  https://www.fullcompass.com/common/files/14563-Datasheet.pdf (Countryman datasheet via retailer; standard grade)
-\bb[ -]?3(?!\d) | 26 | 1 | Countryman B3 (condenser, speech)
+\bb[ -]?3(?!\d) | 28 | 1 | Countryman B3 (condenser, speech)
 # 16 mV/Pa  https://www.fullcompass.com/common/files/14565-Datasheet.pdf (Countryman datasheet via retailer; standard grade)
-\bb[ -]?6(?!\d) | 24 | 1 | Countryman B6 (condenser, speech)
+\bb[ -]?6(?!\d) | 26 | 1 | Countryman B6 (condenser, speech)
 # 6 mV/Pa  https://www.markertek.com/Attachments/Specifications/Countryman/E6DW5T2TS-Specifications.pdf (retailer; directional W5 high gain)
-\be[ -]?6(?!\d)|\be[ -]?6[ -]?i(?!\d)|\be[ -]?6[ -]?earset(?!\d) | 32 | 1 | Countryman E6 (condenser, speech)
+\be[ -]?6(?!\d)|\be[ -]?6[ -]?i(?!\d)|\be[ -]?6[ -]?earset(?!\d) | 34 | 1 | Countryman E6 (condenser, speech)
 # DI  https://www.radialeng.com/product/j48-stereo/specifications/
-\bj[ -]?48[ -]?stereo(?!\d)|\bj[ -]?48[ -]?s(?!\d) | 20 | 1 | Radial J48 Stereo (active DI, keys)
+\bj[ -]?48[ -]?stereo(?!\d)|\bj[ -]?48[ -]?s(?!\d) | 10 | 1 | Radial J48 Stereo (active DI, keys)
 # DI  https://www.radialeng.com/product/jdi-stereo/specifications/
-\bjdi[ -]?stereo(?!\d)|\bjdi[ -]?s(?!\d) | 20 | 0 | Radial JDI Stereo (passive DI, keys)
+\bjdi[ -]?stereo(?!\d)|\bjdi[ -]?s(?!\d) | 10 | 0 | Radial JDI Stereo (passive DI, keys)
 # DI  https://www.radialeng.com/product/jdi-duplex/specifications/
-\bjdi[ -]?duplex(?!\d) | 20 | 0 | Radial JDI Duplex (passive DI, keys)
+\bjdi[ -]?duplex(?!\d) | 10 | 0 | Radial JDI Duplex (passive DI, keys)
 # DI  https://www.radialeng.com/product/prodi/specifications/
-\bprodi(?!\d)|\bpro[ -]?di(?!\d) | 22 | 0 | Radial ProDI (passive DI, generic)
+\bprodi(?!\d)|\bpro[ -]?di(?!\d) | 15 | 0 | Radial ProDI (passive DI, generic)
 # DI  https://www.radialeng.com/product/prod2/specifications/
-\bprod[ -]?2(?!\d)|\bpro[ -]?d[ -]?2(?!\d) | 20 | 0 | Radial ProD2 (passive DI, keys)
+\bprod[ -]?2(?!\d)|\bpro[ -]?d[ -]?2(?!\d) | 10 | 0 | Radial ProD2 (passive DI, keys)
 # DI  https://www.radialeng.com/product/proav1/specifications/
-\bproav[ -]?1(?!\d)|\bpro[ -]?av[ -]?1(?!\d) | 15 | 0 | Radial ProAV1 (passive DI, playback)
+\bproav[ -]?1(?!\d)|\bpro[ -]?av[ -]?1(?!\d) | 8 | 0 | Radial ProAV1 (passive DI, playback)
 # DI  https://www.radialeng.com/product/proav2/specifications/
-\bproav[ -]?2(?!\d)|\bpro[ -]?av[ -]?2(?!\d) | 15 | 0 | Radial ProAV2 (passive DI, playback)
+\bproav[ -]?2(?!\d)|\bpro[ -]?av[ -]?2(?!\d) | 8 | 0 | Radial ProAV2 (passive DI, playback)
 # DI  https://www.radialeng.com/product/j33/specifications/
-\bj[ -]?33(?!\d)|\bradial[ -]?j[ -]?33(?!\d) | 15 | 1 | Radial J33 (active DI, playback)
+\bj[ -]?33(?!\d)|\bradial[ -]?j[ -]?33(?!\d) | 8 | 1 | Radial J33 (active DI, playback)
 # DI  https://www.radialeng.com/product/jdv/specifications/
-\bjdv(?!\d)|\bj[ -]?dv(?!\d)|\bradial[ -]?jdv(?!\d) | 22 | 1 | Radial JDV (active DI, bass)
+\bjdv(?!\d)|\bj[ -]?dv(?!\d)|\bradial[ -]?jdv(?!\d) | 18 | 1 | Radial JDV (active DI, bass)
 # DI  https://www.radialeng.com/product/bt-pro/specifications/
-\bbt[ -]?pro(?!\d)|\bbtpro(?!\d) | 15 | 0 | Radial BT-Pro (active DI, playback)
+\bbt[ -]?pro(?!\d)|\bbtpro(?!\d) | 8 | 0 | Radial BT-Pro (active DI, playback)
 # DI  https://www.radialeng.com/product/usb-pro/specifications/
-\busb[ -]?pro(?!\d)|\busbpro(?!\d) | 15 | 0 | Radial USB-Pro (active DI, laptop)
+\busb[ -]?pro(?!\d)|\busbpro(?!\d) | 8 | 0 | Radial USB-Pro (active DI, laptop)
 # DI  https://www.radialeng.com/product/stagebug-sb-1/specifications/
-\bsb[ -]?1(?!\d)|\bstagebug[ -]?sb[ -]?1(?!\d) | 22 | 0 | Radial StageBug SB-1 (passive DI, generic)
+\bsb[ -]?1(?!\d)|\bstagebug[ -]?sb[ -]?1(?!\d) | 15 | 0 | Radial StageBug SB-1 (passive DI, generic)
 # DI  https://www.radialeng.com/product/stagebug-sb-2/specifications/
-\bsb[ -]?2(?!\d)|\bstagebug[ -]?sb[ -]?2(?!\d) | 22 | 0 | Radial StageBug SB-2 (passive DI, generic)
+\bsb[ -]?2(?!\d)|\bstagebug[ -]?sb[ -]?2(?!\d) | 15 | 0 | Radial StageBug SB-2 (passive DI, generic)
 # DI  https://www.radialeng.com/product/stagebug-sb4/specifications
-\bsb[ -]?4(?!\d)|\bstagebug[ -]?sb[ -]?4(?!\d) | 25 | 1 | Radial StageBug SB-4 (active DI, acoustic guitar)
+\bsb[ -]?4(?!\d)|\bstagebug[ -]?sb[ -]?4(?!\d) | 20 | 1 | Radial StageBug SB-4 (active DI, acoustic guitar)
 # DI  https://www.radialeng.com/product/stagebug-sb5/specifications
-\bsb[ -]?5(?!\d)|\bstagebug[ -]?sb[ -]?5(?!\d) | 15 | 0 | Radial StageBug SB-5 (passive DI, laptop)
+\bsb[ -]?5(?!\d)|\bstagebug[ -]?sb[ -]?5(?!\d) | 8 | 0 | Radial StageBug SB-5 (passive DI, laptop)
 # DI  https://www.radialeng.com/product/jpc/specifications/
-\bjpc(?!\d)|\bj[ -]?pc(?!\d)|\bradial[ -]?jpc(?!\d) | 15 | 1 | Radial JPC (active DI, laptop)
+\bjpc(?!\d)|\bj[ -]?pc(?!\d)|\bradial[ -]?jpc(?!\d) | 8 | 1 | Radial JPC (active DI, laptop)
 # DI  https://www.radialeng.com/product/key-largo/specifications/
-\bkey[ -]?largo(?!\d)|\bkeylargo(?!\d) | 20 | 0 | Radial Key-Largo (active DI, keys)
+\bkey[ -]?largo(?!\d)|\bkeylargo(?!\d) | 10 | 0 | Radial Key-Largo (active DI, keys)
 # DI  https://www.radialeng.com/product/sw8/specifications/
-\bsw[ -]?8(?!\d) | 15 | 0 | Radial SW8 (passive DI, playback)
+\bsw[ -]?8(?!\d) | 8 | 0 | Radial SW8 (passive DI, playback)
 # DI  https://www.radialeng.com/product/pro48/specifications/
-\bpro[ -]?48(?!\d) | 22 | 1 | Radial Pro48 (active DI, generic)
+\bpro[ -]?48(?!\d) | 15 | 1 | Radial Pro48 (active DI, generic)
 # DI  https://www.fullcompass.com/prod/035141-bss-audio-ar133-ar-133 (retailer; bssaudio.com returned 403)
-\bar[ -]?133(?!\d)|\bbss(?!\d)|\bbss[ -]?di(?!\d) | 22 | 1 | BSS AR-133 (active DI, generic)
+\bar[ -]?133(?!\d)|\bbss(?!\d)|\bbss[ -]?di(?!\d) | 15 | 1 | BSS AR-133 (active DI, generic)
 # DI  https://www.klarkteknik.com/en/products/0809-AAR
-\bdn[ -]?100(?!\d)|\bklark[ -]?teknik[ -]?di(?!\d) | 22 | 1 | Klark Teknik DN100 (active DI, generic)
+\bdn[ -]?100(?!\d)|\bklark[ -]?teknik[ -]?di(?!\d) | 15 | 1 | Klark Teknik DN100 (active DI, generic)
 # DI  https://www.klarkteknik.com/en/products/0809-AAG
-\bdn[ -]?200(?!\d) | 20 | 1 | Klark Teknik DN200 (active DI, keys)
+\bdn[ -]?200(?!\d) | 10 | 1 | Klark Teknik DN200 (active DI, keys)
 # DI  https://countryman.com/type-85s-direct-box
-\btype[ -]?85(?!\d)|\bcountryman[ -]?85(?!\d)|\bcountryman[ -]?di(?!\d)|\bt[ -]?85(?!\d) | 25 | 1 | Countryman Type 85 (active DI, acoustic guitar)
+\btype[ -]?85(?!\d)|\bcountryman[ -]?85(?!\d)|\bcountryman[ -]?di(?!\d)|\bt[ -]?85(?!\d) | 20 | 1 | Countryman Type 85 (active DI, acoustic guitar)
 # DI  https://www.palmer-germany.com (not read; specs via https://adamhall.com/shop/gb-en/pa-sound-equipment/audio-tools/di-boxes/5003/pan-01 distributor)
-\bpan[ -]?01(?!\d)|\bpalmer[ -]?pan[ -]?01(?!\d) | 22 | 0 | Palmer PAN 01 (passive DI, generic)
+\bpan[ -]?01(?!\d)|\bpalmer[ -]?pan[ -]?01(?!\d) | 15 | 0 | Palmer PAN 01 (passive DI, generic)
 # DI  https://adamhall.com/shop/en/guitar-bass-equipment/pdi-09 (distributor; archived)
-\bpdi[ -]?09(?!\d)|\bpalmer[ -]?junction(?!\d) | 22 | 0 | Palmer PDI 09 (passive DI, generic)
+\bpdi[ -]?09(?!\d)|\bpalmer[ -]?junction(?!\d) | 15 | 0 | Palmer PDI 09 (passive DI, generic)
 # DI  https://www.behringer.com/en/products/0809-AAA
-\bdi[ -]?100(?!\d)|\bultra[ -]?di[ -]?di[ -]?100(?!\d)|\bbehringer[ -]?di(?!\d) | 22 | 1 | Behringer DI100 (active DI, generic)
+\bdi[ -]?100(?!\d)|\bultra[ -]?di[ -]?di[ -]?100(?!\d)|\bbehringer[ -]?di(?!\d) | 15 | 1 | Behringer DI100 (active DI, generic)
 # DI  https://m.musictribe.com/Categories/Behringer/Signal-Processors/DI-Boxes/DI400P/p/P0490
-\bdi[ -]?400[ -]?p(?!\d) | 22 | 0 | Behringer DI400P (passive DI, generic)
+\bdi[ -]?400[ -]?p(?!\d) | 15 | 0 | Behringer DI400P (passive DI, generic)
 # DI  https://www.behringer.com/en/products/0811-AAC
-\bdi[ -]?600[ -]?p(?!\d) | 22 | 0 | Behringer DI600P (passive DI, generic)
+\bdi[ -]?600[ -]?p(?!\d) | 15 | 0 | Behringer DI600P (passive DI, generic)
 # DI  https://www.behringer.com/en/products/0809-AAD
-\bdi[ -]?20(?!\d)|\bultra[ -]?di[ -]?di[ -]?20(?!\d) | 22 | 1 | Behringer DI20 (active DI, generic)
+\bdi[ -]?20(?!\d)|\bultra[ -]?di[ -]?di[ -]?20(?!\d) | 15 | 1 | Behringer DI20 (active DI, generic)
 # DI  https://www.behringer.com/en/products/0809-AAB
-\bdi[ -]?4000(?!\d) | 22 | 0 | Behringer DI4000 (active DI, generic)
+\bdi[ -]?4000(?!\d) | 15 | 0 | Behringer DI4000 (active DI, generic)
 # DI  https://www.behringer.com/en/products/0809-AAM
-\bdi[ -]?800(?!\d)|\bdi[ -]?800[ -]?v[ -]?2(?!\d) | 22 | 1 | Behringer DI800 (active DI, generic)
+\bdi[ -]?800(?!\d)|\bdi[ -]?800[ -]?v[ -]?2(?!\d) | 15 | 1 | Behringer DI800 (active DI, generic)
 # DI  https://rupertneve.com/products/rndi-s
-\brndi[ -]?s(?!\d)|\bneve[ -]?rndi[ -]?s(?!\d) | 20 | 1 | Rupert Neve Designs RNDI-S (active DI, keys)
+\brndi[ -]?s(?!\d)|\bneve[ -]?rndi[ -]?s(?!\d) | 10 | 1 | Rupert Neve Designs RNDI-S (active DI, keys)
 # DI  https://rupertneve.com/products/rndi-m
-\brndi[ -]?m(?!\d) | 22 | 1 | Rupert Neve Designs RNDI-M (active DI, generic)
+\brndi[ -]?m(?!\d) | 15 | 1 | Rupert Neve Designs RNDI-M (active DI, generic)
 # DI  https://rupertneve.com/products/rndi-8
-\brndi[ -]?8(?!\d) | 20 | 1 | Rupert Neve Designs RNDI-8 (active DI, keys)
+\brndi[ -]?8(?!\d) | 10 | 1 | Rupert Neve Designs RNDI-8 (active DI, keys)
 # DI  https://www.adesignsaudio.com/reddi-all-tube-direct-box
-\breddi(?!\d)|\ba[ -]?designs[ -]?di(?!\d)|\ba[ -]?designs[ -]?reddi(?!\d) | 22 | 0 | A-Designs REDDI (active DI, bass)
+\breddi(?!\d)|\ba[ -]?designs[ -]?di(?!\d)|\ba[ -]?designs[ -]?reddi(?!\d) | 18 | 0 | A-Designs REDDI (active DI, bass)
 # DI  https://www.lrbaggs.com/acoustic-preamps-pedals/para-di
-\bpara[ -]?di(?!\d)|\bparadi(?!\d)|\bpadi(?!\d) | 25 | 1 | LR Baggs Para DI (active DI, acoustic guitar)
+\bpara[ -]?di(?!\d)|\bparadi(?!\d)|\bpadi(?!\d) | 20 | 1 | LR Baggs Para DI (active DI, acoustic guitar)
 # DI  https://www.lrbaggs.com/support/venue-di-users-guide
-\bvenue[ -]?di(?!\d)|\bvenuedi(?!\d) | 25 | 0 | LR Baggs Venue DI (active DI, acoustic guitar)
+\bvenue[ -]?di(?!\d)|\bvenuedi(?!\d) | 20 | 0 | LR Baggs Venue DI (active DI, acoustic guitar)
 # DI  https://www.tech21nyc.com/t21manuals/BassDriver-OM1.pdf
-\bbass[ -]?driver[ -]?di(?!\d)|\bsansamp[ -]?bass[ -]?driver(?!\d)|\bsansamp(?!\d)|\bbddi(?!\d)|\btech[ -]?21[ -]?di(?!\d) | 22 | 1 | Tech 21 SansAmp Bass Driver DI (active DI, bass)
+\bbass[ -]?driver[ -]?di(?!\d)|\bsansamp[ -]?bass[ -]?driver(?!\d)|\bsansamp(?!\d)|\bbddi(?!\d)|\btech[ -]?21[ -]?di(?!\d) | 18 | 1 | Tech 21 SansAmp Bass Driver DI (active DI, bass)
 # DI  https://www.avalondesign.com/u5product
-\bu[ -]?5(?!\d)|\bavalon[ -]?u[ -]?5(?!\d)|\bavalon[ -]?di(?!\d) | 22 | 0 | Avalon U5 (active DI, bass)
+\bu[ -]?5(?!\d)|\bavalon[ -]?u[ -]?5(?!\d)|\bavalon[ -]?di(?!\d) | 18 | 0 | Avalon U5 (active DI, bass)
 # DI  https://www.whirlwindusa.com/products/black-boxes-effects-and-dis-direct-boxes-imp2
-\bimp[ -]?2(?!\d)|\bwhirlwind[ -]?imp(?!\d) | 22 | 0 | Whirlwind IMP 2 (passive DI, generic)
+\bimp[ -]?2(?!\d)|\bwhirlwind[ -]?imp(?!\d) | 15 | 0 | Whirlwind IMP 2 (passive DI, generic)
 # DI  https://www.whirlwindusa.com/products/black-boxes-effects-and-dis-direct-boxes-director
-\bdirector(?!\d)|\bwhirlwind[ -]?director(?!\d)|\bdir(?!\d) | 22 | 0 | Whirlwind Director (passive DI, generic)
+\bdirector(?!\d)|\bwhirlwind[ -]?director(?!\d)|\bdir(?!\d) | 15 | 0 | Whirlwind Director (passive DI, generic)
 # DI  https://whirlwindusa.com/catalog/black-boxes-effects-and-dis/direct-boxes/pcdi
-\bpcdi(?!\d)|\bpc[ -]?di(?!\d) | 15 | 0 | Whirlwind pcDI (passive DI, laptop)
+\bpcdi(?!\d)|\bpc[ -]?di(?!\d) | 8 | 0 | Whirlwind pcDI (passive DI, laptop)
 # DI  https://www.littlelabs.com/s/red3d_man.pdf
-\bredeye(?!\d)|\bred[ -]?eye(?!\d)|\bredeye[ -]?3[ -]?d(?!\d)|\blittle[ -]?labs[ -]?redeye(?!\d) | 22 | 0 | Little Labs Redeye 3D (passive DI, generic)
+\bredeye(?!\d)|\bred[ -]?eye(?!\d)|\bredeye[ -]?3[ -]?d(?!\d)|\blittle[ -]?labs[ -]?redeye(?!\d) | 15 | 0 | Little Labs Redeye 3D (passive DI, generic)
 # DI  https://artproaudio.com/instrument-accessories/product/161501/dpdb
-\bdpdb(?!\d)|\bart[ -]?dpdb(?!\d)|\bart[ -]?di(?!\d) | 22 | 0 | ART dPDB (passive DI, generic)
+\bdpdb(?!\d)|\bart[ -]?dpdb(?!\d)|\bart[ -]?di(?!\d) | 15 | 0 | ART dPDB (passive DI, generic)
 # 2.4 mV/Pa  https://pubs.shure.com/view/guide/BETA87A/en-US.pdf (-52.5 dBV/Pa converted)
-\bbeta[ -]?87[ -]?a(?!\d)|\bbeta[ -]?87(?!\d) | 34 | 1 | Shure Beta 87A (condenser, vocal)
+\bbeta[ -]?87[ -]?a(?!\d)|\bbeta[ -]?87(?!\d) | 30 | 1 | Shure Beta 87A (condenser, vocal)
 # 4.0 mV/Pa  https://content-files.shure.com/Pubs/BETA98A/C/beta98a-specification-sheet-english.pdf
-\bbeta[ -]?98[ -]?adc(?!\d)|\bbeta[ -]?98[ -]?a(?!\d)|\bbeta[ -]?98[ -]?ad(?!\d)|\bbeta[ -]?98(?!\d) | 23 | 1 | Shure Beta 98AD/C (condenser, tom)
+\bbeta[ -]?98[ -]?adc(?!\d)|\bbeta[ -]?98[ -]?a(?!\d)|\bbeta[ -]?98[ -]?ad(?!\d)|\bbeta[ -]?98(?!\d) | 20 | 1 | Shure Beta 98AD/C (condenser, tom)
 # 2.8 mV/Pa  https://pubs.shure.com/view/guide/KSM9/en-US.pdf
-\bksm[ -]?9(?!\d) | 33 | 1 | Shure KSM9 (condenser, vocal)
+\bksm[ -]?9(?!\d) | 29 | 1 | Shure KSM9 (condenser, vocal)
 # 1.6 mV/Pa  https://pubs.shure.com/view/guide/SM57/en-US.pdf
-\bsm[ -]?57(?!\d)|\b57(?!\d) | 28 | 0 | Shure SM57 (dynamic, snare)
+\bsm[ -]?57(?!\d)|\b57(?!\d) | 24 | 0 | Shure SM57 (dynamic, snare)
 # 1.6 mV/Pa  https://pubs.shure.com/view/guide/SM58/en-US.pdf
-\bsm[ -]?58(?!\d)|\b58(?!\d) | 38 | 0 | Shure SM58 (dynamic, vocal)
+\bsm[ -]?58(?!\d)|\b58(?!\d) | 34 | 0 | Shure SM58 (dynamic, vocal)
 # 1.54 mV/Pa  https://www.telefunken-elektroakustik.com/m80-standard
-\bm[ -]?80(?!\d)|\bela[ -]?m[ -]?80(?!\d) | 38 | 0 | Telefunken M80 (dynamic, vocal)
+\bm[ -]?80(?!\d)|\bela[ -]?m[ -]?80(?!\d) | 34 | 0 | Telefunken M80 (dynamic, vocal)
 # 1.54 mV/Pa  https://www.telefunken-elektroakustik.com/products/m81
-\bm[ -]?81(?!\d)|\bela[ -]?m[ -]?81(?!\d) | 28 | 0 | Telefunken M81 (dynamic, snare)
+\bm[ -]?81(?!\d)|\bela[ -]?m[ -]?81(?!\d) | 24 | 0 | Telefunken M81 (dynamic, snare)
 # 3.6 mV/Pa  https://www.neumann.com/en/products/microphones/miniature-clip-mic-system-mcm
-\bmcm(?!\d)|\bmcm[ -]?kk[ -]?14(?!\d)|\bkk[ -]?14(?!\d) | 34 | 1 | Neumann MCM KK 14 (cardioid) (condenser, instrument)
+\bmcm(?!\d)|\bmcm[ -]?kk[ -]?14(?!\d)|\bkk[ -]?14(?!\d) | 31 | 1 | Neumann MCM KK 14 (cardioid) (condenser, instrument)
 # 14 mV/Pa  https://schoeps.de/en/products/colette/capsules/switchable/mk-5.html
-\bcmc[ -]?6[ -]?mk[ -]?5(?!\d)|\bmk[ -]?5(?!\d) | 22 | 1 | Schoeps CMC 6 + MK 5 (cardioid) (condenser, overhead)
+\bcmc[ -]?6[ -]?mk[ -]?5(?!\d)|\bmk[ -]?5(?!\d) | 15 | 1 | Schoeps CMC 6 + MK 5 (cardioid) (condenser, overhead)
 # 23 mV/Pa  https://support.harmanaudio.com/product-registration/C414XLS.html
-\bc[ -]?414[ -]?xls(?!\d)|\bc[ -]?414(?!\d)|\b414(?!\d) | 18 | 1 | AKG C414 XLS (condenser, overhead)
+\bc[ -]?414[ -]?xls(?!\d)|\bc[ -]?414(?!\d)|\b414(?!\d) | 11 | 1 | AKG C414 XLS (condenser, overhead)
 # 35 mV/Pa  https://edge.rode.com//pdf/products/71/NT1_DS_V05.pdf
-\bnt[ -]?1(?!\d) | 11 | 1 | Rode NT1 (condenser, vocal)
+\bnt[ -]?1(?!\d) | 7 | 1 | Rode NT1 (condenser, vocal)
 # 5 mV/Pa  https://www.guitarcenter.com/DPA-Microphones/dfacto-4018V-Softboost-Supercardioid-Mic-Wired-DPA-Handle-Black-1500000408409.gc (retailer)
-\b4018(?!\d)|\b4018[ -]?v(?!\d)|\b4018[ -]?vl(?!\d)|\bd[ -]?:[ -]?facto(?!\d)|\bd[ -]?:[ -]?facto[ -]?4018(?!\d) | 28 | 1 | DPA 4018V (condenser, vocal)
+\b4018(?!\d)|\b4018[ -]?v(?!\d)|\b4018[ -]?vl(?!\d)|\bd[ -]?:[ -]?facto(?!\d)|\bd[ -]?:[ -]?facto[ -]?4018(?!\d) | 24 | 1 | DPA 4018V (condenser, vocal)
 # 40 mV/Pa  https://manualmachine.com/dpa/ddicate4006c/7200374-data-sheet
-\b4006(?!\d)|\b4006[ -]?a(?!\d)|\b4006[ -]?c(?!\d)|\bd[ -]?:[ -]?dicate[ -]?4006(?!\d)|\bd[ -]?:[ -]?dicate(?!\d) | 28 | 1 | DPA 4006 (condenser, ambience)
+\b4006(?!\d)|\b4006[ -]?a(?!\d)|\b4006[ -]?c(?!\d)|\bd[ -]?:[ -]?dicate[ -]?4006(?!\d)|\bd[ -]?:[ -]?dicate(?!\d) | 24 | 1 | DPA 4006 (condenser, ambience)
 # DI  https://www.radialeng.com/product/j48/specifications/
-\bj[ -]?48(?!\d)|\bradial[ -]?j[ -]?48(?!\d) | 22 | 1 | Radial J48 (active DI, generic)
+\bj[ -]?48(?!\d)|\bradial[ -]?j[ -]?48(?!\d) | 15 | 1 | Radial J48 (active DI, generic)
 # DI  https://www.radialeng.com/product/jdi/specifications/
-\bjdi(?!\d)|\bj[ -]?di(?!\d)|\bradial[ -]?jdi(?!\d) | 20 | 0 | Radial JDI (passive DI, keys)
+\bjdi(?!\d)|\bj[ -]?di(?!\d)|\bradial[ -]?jdi(?!\d) | 10 | 0 | Radial JDI (passive DI, keys)
 # 1.2 mV/Pa  https://manualmachine.com/audix/d2/18980901-specifications
-\bd[ -]?2(?!\d) | 33 | 0 | Audix D2 (dynamic, tom)
+\bd[ -]?2(?!\d) | 30 | 0 | Audix D2 (dynamic, tom)
 # DI  https://rupertneve.com/products/rndi
-\brndi(?!\d)|\brnd[ -]?i(?!\d)|\bneve[ -]?rndi(?!\d)|\brupert[ -]?neve[ -]?di(?!\d) | 22 | 1 | Rupert Neve Designs RNDI (active DI, generic)
+\brndi(?!\d)|\brnd[ -]?i(?!\d)|\bneve[ -]?rndi(?!\d)|\brupert[ -]?neve[ -]?di(?!\d) | 15 | 1 | Rupert Neve Designs RNDI (active DI, generic)
 # 4.5 mV/Pa  https://www.neumann.com/en-gb/products/microphones/kms-104
-\bkms[ -]?104(?!\d) | 29 | 1 | Neumann KMS 104 (condenser, vocal)
+\bkms[ -]?104(?!\d) | 25 | 1 | Neumann KMS 104 (condenser, vocal)
 # 4.5 mV/Pa  https://www.neumann.com/en-gb/products/microphones/kms-104-plus
-\bkms[ -]?104[ -]?plus(?!\d)|\bkms[ -]?104(?!\d) | 29 | 1 | Neumann KMS 104 plus (condenser, vocal)
+\bkms[ -]?104[ -]?plus(?!\d)|\bkms[ -]?104(?!\d) | 25 | 1 | Neumann KMS 104 plus (condenser, vocal)
 
 # generic fallbacks: kept from the original library, after every named model
 dpa|d:vote                          | 25 | 1 | DPA clip-on condenser
-active ?di|adi                      | 22 | 1 | Active DI box
-\bd\.? ?i\.?(?![a-z0-9])|\bdi ?box|passive ?di|radial | 22 | 1 | DI box (48V on: harmless for passive, needed for active)
+active ?di|adi                      | 15 | 1 | Active DI box
+\bd\.? ?i\.?(?![a-z0-9])|\bdi ?box|passive ?di|radial | 15 | 1 | DI box (48V on: harmless for passive, needed for active)
 xlr|line|interface|playback|pc      | 0  | 0 | Line level source
