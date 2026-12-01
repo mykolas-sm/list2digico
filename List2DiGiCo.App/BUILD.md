@@ -78,7 +78,7 @@ What the code does differently on macOS:
 Test checklist:
 - Start: boot screen, then the start screen; the traffic lights sit clear of the logo, also in full screen.
 - Menu bar: File / Edit / View / Tools / Help work, and each shortcut (⌘O, ⌘S, ⌘⇧S, ⌘Z, ⌘⇧Z, ⌘T, ⌘1…⌘7) runs once, not twice.
-- Import `samples/In_out_list.pdf` by File > Import and by dropping it from Finder; all pages fill.
+- Import an input / output list (PDF, Excel or CSV) by File > Import and by dropping it from Finder; all pages fill.
 - Save a project (.l2dg) and a showfile (.ses) through the save dialogs; double-click the .l2dg in Finder to reopen it.
 - Delete key (⌫) removes the selected channels; text fields still edit with ⌘C / ⌘V / ⌘A.
 - Tools > Open rules folder and Open log folder open Finder at `~/Library/Application Support/List2DiGiCo/config` and `~/Library/Logs/List2DiGiCo/logs`.

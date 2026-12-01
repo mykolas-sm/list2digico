@@ -15,3 +15,7 @@ List2DiGiCo/selftest.txt
 
 # Per-user files the app writes next to its config
 List2DiGiCo/config/racks.txt
+
+# sample band lists: kept locally, never published
+samples/
+List2DiGiCo/samples/

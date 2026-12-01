@@ -15,7 +15,6 @@ The download page is published with GitHub Pages from `site/`. It offers the Win
 | `installer/` | Windows setup source and `build-release.ps1` (writes `dist/`). |
 | `site/` | The download page (GitHub Pages). |
 | `assets/icons/` | App icon sources. |
-| `samples/` | Example input / output lists and a showfile for testing. |
 | `.github/workflows/` | `release.yml` (tag `v*`: builds and publishes a release), `pages.yml` (download page), `macos.yml` (manual macOS build). |
 
 ## Build a release
