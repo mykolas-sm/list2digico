@@ -86,11 +86,6 @@
       <Setter Property="FontSize" Value="12.5" />
       <Setter Property="FontWeight" Value="Bold" />
     </Style>
-    <Style Selector="TextBlock.icon">
-      <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
-      <Setter Property="FontSize" Value="17" />
-    </Style>
-
     <!-- keys -->
     <Style Selector="Button.key">
       <Setter Property="Background" Value="{StaticResource Raised}" />

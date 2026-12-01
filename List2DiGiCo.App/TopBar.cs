@@ -43,7 +43,7 @@ namespace List2DiGiCo.App
                 Item("Exit", Close)));
             menu.Items.Add(Top("_Edit",
                 Item("Undo", () => Undo(false), "Ctrl+Z"),
-                Item("Redo", () => Undo(true), "Ctrl+Y"),
+                Item("Redo", () => Undo(true), Ui.Mac ? "Ctrl+Shift+Z" : "Ctrl+Y"),
                 null,
                 Item("Add channel", () => { HideStart(); ShowPage(0); AddChannel(); }),
                 Item("Add mix", () => { HideStart(); ShowPage(1); AddMix(); }),
@@ -65,8 +65,10 @@ namespace List2DiGiCo.App
             menu.Items.Add(Top("_Help",
                 Item("Keyboard shortcuts", async () => await Alert.Show(this, "Keyboard shortcuts",
                     Ui.KeyText("Ctrl+O  Import a list, project or showfile\nCtrl+S  Save showfile\nCtrl+Shift+S  Save project\nCtrl+Shift+V  Paste from a spreadsheet\n" +
-                    "Ctrl+Z / Ctrl+Y  Undo / redo\nCtrl+T  Session structure\nCtrl+1 … Ctrl+7  Pages\nDelete  Delete the selected channels or mixes"))),
+                    (Ui.Mac ? "Ctrl+Z / Ctrl+Shift+Z" : "Ctrl+Z / Ctrl+Y") + "  Undo / redo\nCtrl+T  Session structure\nCtrl+1 … Ctrl+7  Pages\nDelete  Delete the selected channels or mixes"))),
                 Item("About List2DiGiCo", async () => await Alert.Show(this, "List2DiGiCo", "Version " + BootScreen.AppVersion + "\nFrom a band's input / output list to a DiGiCo Quantum showfile."))));
+
+            if (Ui.Mac) { NativeMenu.SetMenu(this, MacMenu.From(menu)); menu.IsVisible = false; }   // macOS: menus live in the system menu bar
 
             var actions = Ui.Row(8,
                 Ui.Key("Import list…", () => ImportFile(null), "A list (PDF, Excel, CSV, TSV), a project (.l2dg) or an existing showfile (.ses) (Ctrl+O). You can also drop a file on the window.", "bar"),

@@ -370,7 +370,7 @@ namespace List2DiGiCo.App
                 var lbl = new TextBlock { Text = "In " + (k + 1), FontFamily = Ui.Tight, FontWeight = FontWeight.Bold, VerticalAlignment = VerticalAlignment.Center, Foreground = Ui.Label, FontSize = 13 };
                 var del = new Button
                 {
-                    Content = Ui.Icon("\uE74D", 14, "✕"),
+                    Content = LineIcons.Get(LineIcons.Trash, 16),
                     Background = Brushes.Transparent, Foreground = Ui.Dim,
                     VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center,
                     Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand)
@@ -448,7 +448,7 @@ namespace List2DiGiCo.App
                 }
                 var delOut = new Button
                 {
-                    Content = Ui.Icon("\uE74D", 14, "✕"),
+                    Content = LineIcons.Get(LineIcons.Trash, 16),
                     Background = Brushes.Transparent, Foreground = Ui.Dim,
                     VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center,
                     Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand)

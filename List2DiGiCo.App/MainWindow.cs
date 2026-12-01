@@ -71,18 +71,18 @@ namespace List2DiGiCo.App
             var rail = Rail();
             var header = Header();
             var pages = new Grid { Margin = new Thickness(0, 0, 24, 0) };   // left edge = page title (rail margin), right = 24
-            AddPage(pages, "Inputs", "", "Channel names, sockets, mics, gain and processing", InputsPage(), false);
-            AddPage(pages, "Outputs", "", "Monitor mixes: names, width and output sockets", OutputsPage(), false);
-            AddPage(pages, "Mixes", "", "Send levels from every channel to every mix", _pgMix = MixPage(), false);
-            AddPage(pages, "Groups", "", "Group busses and which channels feed them", _pgGroups = GroupsPage(), false);
-            AddPage(pages, "Matrix", "", "Matrix inputs, outputs and send levels", _pgMatrix = MatrixPage(), false);
-            AddPage(pages, "Patch", "", "Inputs on the left, outputs on the right", _pgPatch = PatchPage(), false);
-            AddPage(pages, "Build", "", "Template, structure and what goes into the showfile", _pgBuild = BuildPage(), false);
-            var structure = NavKey("Structure", "", EditStructure, "Session structure (Ctrl+T)");
+            AddPage(pages, "Inputs", LineIcons.Inputs, "Channel names, sockets, mics, gain and processing", InputsPage(), false);
+            AddPage(pages, "Outputs", LineIcons.Outputs, "Monitor mixes: names, width and output sockets", OutputsPage(), false);
+            AddPage(pages, "Mixes", LineIcons.Mixes, "Send levels from every channel to every mix", _pgMix = MixPage(), false);
+            AddPage(pages, "Groups", LineIcons.Groups, "Group busses and which channels feed them", _pgGroups = GroupsPage(), false);
+            AddPage(pages, "Matrix", LineIcons.Matrix, "Matrix inputs, outputs and send levels", _pgMatrix = MatrixPage(), false);
+            AddPage(pages, "Patch", LineIcons.Patch, "Inputs on the left, outputs on the right", _pgPatch = PatchPage(), false);
+            AddPage(pages, "Build", LineIcons.Build, "Template, structure and what goes into the showfile", _pgBuild = BuildPage(), false);
+            var structure = NavKey("Structure", LineIcons.Structure, EditStructure, "Session structure (Ctrl+T)");
             structure.Margin = new Thickness(0, 0, 0, 4); structure.HorizontalAlignment = HorizontalAlignment.Center;
             DockPanel.SetDock(structure, Avalonia.Controls.Dock.Bottom);
             ((DockPanel)rail.Child).Children.Insert(0, structure);
-            var home = NavKey("Home", "", ShowStart, "Start screen: new, open, databases");
+            var home = NavKey("Home", LineIcons.Home, ShowStart, "Start screen: new, open, databases");
             home.Margin = new Thickness(0, 0, 0, Ui.Space); home.HorizontalAlignment = HorizontalAlignment.Center;
             DockPanel.SetDock(home, Avalonia.Controls.Dock.Bottom);
             ((DockPanel)rail.Child).Children.Insert(0, home);
@@ -134,9 +134,9 @@ namespace List2DiGiCo.App
             return new Border { Background = Ui.Panel, Width = 96, Child = d, Margin = new Thickness(0, 0, 20, 0), BorderBrush = Ui.Line, BorderThickness = new Thickness(0, 0, 1, 0) };
         }
 
-        static Button NavKey(string text, string glyph, Action click, string tip)
+        static Button NavKey(string text, string icon, Action click, string tip)
         {
-            var b = new Button { Content = Ui.Col(4, Ui.Icon(glyph, 19, text.Substring(0, 1)), new TextBlock { Text = text, FontFamily = Ui.Tight, FontSize = 12, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center }) };
+            var b = new Button { Content = Ui.Col(5, LineIcons.Get(icon, 24, 1.8), new TextBlock { Text = text, FontFamily = Ui.Tight, FontSize = 12, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center }) };
             b.Classes.Add("nav");
             b.Click += (s, e) => click();
             ToolTip.SetTip(b, tip);
@@ -166,10 +166,10 @@ namespace List2DiGiCo.App
             return g;
         }
 
-        void AddPage(Grid host, string title, string glyph, string sub, Control page, bool card)
+        void AddPage(Grid host, string title, string icon, string sub, Control page, bool card)
         {
             int idx = _pages.Count;
-            var k = NavKey(title, glyph, () => ShowPage(idx), title + " (Ctrl+" + (idx + 1) + ")");
+            var k = NavKey(title, icon, () => ShowPage(idx), title + " (Ctrl+" + (idx + 1) + ")");
             _keysPanel.Children.Add(k);
             _pageKeys.Add(k);
             _pageText.Add(new[] { title == "Mixes" ? "Monitor mixes" : title, sub });
@@ -214,6 +214,7 @@ namespace List2DiGiCo.App
                 return;
             }
             if (!cmd) return;
+            if (Ui.Mac && MacMenu.MenuJustRan) { e.Handled = true; return; }   // the menu bar already ran this shortcut
             bool shift = (e.KeyModifiers & KeyModifiers.Shift) != 0;
             if (e.Key == Key.O) ImportFile(null);
             else if (e.Key == Key.S && shift) SaveProject(false);
@@ -225,6 +226,7 @@ namespace List2DiGiCo.App
             else if (e.Key >= Key.D1 && e.Key <= Key.D7) ShowPage(e.Key - Key.D1);
             else return;
             e.Handled = true;
+            if (Ui.Mac) MacMenu.KeyRan();
         }
 
         static Control Toolbar(params Control[] items)
@@ -243,7 +245,7 @@ namespace List2DiGiCo.App
                 Header = "", Width = new DataGridLength(46),
                 CellTemplate = new FuncDataTemplate<object>((r, ns) =>
                 {
-                    var b = new Button { Content = Ui.Icon("\uE74D", 14, "✕"), Padding = new Thickness(6, 3), Background = Brushes.Transparent, Foreground = Ui.Dim, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Cursor = new Cursor(StandardCursorType.Hand) };
+                    var b = new Button { Content = LineIcons.Get(LineIcons.Trash, 16), Padding = new Thickness(6, 3), Background = Brushes.Transparent, Foreground = Ui.Dim, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Cursor = new Cursor(StandardCursorType.Hand) };
                     b.Classes.Add("trash");
                     ToolTip.SetTip(b, tip);
                     b.Click += (s, e) => { if (b.DataContext != null) delete(b.DataContext); };

@@ -243,7 +243,7 @@ namespace List2DiGiCo.App
                 Header = "", Width = new DataGridLength(44), IsReadOnly = true,
                 CellTemplate = new FuncDataTemplate<ImportRow>((r, ns) =>
                 {
-                    var b = new Button { Content = Ui.Icon("\uE74D", 14, "✕"), Padding = new Thickness(6, 3), Background = Brushes.Transparent, Foreground = Ui.Dim, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Cursor = new Cursor(StandardCursorType.Hand) };
+                    var b = new Button { Content = LineIcons.Get(LineIcons.Trash, 16), Padding = new Thickness(6, 3), Background = Brushes.Transparent, Foreground = Ui.Dim, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Cursor = new Cursor(StandardCursorType.Hand) };
                     b.Classes.Add("trash");
                     ToolTip.SetTip(b, "Remove this row from the import (Delete key removes the selected rows)");
                     b.Click += (s, e) => { var row = b.DataContext as ImportRow; if (row != null) Delete(new List<ImportRow> { row }); };

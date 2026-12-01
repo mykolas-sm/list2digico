@@ -80,15 +80,7 @@ namespace List2DiGiCo.App
         /// <summary>The platform's command modifier is down: Ctrl on Windows / Linux, Cmd on macOS (Ctrl also accepted there).</summary>
         public static bool CmdDown(KeyModifiers m) { return (m & (Mac ? KeyModifiers.Meta | KeyModifiers.Control : KeyModifiers.Control)) != 0; }
 
-        /// <summary>Segoe Fluent / MDL2 icon glyph (Windows); other systems show the fallback text.</summary>
-        public static TextBlock Icon(string glyph, double size = 17, string fallback = null)
-        {
-            var t = new TextBlock { Text = OperatingSystem.IsWindows() ? glyph : (fallback ?? ""), FontSize = size, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            if (OperatingSystem.IsWindows()) t.Classes.Add("icon");
-            return t;
-        }
-
-        public static readonly Color[] Band = { Color.Parse("#E8503F"), Color.Parse("#F2B233"), Color.Parse("#3CC873"), Color.Parse("#5CB8FF") };
+      public static readonly Color[] Band = { Color.Parse("#E8503F"), Color.Parse("#F2B233"), Color.Parse("#3CC873"), Color.Parse("#5CB8FF") };
 
         /// <summary>Channel colour by role, like scribble-strip colours on the console.</summary>
         public static Color RoleColor(string role)

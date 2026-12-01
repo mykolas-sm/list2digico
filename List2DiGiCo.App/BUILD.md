@@ -64,13 +64,27 @@ What the code does differently on macOS:
 - Finder double-click / drop on the Dock icon opens the file (`App.HookFileOpen`).
 - The top bar leaves room for the traffic lights; logs go to `~/Library/Logs/List2DiGiCo/logs`.
 - Rule files live in `~/Library/Application Support/List2DiGiCo/config`. A file the user never edited follows app updates (the last shipped copy is kept in `config/.shipped`); an edited one is left alone.
-- Rail and grid icons are Segoe Fluent glyphs on Windows and short text on macOS.
+- Rail and grid icons are line drawings (LineIcons.cs), the same on Windows and macOS; no icon font is needed.
+- File / Edit / View / Tools / Help sit in the system menu bar (`MacMenu.cs`, mirrored from the window's menu, which is hidden). Quit comes from the app menu. Redo is ⌘⇧Z.
 
-Still to check on a real Mac: the first launch (Gatekeeper: right-click > Open for an ad-hoc build), the top bar under the traffic lights in full screen, file dialogs, drag and drop from Finder, the PDF importer, and the look of the text fallbacks for icons. For other people's Macs the app needs a Developer ID signature and notarization (commands in `bundle.sh`).
+### Build and test on a Mac
 
+1. Install the .NET 8 SDK (https://dotnet.microsoft.com/download/dotnet/8.0, the macOS Arm64 installer on Apple Silicon) and check it: `dotnet --version`.
+2. Get the code: `git clone` the repo, or `git pull` in an existing checkout.
+3. Run it straight from source while working: `cd List2DiGiCo.App && dotnet run`.
+4. Build the app bundle: `sh macos/bundle.sh osx-arm64` (Intel Mac: `osx-x64`, both: `universal`). The result is `bin/app/<rid>/List2DiGiCo.app` plus a zip, ad-hoc signed.
+5. Open it: `open bin/app/osx-arm64/List2DiGiCo.app`. A downloaded zip is quarantined: right-click the app > Open the first time, or `xattr -dr com.apple.quarantine List2DiGiCo.app`.
 
-On macOS, the rule files are copied once to `~/Library/Application Support/List2DiGiCo/config`.
+Test checklist:
+- Start: boot screen, then the start screen; the traffic lights sit clear of the logo, also in full screen.
+- Menu bar: File / Edit / View / Tools / Help work, and each shortcut (⌘O, ⌘S, ⌘⇧S, ⌘Z, ⌘⇧Z, ⌘T, ⌘1…⌘7) runs once, not twice.
+- Import `samples/In_out_list.pdf` by File > Import and by dropping it from Finder; all pages fill.
+- Save a project (.l2dg) and a showfile (.ses) through the save dialogs; double-click the .l2dg in Finder to reopen it.
+- Delete key (⌫) removes the selected channels; text fields still edit with ⌘C / ⌘V / ⌘A.
+- Tools > Open rules folder and Open log folder open Finder at `~/Library/Application Support/List2DiGiCo/config` and `~/Library/Logs/List2DiGiCo/logs`.
+- Session structure dialog, stagebox builder and mic database open and close.
 
+For other people's Macs the app needs a Developer ID signature and notarization (commands in `bundle.sh`).
 ## Files
 
 | File | Contents |
