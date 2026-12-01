@@ -206,7 +206,8 @@ namespace Rider2Q3.App
             }
             bool typing = Ui.IsTyping(e.Source, this);
             bool cmd = (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0;
-            if (!cmd && e.Key == Key.Delete && !typing)
+            // the Mac keyboard's delete key is Backspace
+            if (!cmd && (e.Key == Key.Delete || (Ui.Mac && e.Key == Key.Back)) && !typing)
             {
                 if (_hosts[0].IsVisible && _gIn.SelectedItems.Count > 0) { DeleteChannels(); e.Handled = true; }
                 else if (_hosts[1].IsVisible && _gOut.SelectedItems.Count > 0) { DeleteMixes(); e.Handled = true; }
@@ -811,6 +812,9 @@ namespace Rider2Q3.App
         void ReloadLib() { _lib = LoadLibrary(); _strip.SetLibrary(_lib); }
 
         async void ImportFile(string f) { await ImportAsync(f); }
+
+        /// <summary>A document the system asked us to open (macOS Finder / Dock).</summary>
+        public void OpenFromSystem(string path) { if (StartVisible) HideStart(); ImportFile(path); Activate(); }
 
         /// <summary>Reads a list, project or showfile; true when something was loaded.</summary>
         async Task<bool> ImportAsync(string f)

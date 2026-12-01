@@ -45,7 +45,26 @@ Size choices:
 
 The log records the start line (version, OS, .NET), every status-bar message, the showfile write log, handled errors and Avalonia errors. An unhandled exception writes `crash-<time>.txt` and `crash-<time>.l2dg` (a copy of the open project). On the UI thread the app shows a message and keeps running. Inputs → More → Open log folder opens the folder.
 
-`../Rider2Q3.Mac/macos/bundle.sh` builds the `.app` bundle. Point it at this project before using it.
+## macOS
+
+`macos/bundle.sh [osx-arm64|osx-x64|universal]` (run from this folder) publishes the app and wraps it as `bin/app/<rid>/List2DiGiCo.app`:
+- `macos/Info.plist`: bundle id `app.list2digico`, version from the csproj, opens `.l2dg` (owner), `.ses`, `.pdf`, `.xlsx`, `.csv`, `.tsv`.
+- `macos/List2DiGiCo.icns`: built from `digico-io-converter-icons/icon-large-transparent.png` (PNG payloads, 32 to 1024 px).
+- `macos/entitlements.plist`: the hardened-runtime exceptions .NET needs (JIT, unsigned executable memory, library validation).
+- On a Mac it ad-hoc signs and zips the app; elsewhere it stops after the publish.
+
+`.github/workflows/macos.yml` runs the universal bundle on a GitHub-hosted Mac (Actions tab > macOS build > Run workflow, or push a `v*` tag) and attaches the zip to the run.
+
+What the code does differently on macOS:
+- Shortcuts use Cmd (menus show ⌘, tooltips and Help say ⌘); Ctrl still works. The delete key (Backspace) deletes selected rows.
+- Finder double-click / drop on the Dock icon opens the file (`App.HookFileOpen`).
+- The top bar leaves room for the traffic lights; logs go to `~/Library/Logs/List2DiGiCo/logs`.
+- Rule files live in `~/Library/Application Support/Rider2Q3/config`. A file the user never edited follows app updates (the last shipped copy is kept in `config/.shipped`); an edited one is left alone.
+- Rail and grid icons are Segoe Fluent glyphs on Windows and short text on macOS.
+
+Still to check on a real Mac: the first launch (Gatekeeper: right-click > Open for an ad-hoc build), the top bar under the traffic lights in full screen, file dialogs, drag and drop from Finder, the PDF importer, and the look of the text fallbacks for icons. For other people's Macs the app needs a Developer ID signature and notarization (commands in `bundle.sh`).
+
+`../Rider2Q3.Mac` is the earlier port and is no longer built.
 
 On macOS, the rule files are copied once to `~/Library/Application Support/Rider2Q3/config`.
 

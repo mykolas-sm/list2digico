@@ -446,7 +446,7 @@ namespace Rider2Q3.App
                 Ui.Row(8, Ui.Key("Cancel", StartHome), create));
             ((Control)page.Children[page.Children.Count - 1]).Margin = new Thickness(0, 26, 0, 0);
             ((Control)page.Children[2]).Margin = new Thickness(0, 0, 0, 8);
-            page.KeyDown += (s, e) => { if (e.Key == Key.Enter && e.KeyModifiers.HasFlag(KeyModifiers.Control) && create.IsEnabled) { e.Handled = true; create.Command = null; create.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent)); } };
+            page.KeyDown += (s, e) => { if (e.Key == Key.Enter && Ui.CmdDown(e.KeyModifiers) && create.IsEnabled) { e.Handled = true; create.Command = null; create.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent)); } };
             refresh();
             StartView(page, setList);
             Avalonia.Threading.Dispatcher.UIThread.Post(() => name.Focus());

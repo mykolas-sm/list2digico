@@ -3,6 +3,7 @@ using System.IO;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.VisualTree;
@@ -68,6 +69,17 @@ namespace Rider2Q3.App
             };
         }
 
+        public static bool Mac { get { return OperatingSystem.IsMacOS(); } }
+
+        /// <summary>A shortcut written for Windows ("Ctrl+Shift+S") as the platform shows it: Cmd on macOS.</summary>
+        public static string Gesture(string g) { return g == null || !Mac ? g : g.Replace("Ctrl+", "Cmd+"); }
+
+        /// <summary>The same shortcut for reading in help text: "⌘⇧S" style on macOS.</summary>
+        public static string KeyText(string g) { return g == null || !Mac ? g : g.Replace("Ctrl+", "⌘").Replace("Shift+", "⇧").Replace("Alt+", "⌥"); }
+
+        /// <summary>The platform's command modifier is down: Ctrl on Windows / Linux, Cmd on macOS (Ctrl also accepted there).</summary>
+        public static bool CmdDown(KeyModifiers m) { return (m & (Mac ? KeyModifiers.Meta | KeyModifiers.Control : KeyModifiers.Control)) != 0; }
+
         /// <summary>Segoe Fluent / MDL2 icon glyph (Windows); other systems show the fallback text.</summary>
         public static TextBlock Icon(string glyph, double size = 17, string fallback = null)
         {
@@ -113,7 +125,7 @@ namespace Rider2Q3.App
             b.Classes.Add("key");
             if (cls != null) foreach (var c in cls.Split(' ')) b.Classes.Add(c);
             b.Click += (s, e) => click();
-            if (tip != null) ToolTip.SetTip(b, tip);
+            if (tip != null) ToolTip.SetTip(b, KeyText(tip));
             return b;
         }
 
@@ -123,7 +135,7 @@ namespace Rider2Q3.App
             var b = new Button { Content = text };
             b.Classes.Add("addrow");
             b.Click += (s, e) => click();
-            if (tip != null) ToolTip.SetTip(b, tip);
+            if (tip != null) ToolTip.SetTip(b, KeyText(tip));
             return b;
         }
 
@@ -236,7 +248,8 @@ namespace Rider2Q3.App
         public static string BaseDir { get { return AppContext.BaseDirectory; } }
         public static string TemplatePath { get { return Path.Combine(BaseDir, "templates", "default.ses"); } }
 
-        /// <summary>Rule files the user may edit. A macOS bundle is read-only, so they are copied once to Application Support.</summary>
+        /// <summary>Rule files the user may edit. A macOS bundle is read-only, so they are copied to Application Support.
+        /// A copy the user never edited follows app updates (a newer mic library or rack list); an edited one is kept.</summary>
         public static string ConfigDir()
         {
             var bundled = Path.Combine(BaseDir, "config");
@@ -244,15 +257,28 @@ namespace Rider2Q3.App
             var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Application Support", "Rider2Q3", "config");
             try
             {
-                Directory.CreateDirectory(dir);
+                var shipped = Path.Combine(dir, ".shipped");   // what the app last installed, to tell user edits from old defaults
+                Directory.CreateDirectory(shipped);
                 foreach (var f in Directory.GetFiles(bundled, "*.txt"))
                 {
-                    var t = Path.Combine(dir, Path.GetFileName(f));
-                    if (!File.Exists(t)) File.Copy(f, t);
+                    var name = Path.GetFileName(f);
+                    var t = Path.Combine(dir, name);
+                    var last = Path.Combine(shipped, name);
+                    bool untouched = !File.Exists(t) || (File.Exists(last) && SameBytes(t, last));
+                    if (untouched && (!File.Exists(t) || !SameBytes(f, t))) File.Copy(f, t, true);
+                    if (untouched || !File.Exists(last)) File.Copy(f, last, true);
                 }
                 return dir;
             }
             catch { return bundled; }
+        }
+
+        static bool SameBytes(string a, string b)
+        {
+            var x = File.ReadAllBytes(a); var y = File.ReadAllBytes(b);
+            if (x.Length != y.Length) return false;
+            for (int i = 0; i < x.Length; i++) if (x[i] != y[i]) return false;
+            return true;
         }
     }
 }

@@ -64,8 +64,8 @@ namespace Rider2Q3.App
                 Item("Open log folder", OpenLogs)));
             menu.Items.Add(Top("_Help",
                 Item("Keyboard shortcuts", async () => await Alert.Show(this, "Keyboard shortcuts",
-                    "Ctrl+O  Import a list, project or showfile\nCtrl+S  Save showfile\nCtrl+Shift+S  Save project\nCtrl+Shift+V  Paste from a spreadsheet\n" +
-                    "Ctrl+Z / Ctrl+Y  Undo / redo\nCtrl+T  Session structure\nCtrl+1 … Ctrl+7  Pages\nDelete  Delete the selected channels or mixes")),
+                    Ui.KeyText("Ctrl+O  Import a list, project or showfile\nCtrl+S  Save showfile\nCtrl+Shift+S  Save project\nCtrl+Shift+V  Paste from a spreadsheet\n" +
+                    "Ctrl+Z / Ctrl+Y  Undo / redo\nCtrl+T  Session structure\nCtrl+1 … Ctrl+7  Pages\nDelete  Delete the selected channels or mixes"))),
                 Item("About List2DiGiCo", async () => await Alert.Show(this, "List2DiGiCo", "Version " + BootScreen.AppVersion + "\nFrom a band's input / output list to a DiGiCo Quantum showfile."))));
 
             var actions = Ui.Row(8,
@@ -96,7 +96,7 @@ namespace Rider2Q3.App
         MenuItem Item(string header, Action click, string gesture = null)
         {
             var m = new MenuItem { Header = header };
-            if (gesture != null) m.InputGesture = KeyGesture.Parse(gesture);   // shown only; OnKey handles the keys
+            if (gesture != null) m.InputGesture = KeyGesture.Parse(Ui.Gesture(gesture));   // shown only; OnKey handles the keys
             m.Click += (s, e) =>
             {
                 try { click(); }
@@ -109,7 +109,7 @@ namespace Rider2Q3.App
         MenuItem Item(string header, Func<System.Threading.Tasks.Task> click, string gesture = null)
         {
             var m = new MenuItem { Header = header };
-            if (gesture != null) m.InputGesture = KeyGesture.Parse(gesture);
+            if (gesture != null) m.InputGesture = KeyGesture.Parse(Ui.Gesture(gesture));
             m.Click += async (s, e) =>
             {
                 try { await click(); }

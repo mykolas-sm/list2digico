@@ -214,7 +214,7 @@ namespace Rider2Q3.App
                 else if (e.Key == Key.Left || e.Key == Key.I) { Move(_gOut, false); e.Handled = true; }
                 else if (e.Key == Key.S) { ToggleSkip(g); e.Handled = true; }
                 else if (e.Key == Key.Delete || e.Key == Key.Back) { Delete(g.SelectedItems.OfType<ImportRow>().ToList()); e.Handled = true; }
-                else if (e.Key == Key.Enter && (e.KeyModifiers & KeyModifiers.Control) != 0) Close(true);
+                else if (e.Key == Key.Enter && Ui.CmdDown(e.KeyModifiers)) Close(true);
             };
             Sync();
         }

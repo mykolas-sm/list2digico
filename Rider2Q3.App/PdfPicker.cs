@@ -75,8 +75,8 @@ namespace Rider2Q3.App
             {
                 if (Ui.IsTyping(e.Source, this)) return;
                 if ((e.Key == Key.Delete || e.Key == Key.Back) && _sel != null) { RemoveTable(_sel); e.Handled = true; }
-                else if (e.Key == Key.PageDown || e.Key == Key.Right && (e.KeyModifiers & KeyModifiers.Control) != 0) { GoPage(_page + 1); e.Handled = true; }
-                else if (e.Key == Key.PageUp || e.Key == Key.Left && (e.KeyModifiers & KeyModifiers.Control) != 0) { GoPage(_page - 1); e.Handled = true; }
+                else if (e.Key == Key.PageDown || e.Key == Key.Right && Ui.CmdDown(e.KeyModifiers)) { GoPage(_page + 1); e.Handled = true; }
+                else if (e.Key == Key.PageUp || e.Key == Key.Left && Ui.CmdDown(e.KeyModifiers)) { GoPage(_page - 1); e.Handled = true; }
             };
             Opened += (s, e) => { FitWidth(); };
             Refresh();
