@@ -217,6 +217,13 @@ namespace List2DiGiCo.App
             {
                 if (_hosts[0].IsVisible && _gIn.SelectedItems.Count > 0) { DeleteChannels(); e.Handled = true; }
                 else if (_hosts[1].IsVisible && _gOut.SelectedItems.Count > 0) { DeleteMixes(); e.Handled = true; }
+                else if (_pgPatch != null && _pgPatch.IsEffectivelyVisible)
+                {
+                    // the Patch side that has the keyboard: its lines are the channels / mixes
+                    var v = e.Source as Visual;
+                    if (v != null && (v == _gPatchIn || Avalonia.VisualTree.VisualExtensions.IsVisualAncestorOf(_gPatchIn, v)) && _gPatchIn.SelectedItems.Count > 0) { DeleteChannels(_gPatchIn); e.Handled = true; }
+                    else if (v != null && (v == _gPatchOut || Avalonia.VisualTree.VisualExtensions.IsVisualAncestorOf(_gPatchOut, v)) && _gPatchOut.SelectedItems.Count > 0) { DeleteMixes(_gPatchOut); e.Handled = true; }
+                }
                 return;
             }
             if (!cmd) return;
@@ -244,11 +251,11 @@ namespace List2DiGiCo.App
         }
 
         /// <summary>A bin button at the end of each row.</summary>
-        static DataGridTemplateColumn BinCol(Action<object> delete, string tip)
+        static DataGridTemplateColumn BinCol(Action<object> delete, string tip, double width = 46)
         {
             var c = new DataGridTemplateColumn
             {
-                Header = "", Width = new DataGridLength(46),
+                Header = "", Width = new DataGridLength(width),
                 CellTemplate = new FuncDataTemplate<object>((r, ns) =>
                 {
                     var b = new Button { Content = LineIcons.Get(LineIcons.Trash, 16), Padding = new Thickness(6, 3), Background = Brushes.Transparent, Foreground = Ui.Dim, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Cursor = new Cursor(StandardCursorType.Hand) };
@@ -375,6 +382,7 @@ namespace List2DiGiCo.App
                 return t;
             }));
             _gIn.Columns.Add(BinCol(o => { _gIn.SelectedItem = o; DeleteChannels(); }, "Delete this channel (Delete key deletes the selected channels)"));
+            RowDrag.Attach(_gIn, MoveChannels, "Drag to move this channel (or the selected ones); the channels between shift by one. Alt+Up / Alt+Down moves the selection");
             HoldWidths(_gIn, 120);
             _gIn.ItemsSource = _inRows;
             _gIn.SelectionChanged += (s, e) => { foreach (var r in e.AddedItems.OfType<InRow>()) r.Picked = true; foreach (var r in e.RemovedItems.OfType<InRow>()) r.Picked = false; if (_allBox != null) _allBox.IsChecked = _inRows.Count > 0 && _gIn.SelectedItems.Count == _inRows.Count ? true : _gIn.SelectedItems.Count > 1 ? (bool?)null : false; _strip.Bind(_gIn.SelectedItem as InRow); UpdateBulkBar(); };
@@ -416,14 +424,15 @@ namespace List2DiGiCo.App
             moreBtn.Flyout = moreMenu;
             var bar = Toolbar(
                 Ui.Key("+ Channel", AddChannel),
-                Ui.Key("Delete", DeleteChannels, "Delete the selected channels (Delete key)", "danger"),
+                Ui.Key("Delete", () => DeleteChannels(), "Delete the selected channels (Delete key)", "danger"),
                 stripKey,
                 moreBtn,
                 Ui.HelpKey("Inputs",
                     Tuple.Create("✎ cells", "Click and type; Enter confirms, Esc cancels"),
                     Tuple.Create("▾ cells", "Click to pick from a searchable list"),
                     Tuple.Create("Multi-select", "Tick checkboxes or Shift/Ctrl + click rows to edit mic, 48V, gain, HPF, role or notes on all at once"),
-                    Tuple.Create("EQ curve", "Click any mini EQ cell to open the channel strip")));
+                    Tuple.Create("EQ curve", "Click any mini EQ cell to open the channel strip"),
+                    Tuple.Create("Move", "Drag the dotted handle at the start of a row (or Alt+Up / Alt+Down); the channels between shift by one")));
             _bulkBar = new Border
             {
                 IsVisible = false, Margin = new Thickness(0, 0, 0, Ui.Space), Padding = new Thickness(Ui.Space, 10), CornerRadius = new CornerRadius(10), BoxShadow = Ui.FloatShadow,
@@ -453,17 +462,19 @@ namespace List2DiGiCo.App
             _gOut.Columns.Add(TextCol("Mix type", "Kind", 0, true));
             _gOut.Columns[_gOut.Columns.Count - 1].Width = new DataGridLength(1, DataGridLengthUnitType.Star);
             _gOut.Columns.Add(BinCol(o => { _gOut.SelectedItem = o; DeleteMixes(); }, "Delete this mix (Delete key deletes the selected mixes)"));
+            RowDrag.Attach(_gOut, MoveMixes, "Drag to move this mix (or the selected ones); the aux numbers follow. Alt+Up / Alt+Down moves the selection");
             _gOut.ItemsSource = _outRows;
             var bar = Toolbar(
                 Ui.Key("+ Mix", AddMix),
-                Ui.Key("Delete", DeleteMixes, "Delete the selected mixes (Delete key)", "danger"),
+                Ui.Key("Delete", () => DeleteMixes(), "Delete the selected mixes (Delete key)", "danger"),
                 Ui.Key("Aux order…", async () => Status(await AuxOrder())),
                 Ui.Key("Stereo first", () => Status(WidthFirst(true)), "Stereo mixes take the first auxes, mono mixes follow"),
                 Ui.Key("Mono first", () => Status(WidthFirst(false)), "Mono mixes take the first auxes, stereo mixes follow (the Quantum3 default)"),
                 Ui.HelpKey("Outputs",
                     Tuple.Create("Stereo", "Joins a mix's L and R rows into one stereo aux (two output sockets)"),
                     Tuple.Create("Auto-R", "Picking the L output socket fills R with the next socket when it is free"),
-                    Tuple.Create("Mix type", "Detected automatically from the mix name to suggest monitor mixes")));
+                    Tuple.Create("Mix type", "Detected automatically from the mix name to suggest monitor mixes"),
+                    Tuple.Create("Move", "Drag the dotted handle at the start of a row (or Alt+Up / Alt+Down); the aux numbers follow")));
             return Ui.Dock(bar, Ui.TableCard(new FollowPanel(_gOut, UiAdd.Line("+ Mix", AddMix, "Add a new monitor mix after the last one"), "", 4)));
         }
 
@@ -524,7 +535,7 @@ namespace List2DiGiCo.App
 
         static DataGridTemplateColumn WarnCol<T>()
         {
-            return TemplateCol<T>("", 34, r =>
+            return TemplateCol<T>("", 26, r =>
             {
                 var b = new Border
                 {
@@ -552,7 +563,7 @@ namespace List2DiGiCo.App
             _gPatchIn.Columns.Add(TemplateCol<InRow>("Ch", 64, r => Chip("ChText", "RoleBrush")));
             _gPatchIn.Columns.Add(TypedCol(_gPatchIn, "Signal", "Name", 136, o => ((InRow)o).Name, (o, v) => ((InRow)o).Name = v, "Channel name (syncs with Inputs)",
                 "NameR", o => ((InRow)o).NameR, (o, v) => ((InRow)o).NameR = v));
-            _gPatchIn.Columns.Add(PickCol("Socket", 175, InputCell));
+            _gPatchIn.Columns.Add(PickCol("Socket", 168, InputCell));
             _gPatchIn.Columns.Add(StCol<InRow>("Stereo channel: this line and the next socket become L / R (names follow the L / R scheme, as on Inputs)"));
             _gPatchIn.Columns.Add(TypedCol(_gPatchIn, "Gain dB", "Gain", 78, o => ((InRow)o).Gain, (o, v) => ((InRow)o).Gain = v, "Analog gain, -20 to +60 dB", mono: true));
             _gPatchIn.Columns.Add(TemplateCol<InRow>("48V", 70, r =>
@@ -564,7 +575,8 @@ namespace List2DiGiCo.App
             }));
             _gPatchIn.Columns.Add(TypedCol(_gPatchIn, "Notes", "Notes", 0, o => ((InRow)o).Notes, (o, v) => ((InRow)o).Notes = v, "Stage / patch notes"));
             _gPatchIn.Columns.Add(WarnCol<InRow>());
-            HoldWidths(_gPatchIn, 72);
+            _gPatchIn.Columns.Add(BinCol(o => { _gPatchIn.SelectedItem = o; DeleteChannels(_gPatchIn); }, "Delete this input line and its channel (Delete key deletes the selected lines). To only unpatch it, pick 'not patched' as the socket"));
+            HoldWidths(_gPatchIn, 56);
             _gPatchIn.ItemsSource = _inRows;
 
             // Right: editable Output Patch grid (bound live to _outRows)
@@ -573,13 +585,14 @@ namespace List2DiGiCo.App
             WireTyped(_gPatchOut);
             TallRows(_gPatchOut);
             _gPatchOut.Columns.Add(TemplateCol<OutRow>("Aux", 70, r => Chip("Aux", "#3A4A8C")));
-            _gPatchOut.Columns.Add(TypedCol(_gPatchOut, "Signal", "Name", 132, o => ((OutRow)o).Name, (o, v) => ((OutRow)o).Name = v, "Mix name (syncs with Outputs)",
+            _gPatchOut.Columns.Add(TypedCol(_gPatchOut, "Signal", "Name", 108, o => ((OutRow)o).Name, (o, v) => ((OutRow)o).Name = v, "Mix name (syncs with Outputs)",
                 "NameR", o => ((OutRow)o).NameR, (o, v) => ((OutRow)o).NameR = v));
             _gPatchOut.Columns.Add(PickCol("Socket", 196, OutSocketsCell));
             _gPatchOut.Columns.Add(StCol<OutRow>("Stereo mix: one aux on two output sockets (names follow the L / R scheme, as on Outputs)"));
             _gPatchOut.Columns.Add(TypedCol(_gPatchOut, "Notes", "Notes", 0, o => ((OutRow)o).Notes, (o, v) => ((OutRow)o).Notes = v, "Output / stage notes"));
             _gPatchOut.Columns.Add(WarnCol<OutRow>());
-            HoldWidths(_gPatchOut, 72);
+            _gPatchOut.Columns.Add(BinCol(o => { _gPatchOut.SelectedItem = o; DeleteMixes(_gPatchOut); }, "Delete this output line and its mix (Delete key deletes the selected lines). To only unpatch it, pick 'not patched' as the socket"));
+            HoldWidths(_gPatchOut, 56);
             _gPatchOut.ItemsSource = _outRows;
 
             var inHead = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(Ui.Space, Ui.Space, Ui.Space, Ui.Gap) };
@@ -1204,15 +1217,16 @@ namespace List2DiGiCo.App
             UpdateSummary();
         }
 
-        void DeleteChannels()
+        void DeleteChannels(DataGrid from = null)
         {
-            var sel = _gIn.SelectedItems.OfType<InRow>().ToList();
+            var g = from ?? _gIn;
+            var sel = g.SelectedItems.OfType<InRow>().ToList();
             if (sel.Count == 0) return;
             var snap = SnapshotMix();
             // remove in place: the list keeps its scroll position and the next row takes the selection
             int at = sel.Select(r => _inRows.IndexOf(r)).Where(k => k >= 0).DefaultIfEmpty(0).Min();
             foreach (var r in sel) { _inputs.Remove(r.R); _inRows.Remove(r); }
-            if (_inRows.Count > 0) _gIn.SelectedIndex = Math.Min(at, _inRows.Count - 1);
+            if (_inRows.Count > 0) g.SelectedIndex = Math.Min(at, _inRows.Count - 1);
             _strip.Bind(_gIn.SelectedItem as InRow);
             UpdateBulkBar();
             BuildMixFromSnapshot(snap, false);
@@ -1256,16 +1270,17 @@ namespace List2DiGiCo.App
             BuildMixFromSnapshot(snap, false); BuildPatch(); UpdateSummary();
         }
 
-        void DeleteMixes()
+        void DeleteMixes(DataGrid from = null)
         {
-            var sel = _gOut.SelectedItems.OfType<OutRow>().ToList();
+            var g = from ?? _gOut;
+            var sel = g.SelectedItems.OfType<OutRow>().ToList();
             if (sel.Count == 0) return;
             var snap = SnapshotMix();
             int at = sel.Select(o => _outRows.IndexOf(o)).Where(k => k >= 0).DefaultIfEmpty(0).Min();
             var before = _outputs.ToList();
             foreach (var o in sel) { _outputs.Remove(o.R); _outRows.Remove(o); }
             RemapMatrixMixes(before);
-            if (_outRows.Count > 0) _gOut.SelectedIndex = Math.Min(at, _outRows.Count - 1);
+            if (_outRows.Count > 0) g.SelectedIndex = Math.Min(at, _outRows.Count - 1);
             BuildMixFromSnapshot(snap, false); BuildPatch(); UpdateSummary();
             Status(sel.Count + " mix(es) deleted.");
         }
@@ -1282,6 +1297,66 @@ namespace List2DiGiCo.App
             for (int k = 0; k < _outputs.Count; k++) _outputs[k].Mix = k + 1;
             RebuildOutputRows(); BuildMixFromSnapshot(snap, false); BuildPatch();
             return "Aux order changed (monitor mixes kept).";
+        }
+
+        /// <summary>Drag / Alt+arrow move on Inputs: the channels go to the insertion index, the channel numbers stay in sequence
+        /// (as Channel order… does), and socket, mic, groups and mix levels travel with each channel.</summary>
+        void MoveChannels(List<object> rows, int at)
+        {
+            var block = new HashSet<InputRow>(rows.OfType<InRow>().Select(r => r.R));
+            var next = RowDrag.MoveBlock(_inputs, block, at);
+            if (block.Count == 0 || next.SequenceEqual(_inputs)) return;
+            var snap = SnapshotMix();
+            var chans = _inputs.Select(r => r.Ch).OrderBy(c => c).ToList();
+            var from = _inputs.First(block.Contains).Ch;
+            for (int k = 0; k < next.Count; k++) next[k].Ch = chans[k];
+            _inputs = next;
+            for (int k = 0; k < next.Count; k++)
+            {
+                int j = k; while (j < _inRows.Count && _inRows[j].R != next[k]) j++;
+                if (j != k && j < _inRows.Count) { var x = _inRows[j]; _inRows.RemoveAt(j); _inRows.Insert(k, x); }   // the DataGrid ignores Move notifications
+            }
+            foreach (var r in _inRows) r.Refresh();
+            ReselectRows(_gIn, _inRows.Where(r => block.Contains(r.R)));
+            if (_gPatchIn != null && _gPatchIn.IsEffectivelyVisible) ReselectRows(_gPatchIn, _inRows.Where(r => block.Contains(r.R)));
+            _strip.Bind(_gIn.SelectedItem as InRow);
+            BuildMixFromSnapshot(snap, false); BuildPatch(); UpdateSummary();
+            var first = _inputs.First(block.Contains);
+            Status(block.Count == 1 ? "Ch " + from + " '" + first.Name + "' moved to Ch " + first.Ch + "; the channels between shifted by one."
+                                    : block.Count + " channels moved to Ch " + first.Ch + "–" + _inputs.Last(block.Contains).Ch + ".");
+        }
+
+        /// <summary>Drag / Alt+arrow move on Outputs: the mixes go to the insertion index and the aux numbers follow the list.</summary>
+        void MoveMixes(List<object> rows, int at)
+        {
+            var block = new HashSet<OutputRow>(rows.OfType<OutRow>().Select(r => r.R));
+            var next = RowDrag.MoveBlock(_outputs, block, at);
+            if (block.Count == 0 || next.SequenceEqual(_outputs)) return;
+            var snap = SnapshotMix();
+            var before = _outputs;
+            int from = _outputs.First(block.Contains).Mix;
+            _outputs = next;
+            RemapMatrixMixes(before);
+            for (int k = 0; k < _outputs.Count; k++) _outputs[k].Mix = k + 1;
+            for (int k = 0; k < next.Count; k++)
+            {
+                int j = k; while (j < _outRows.Count && _outRows[j].R != next[k]) j++;
+                if (j != k && j < _outRows.Count) { var x = _outRows[j]; _outRows.RemoveAt(j); _outRows.Insert(k, x); }
+            }
+            foreach (var r in _outRows) r.Refresh();
+            ReselectRows(_gOut, _outRows.Where(r => block.Contains(r.R)));
+            if (_gPatchOut != null && _gPatchOut.IsEffectivelyVisible) ReselectRows(_gPatchOut, _outRows.Where(r => block.Contains(r.R)));
+            BuildMixFromSnapshot(snap, false); BuildPatch(); UpdateSummary();
+            var first = _outputs.First(block.Contains);
+            Status(block.Count == 1 ? "Aux " + from + " '" + first.Name + "' moved to aux " + first.Mix + "." : block.Count + " mixes moved to aux " + first.Mix + "–" + _outputs.Last(block.Contains).Mix + ".");
+        }
+
+        static void ReselectRows(DataGrid g, IEnumerable<object> rows)
+        {
+            var l = rows.ToList();
+            g.SelectedItems.Clear();
+            foreach (var r in l) g.SelectedItems.Add(r);
+            if (l.Count > 0) g.ScrollIntoView(l[0], null);
         }
 
         /// <summary>Stereo (or mono) mixes first, each group keeping its order. The showfile's aux display order follows the mix list.</summary>
