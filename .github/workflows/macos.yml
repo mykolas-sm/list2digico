@@ -1,12 +1,10 @@
 # Builds the macOS app on a GitHub-hosted Mac: List2DiGiCo.app for Apple Silicon, Intel and universal,
 # ad-hoc signed and zipped, attached to the run as artifacts. Start it from the Actions tab (Run workflow)
-# or by pushing a tag like v1.1.20.
+# (tags build the full release: release.yml).
 name: macOS build
 
 on:
   workflow_dispatch:
-  push:
-    tags: ['v*']
 
 jobs:
   build:

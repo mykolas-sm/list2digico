@@ -1,0 +1,65 @@
+# Pushing a tag like v1.2.0 builds every download and publishes them as a GitHub Release:
+#   Windows: List2DiGiCo-<version>-Setup.exe and the portable zip (installer/build-release.ps1)
+#   macOS:   List2DiGiCo-<version>-universal.zip (Rider2Q3.App/macos/bundle.sh, ad-hoc signed)
+# Release text: .github/release-notes/<tag>.md when it exists, otherwise GitHub's generated notes.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build setup and portable zip
+        shell: powershell
+        run: .\installer\build-release.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            dist/*.exe
+            dist/*.zip
+
+  macos:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Bundle (universal)
+        working-directory: Rider2Q3.App
+        run: sh macos/bundle.sh universal
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: Rider2Q3.App/bin/app/universal/*.zip
+
+  publish:
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Checksums
+        run: cd out && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          NOTES=".github/release-notes/$TAG.md"
+          if [ -f "$NOTES" ]; then set -- --notes-file "$NOTES"; else set -- --generate-notes; fi
+          gh release create "$TAG" out/* --title "List2DiGiCo ${TAG#v}" "$@"
