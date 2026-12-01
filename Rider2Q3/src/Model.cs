@@ -25,10 +25,11 @@ namespace Rider2Q3
         public string SocketR = "";
         public string NameR = "";    // R line of a stereo channel as the list names it ("Guit R"); not written
 
-        /// <summary>The name the console gets: a stereo channel drops the L of its list name ("Guit L" -> "Guit").</summary>
+        /// <summary>The name the console gets: a stereo channel drops the L of its list name ("Guit L" -> "Guit"), and a pair
+        /// joined R first ("Keys R" + "Keys L") gets the shared part too.</summary>
         public string ConsoleName()
         {
-            return Stereo ? StereoPairs.Stem(Name) : Name ?? "";
+            return Stereo ? StereoPairs.Joined(Name, NameR) : Name ?? "";
         }
         public List<int> Groups = new List<int> { 0 };   // indexes into the show's group list; 0 = Master
     }
@@ -106,6 +107,18 @@ namespace Rider2Q3
             string sl, sr; bool rl, rr;
             return SideOf(l, out sl, out rl) && SideOf(r, out sr, out rr) && !rl && rr && string.Equals(sl, sr, StringComparison.OrdinalIgnoreCase);
         }
+
+        /// <summary>Console name of a joined pair: the shared part when the two lines are the L and R of one source, in either order
+        /// ("Keys R" + "Keys L" -> "Keys"); otherwise as Stem.</summary>
+        public static string Joined(string name, string nameR)
+        {
+            string a, b; bool ra, rb;
+            if (SideOf(name, out a, out ra) && SideOf(nameR, out b, out rb) && ra != rb && string.Equals(a, b, StringComparison.OrdinalIgnoreCase)) return a;
+            return Stem(name);
+        }
+
+        /// <summary>l = "X R" and r = "X L": a pair listed R first.</summary>
+        public static bool IsReversedPair(string l, string r) { return IsPair(r, l); }
 
         /// <summary>"Guit L" -> "Guit"; other names unchanged.</summary>
         public static string Stem(string name)

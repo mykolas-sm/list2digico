@@ -22,6 +22,10 @@ dotnet build
 dotnet run -- "path\to\list.pdf"   # optional: import this list on start
 ```
 
+## Release
+
+`..\installer\build-release.ps1` builds `dist\List2DiGiCo-<version>-Setup.exe` (per-user installer: Start menu, optional desktop shortcut, .l2dg association, uninstaller in Apps & features; `/S` silent, `/D=<folder>`) and `dist\List2DiGiCo-<version>-win-x64-portable.zip`. Updates keep rule files the user edited (the new file goes next to it as `.new`).
+
 ## Publish
 
 ```
@@ -49,7 +53,7 @@ The log records the start line (version, OS, .NET), every status-bar message, th
 
 `macos/bundle.sh [osx-arm64|osx-x64|universal]` (run from this folder) publishes the app and wraps it as `bin/app/<rid>/List2DiGiCo.app`:
 - `macos/Info.plist`: bundle id `app.list2digico`, version from the csproj, opens `.l2dg` (owner), `.ses`, `.pdf`, `.xlsx`, `.csv`, `.tsv`.
-- `macos/List2DiGiCo.icns`: built from `digico-io-converter-icons/icon-large-transparent.png` (PNG payloads, 32 to 1024 px).
+- `macos/List2DiGiCo.icns`: built from `assets/icons/icon-large-transparent.png` (PNG payloads, 32 to 1024 px).
 - `macos/entitlements.plist`: the hardened-runtime exceptions .NET needs (JIT, unsigned executable memory, library validation).
 - On a Mac it ad-hoc signs and zips the app; elsewhere it stops after the publish.
 
@@ -64,7 +68,7 @@ What the code does differently on macOS:
 
 Still to check on a real Mac: the first launch (Gatekeeper: right-click > Open for an ad-hoc build), the top bar under the traffic lights in full screen, file dialogs, drag and drop from Finder, the PDF importer, and the look of the text fallbacks for icons. For other people's Macs the app needs a Developer ID signature and notarization (commands in `bundle.sh`).
 
-`../Rider2Q3.Mac` is the earlier port and is no longer built.
+`../archive/Rider2Q3.Mac` is the earlier port and is no longer built.
 
 On macOS, the rule files are copied once to `~/Library/Application Support/Rider2Q3/config`.
 

@@ -155,7 +155,8 @@ namespace Rider2Q3.App
             {
                 var n = SocketInfo.RightOf(R.Socket);
                 string r = n.Length == 0 ? "the input after L" : SockItem.In.Any(x => x.Name == n) ? SockItem.Label(n) : "none (no input after L)";
-                return (R.Stereo ? "Stereo channel. R: " : "Make it a stereo channel (two processing paths). R would be: ") + r + ", with the same gain / 48V.";
+                return R.Stereo ? "Stereo channel. R: " + r + ", with the same gain / 48V. Click to split it back into two channels."
+                    : "Join this channel and the next one into one stereo channel (an \"X R\" row joins its \"X L\" above). R: " + r + ".";
             }
         }
     }

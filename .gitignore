@@ -5,11 +5,14 @@ obj/
 *.user
 *.suo
 
+# Release builds (installer/build-release.ps1)
+dist/
+
 # Local notes and scratch (kept out of the repo)
-TASKS.md
-handoff.md
+notes/
+archive/gemini/
 Rider2Q3.App/rider.txt
-digico-io-converter-icons.zip
+Rider2Q3/selftest.txt
 
 # Per-user files the app writes next to its config
 Rider2Q3/config/racks.txt

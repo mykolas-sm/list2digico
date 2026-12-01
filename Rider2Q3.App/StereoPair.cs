@@ -8,7 +8,7 @@ using Avalonia.Threading;
 
 namespace Rider2Q3.App
 {
-    /// <summary>ST on the Inputs page: a source's L and R rows become one stereo channel (one row, L and R lines for name and input),
+    /// <summary>ST on the Inputs page: a channel and the one after it (or an "X R" row and its "X L" above) become one stereo channel (one row, L and R lines for name and input),
     /// and come apart again when ST is switched off.</summary>
     public partial class MainWindow
     {
@@ -49,11 +49,13 @@ namespace Rider2Q3.App
             var prev = i > 0 ? _inputs[i - 1] : null;
             var next = i + 1 < _inputs.Count ? _inputs[i + 1] : null;
             InputRow left, right;
+            // an "X R" row right after its "X L" joins the row above (the automatic L / R pairing); otherwise ST joins the next
+            // channel, whatever the names: ST on Ch 1 makes Ch 1 + Ch 2 one stereo channel
             if (prev != null && !prev.Stereo && StereoPairs.IsPair(prev.Name, me.Name)) { left = prev; right = me; }
-            else if (next != null && !next.Stereo && (StereoPairs.IsPair(me.Name, next.Name) || (me.Socket.Length > 0 && next.Socket == SocketInfo.RightOf(me.Socket)))) { left = me; right = next; }
+            else if (next != null && !next.Stereo) { left = me; right = next; }
             else
             {
-                // no L / R row next to it: the channel just gets an R line on the input after L
+                // last channel, or the next one is already stereo: the channel just gets an R line on the input after L
                 _pairs[me] = null;
                 RefreshInputs(); SelectChannel(me); UpdateSummary();
                 var rn = SocketInfo.RightOf(me.Socket);
@@ -80,6 +82,8 @@ namespace Rider2Q3.App
             var rs = SocketInfo.RightOf(left.Socket);
             var warn = right.Socket.Length > 0 && left.Socket.Length > 0 && right.Socket != rs
                 ? " R is the input after L (" + SockItem.Label(rs) + "), not " + SockItem.Label(right.Socket) + "." : "";
+            if (StereoPairs.IsReversedPair(left.Name, right.Name))
+                warn += " The list has R before L, so the console's left side carries " + left.Name + ": swap the two cables, or swap L and R on the console.";
             Status(left.Name + " + " + right.Name + " are now one stereo channel: Ch " + left.Ch + ". Channels after it moved up one." + warn);
         }
 
