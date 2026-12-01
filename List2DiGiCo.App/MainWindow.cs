@@ -1305,9 +1305,14 @@ namespace List2DiGiCo.App
             var next = RowDrag.MoveBlock(_inputs, block, at);
             if (block.Count == 0 || next.SequenceEqual(_inputs)) return;
             var snap = SnapshotMix();
-            var chans = _inputs.Select(r => r.Ch).OrderBy(c => c).ToList();
+            // only the rows between the first and last changed position are renumbered: a list imported out of
+            // channel order (1, 5, 3) keeps the numbers of the rows the move did not touch
+            int lo = 0, hi = next.Count - 1;
+            while (next[lo] == _inputs[lo]) lo++;
+            while (next[hi] == _inputs[hi]) hi--;
+            var chans = _inputs.Skip(lo).Take(hi - lo + 1).Select(r => r.Ch).OrderBy(c => c).ToList();
             var from = _inputs.First(block.Contains).Ch;
-            for (int k = 0; k < next.Count; k++) next[k].Ch = chans[k];
+            for (int k = lo; k <= hi; k++) next[k].Ch = chans[k - lo];
             _inputs = next;
             for (int k = 0; k < next.Count; k++)
             {
@@ -1320,7 +1325,8 @@ namespace List2DiGiCo.App
             _strip.Bind(_gIn.SelectedItem as InRow);
             BuildMixFromSnapshot(snap, false); BuildPatch(); UpdateSummary();
             var first = _inputs.First(block.Contains);
-            Status(block.Count == 1 ? "Ch " + from + " '" + first.Name + "' moved to Ch " + first.Ch + "; the channels between shifted by one."
+            Status(block.Count == 1 && from == first.Ch ? "'" + first.Name + "' moved; it keeps Ch " + from + " (the list is not in channel order)."
+                 : block.Count == 1 ? "Ch " + from + " '" + first.Name + "' moved to Ch " + first.Ch + "; the channels between shifted by one."
                                     : block.Count + " channels moved to Ch " + first.Ch + "–" + _inputs.Last(block.Contains).Ch + ".");
         }
 
