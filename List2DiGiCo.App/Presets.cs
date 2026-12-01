@@ -83,8 +83,10 @@ namespace List2DiGiCo.App
         /// <summary>Comma-separated match words to the rule-file pattern.</summary>
         public static string Rx(string words)
         {
+            // whole words, like the built-in presets: "c1" must not catch "C1000", nor "57" "Beta 57A"'s neighbour "e570".
+            // Regex.Escape already escapes '|' (escaping it again made "\\|": a backslash, then an alternation)
             var parts = (words ?? "").Split(',').Select(w => Library.Norm(w)).Where(w => w.Length > 0)
-                .Select(w => Regex.Escape(w).Replace("\\ ", " ?").Replace("|", "\\|"));
+                .Select(w => (char.IsLetterOrDigit(w[0]) ? "\\b" : "") + Regex.Escape(w).Replace("\\ ", " ?") + (char.IsDigit(w[w.Length - 1]) ? "(?!\\d)" : ""));
             return string.Join("|", parts);
         }
 
