@@ -562,12 +562,18 @@ namespace List2DiGiCo
                 // the channel is a bare number ("12", "12."); "SD2-5" there is a stagebox address, not channel 2.
                 // 0, negatives, numbers past the console's channel count and repeats are not usable: 0 here, numbered below
                 var chText = Cell(r, cCh);
-                if (renumber || !int.TryParse(Regex.Match(chText, @"^\s*(\d{1,3})\s*\.?\s*$").Groups[1].Value, out ch) || ch < 1 || ch > Q3Session.MaxChannelPaths || !claimed.Add(ch))
+                // "Ch 10", "CH.10", "#10", "010" are channel 10; "11-12" / "13/14" / "5+6" is one stereo channel on 11 / 13 / 5
+                // ("1-2" / "1/2" stay stagebox addresses: rack 1, input 2)
+                var cm = Regex.Match(chText, @"^\s*(?:ch(?:an(?:nel)?)?\.?|#)?\s*(\d{1,3})\s*\.?\s*(?:([-/+&])\s*(\d{1,3}))?\s*$", RegexOptions.IgnoreCase);
+                bool pair = cm.Success && cm.Groups[3].Success && int.Parse(cm.Groups[3].Value) == int.Parse(cm.Groups[1].Value) + 1
+                    && ("+&".Contains(cm.Groups[2].Value) || int.Parse(cm.Groups[1].Value) >= 10);
+                bool numbered = cm.Success && (!cm.Groups[3].Success || pair);
+                if (renumber || !numbered || !int.TryParse(cm.Groups[1].Value, out ch) || ch < 1 || ch > Q3Session.MaxChannelPaths || !claimed.Add(ch))
                     ch = 0;
                 var listIn = Cell(r, cIn);
                 int rk, n;
-                if (listIn.Length == 0 && !Regex.IsMatch(chText, @"^\s*\d+\s*\.?\s*$") && ParseAddress(chText, out rk, out n)) listIn = chText;
-                list.Add(new InputRow { Ch = ch, Name = name, Mic = Cell(r, cMic), Notes = Cell(r, cNotes), ListInput = listIn });
+                if (listIn.Length == 0 && !numbered && ParseAddress(chText, out rk, out n)) listIn = chText;
+                list.Add(new InputRow { Ch = ch, Name = name, Mic = Cell(r, cMic), Notes = Cell(r, cNotes), ListInput = listIn, Stereo = pair });
             }
             // rows without a usable number take the next number nobody else has, after the row above them
             for (int i = 0; i < list.Count; i++)
