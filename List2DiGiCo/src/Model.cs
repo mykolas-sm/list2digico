@@ -529,9 +529,10 @@ namespace List2DiGiCo
             Match m;
             if ((m = Regex.Match(t, @"^(?:local|loc|lcl|l)\s*(?:in)?\s*(\d{1,3})$")).Success) { rack = 0; return int.TryParse(m.Groups[1].Value, out n) && n > 0; }
             if ((m = Regex.Match(t, @"^(\d)\s*sd\s*(\d{1,3})$")).Success) { rack = int.Parse(m.Groups[1].Value); return int.TryParse(m.Groups[2].Value, out n) && n > 0; }
-            if ((m = Regex.Match(t, @"^(?:sd|rack|r|box|sb|d2)\s*(\d)\s*[-./:]\s*(\d{1,3})$")).Success || (m = Regex.Match(t, @"^(\d)\s*[-./:]\s*(\d{1,3})$")).Success)
+            // "SD2-5", "Rack 2 In 5", "Stage 1/7", "Stagebox 2 Ch 5"
+            if ((m = Regex.Match(t, @"^(?:sd|rack|r|box|sb|d2|stage ?box|stage)\s*(\d)\s*(?:[-./:]|\s(?:in|ch|input)\b)\s*(\d{1,3})$")).Success || (m = Regex.Match(t, @"^(\d)\s*[-./:]\s*(\d{1,3})$")).Success)
             { rack = int.Parse(m.Groups[1].Value); return int.TryParse(m.Groups[2].Value, out n) && n > 0; }
-            if ((m = Regex.Match(t, @"^(?:sd|rack|r|box|sb)\s*#?\s*(\d{1,3})$")).Success) return int.TryParse(m.Groups[1].Value, out n) && n > 0;
+            if ((m = Regex.Match(t, @"^(?:sd|rack|r|box|sb|stage ?box|stage)\s*#?\s*(\d{1,3})$")).Success) return int.TryParse(m.Groups[1].Value, out n) && n > 0;
             rack = -1;   // a bare number: counted from the rack auto patch starts at
             if ((m = Regex.Match(t, @"^(?:in|mic|input|#)?\s*(\d{1,3})$")).Success) return int.TryParse(m.Groups[1].Value, out n) && n > 0;
             // a stereo pair of sockets ("SD12-13", "2SD5-6"): its first socket. A bare "11-12" stays a stereo channel (ParseInputs), not an address
