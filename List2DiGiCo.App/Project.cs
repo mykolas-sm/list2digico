@@ -177,7 +177,7 @@ namespace List2DiGiCo.App
 
         async Task<bool> SaveProjectAsync(bool askPath)
         {
-            CommitEdits();   // Ctrl+Shift+S while typing a gain used to save the old value
+            CommitEdits();   // Ctrl+S while typing a gain used to save the old value
             var path = _projectPath;
             if (askPath || path == null)
             {

@@ -230,8 +230,9 @@ namespace List2DiGiCo.App
             if (Ui.Mac && MacMenu.MenuJustRan) { e.Handled = true; return; }   // the menu bar already ran this shortcut
             bool shift = (e.KeyModifiers & KeyModifiers.Shift) != 0;
             if (e.Key == Key.O) ImportFile(null);
-            else if (e.Key == Key.S && shift) SaveProject(false);
-            else if (e.Key == Key.S) SaveShowfile();
+            else if (e.Key == Key.S && shift) SaveProject(true);
+            else if (e.Key == Key.S) SaveProject(false);
+            else if (e.Key == Key.E) SaveShowfile();
             else if (!typing && (e.Key == Key.Y || (e.Key == Key.Z && shift))) Undo(true);
             else if (!typing && e.Key == Key.Z) Undo(false);
             else if (e.Key == Key.T) EditStructure();
@@ -706,7 +707,7 @@ namespace List2DiGiCo.App
             writeHead.Children.Add(Ui.Text("Showfile export", "h"));
             writeHead.Children.Add(allNone);
 
-            var save = Ui.Key("Save showfile (.ses)…", SaveShowfile, "Ctrl+S", "go");
+            var save = Ui.Key("Save showfile (.ses)…", SaveShowfile, "Ctrl+E", "go");
             save.HorizontalAlignment = HorizontalAlignment.Stretch; save.HorizontalContentAlignment = HorizontalAlignment.Center;
             save.Height = 46; save.FontSize = 15; save.Margin = new Thickness(0, 6, 0, 0);
             var writeCard = Ui.Card(Ui.Col(Ui.Space, writeHead, cols2, save));
@@ -728,7 +729,7 @@ namespace List2DiGiCo.App
                 Ui.Text("Project file (.l2dg)", "label"),
                 new TextBlock { Text = "Saves your lists, mixes, groups, matrix, and stageboxes to reopen later.", TextWrapping = TextWrapping.Wrap, Foreground = Ui.Dim, FontSize = 12.5 },
                 Ui.Row(8,
-                    Ui.Key("Save project", () => SaveProject(false), "Ctrl+Shift+S", "lav"),
+                    Ui.Key("Save project", () => SaveProject(false), "Ctrl+S", "lav"),
                     Ui.Key("Save as…", () => SaveProject(true)),
                     Ui.Key("Open…", () => ImportFile(null), "Ctrl+O", "quiet")));
 

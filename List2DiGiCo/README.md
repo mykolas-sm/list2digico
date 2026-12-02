@@ -84,13 +84,13 @@ The app opens on a start screen (the UI is named **List2DiGiCo**). **Home** at t
 5. **Groups / Matrix**: as needed. **Routed into** sends a group into another group (loops are refused).
    On **Mixes**, each level cube is coloured by its level: grey (off / -60) through green (0 dB) to red (+10).
 6. **Structure** (Ctrl+T): counts, order and initial-state keys, as on the console.
-7. **Save showfile** (Ctrl+S). Copy the `.ses` to the console's Projects folder (or a USB stick) and load it.
+7. **Save showfile** (Ctrl+E). Copy the `.ses` to the console's Projects folder (or a USB stick) and load it.
 
 Ctrl+1 … Ctrl+7 switch pages. Ctrl+Z / Ctrl+Y undo and redo any change.
 
 ## Projects and existing showfiles
 
-- **Save project** (Ctrl+Shift+S) writes a `.l2dg` file: lists, mixes (typed levels included), groups, matrix, structure,
+- **Save project** (Ctrl+S; Ctrl+Shift+S saves under a new name) writes a `.l2dg` file: lists, mixes (typed levels included), groups, matrix, structure,
   keys, write options and template. Open it again with **Open…**.
 - **Open an existing `.ses` for editing**: it becomes the template, and the pages fill from it:
   - Channel names, patch, stereo, gain / 48V, HPF and EQ.

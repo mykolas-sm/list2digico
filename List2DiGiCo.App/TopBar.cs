@@ -34,9 +34,9 @@ namespace List2DiGiCo.App
                 Item("Import input / output list…", () => ImportFile(null), "Ctrl+O"),
                 Item("Paste from spreadsheet", PasteAny, "Ctrl+Shift+V"),
                 null,
-                Item("Save project", () => SaveProject(false), "Ctrl+Shift+S"),
-                Item("Save project as…", () => SaveProject(true)),
-                Item("Save showfile…", SaveShowfile, "Ctrl+S"),
+                Item("Save project", () => SaveProject(false), "Ctrl+S"),
+                Item("Save project as…", () => SaveProject(true), "Ctrl+Shift+S"),
+                Item("Save showfile…", SaveShowfile, "Ctrl+E"),
                 Item("Export patch sheet…", ExportPatch),
                 null,
                 Item("Start screen", ShowStart),
@@ -69,7 +69,7 @@ namespace List2DiGiCo.App
                 Item("Open log folder", OpenLogs)));
             menu.Items.Add(Top("_Help",
                 Item("Keyboard shortcuts", async () => await Alert.Show(this, "Keyboard shortcuts",
-                    Ui.KeyText("Ctrl+O  Import a list, project or showfile\nCtrl+S  Save showfile\nCtrl+Shift+S  Save project\nCtrl+Shift+V  Paste from a spreadsheet\n" +
+                    Ui.KeyText("Ctrl+O  Import a list, project or showfile\nCtrl+S  Save project\nCtrl+Shift+S  Save project as\nCtrl+E  Save showfile\nCtrl+Shift+V  Paste from a spreadsheet\n" +
                     (Ui.Mac ? "Ctrl+Z / Ctrl+Shift+Z" : "Ctrl+Z / Ctrl+Y") + "  Undo / redo\nCtrl+T  Session structure\nCtrl+1 … Ctrl+7  Pages\nDelete  Delete the selected channels or mixes"))),
                 Item("About List2DiGiCo", async () => await Alert.Show(this, "List2DiGiCo", "Version " + BootScreen.AppVersion + "\nFrom a band's input / output list to a DiGiCo Quantum showfile."))));
 
@@ -77,8 +77,8 @@ namespace List2DiGiCo.App
 
             var actions = Ui.Row(8,
                 Ui.Key("Import list…", () => ImportFile(null), "A list (PDF, Excel, CSV, TSV), a project (.l2dg) or an existing showfile (.ses) (Ctrl+O). You can also drop a file on the window.", "bar"),
-                Ui.Key("Save project", () => SaveProject(false), "Save the project (.l2dg) (Ctrl+Shift+S)", "bar"),
-                Ui.Key("Save showfile", SaveShowfile, "Write the Quantum3 .ses file (Ctrl+S)", "lav bar"));
+                Ui.Key("Save project", () => SaveProject(false), "Save the project (.l2dg) (Ctrl+S)", "bar"),
+                Ui.Key("Save showfile", SaveShowfile, "Write the Quantum3 .ses file (Ctrl+E)", "lav bar"));
             actions.VerticalAlignment = VerticalAlignment.Center;
             _topActions = actions;
 
