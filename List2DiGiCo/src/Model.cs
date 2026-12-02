@@ -940,7 +940,13 @@ namespace List2DiGiCo
             {
                 var nums = o.BoxOuts.Count > 0 ? new List<int>(o.BoxOuts) : new List<int>();
                 int want = o.Stereo ? 2 : 1;
-                while (nums.Count < want) { while (used.Contains(next)) next++; used.Add(next); nums.Add(next); }
+                while (nums.Count < want)
+                {
+                    // a stereo mix with one listed out ("13"): its R goes next door (14) when free, not to the lowest free socket
+                    int c = nums.Count > 0 && !used.Contains(nums[nums.Count - 1] + 1) ? nums[nums.Count - 1] + 1 : -1;
+                    if (c < 0) { while (used.Contains(next)) next++; c = next; }
+                    used.Add(c); nums.Add(c);
+                }
                 o.Sockets = nums.Take(want).Select(b => start + b - 1 < order.Count && b > 0 ? order[start + b - 1].Name : "").ToList();
             }
         }
