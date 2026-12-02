@@ -342,7 +342,8 @@ namespace List2DiGiCo
                 semis += l.Count(c => c == ';');
                 commas += l.Count(c => c == ',');
                 int p = l.Count(c => c == '|'); pipes += p; if (p >= 2) pipeLines++;
-                if (Regex.IsMatch(l.Trim(), @"\S {2,}\S")) gapLines++;
+                // two wide gaps, or one after a channel number: a names-only list typed with a double space ("Kick  In") is not columns
+                if (Regex.IsMatch(l.Trim(), @"\S {2,}\S.* {2,}\S|^\d+[a-z]?\.? {2,}\S", RegexOptions.IgnoreCase)) gapLines++;
                 if (l.Contains(',') || l.Contains(';')) commaLines++;
             }
             // "| Ch | Name | Mic |" (markdown) and columns lined up with spaces (copied from a plain-text email)
