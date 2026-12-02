@@ -64,6 +64,7 @@
     <Compile Include="$(CoreDir)Q3BusOrder.cs" Link="Core\Q3BusOrder.cs" />
     <Compile Include="$(CoreDir)Split.cs" Link="Core\Split.cs" />
     <Compile Include="$(CoreDir)EqState.cs" Link="Core\EqState.cs" />
+    <Compile Include="$(CoreDir)XlsxWriter.cs" Link="Core\XlsxWriter.cs" />
 
     <None Include="$(CoreDataDir)config\*.txt" Link="config\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="$(CoreDataDir)templates\*.ses" Link="templates\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

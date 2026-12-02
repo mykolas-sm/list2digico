@@ -37,8 +37,34 @@ static class Regression
                 changed++;
                 if (update) File.Delete(g);
             }
+        if (!XlsxRoundTrip()) changed++;
         Console.WriteLine(same + " unchanged, " + changed + " changed, " + added + " new" + (update ? " - golden files updated" : ""));
         return update || changed + added == 0 ? 0 : 1;
+    }
+
+    /// <summary>The patch sheet workbook reads back cell for cell through the app's own .xlsx reader (formula-like text, XML characters, a control character, emoji, numbers).</summary>
+    static bool XlsxRoundTrip()
+    {
+        var rows = new List<string[]> {
+            new[] { "Signal", "Socket", "Gain dB", "48V", "Note" },
+            new[] { "=Sub <L> & \"R\"", "Mic 1", "-3.5", "ON", "+Click" },
+            new[] { "Vox\u0001 Ω 🎤", "", "", "", "@x; a,b" },
+            new[] { "Kick", "Mic 27", "40", "", "" } };
+        var tmp = Path.Combine(Path.GetTempPath(), "l2dg-regression-" + Guid.NewGuid().ToString("N") + ".xlsx");
+        try
+        {
+            XlsxWriter.Write(tmp, "Patch: [x]", rows, new[] { 2 });
+            var back = TableReader.ReadXlsx(tmp);
+            var want = rows.Select(r => string.Join("|", r.Select(c => c.Replace("\u0001", "")))).ToList();
+            var got = back.Select(r => string.Join("|", r).TrimEnd('|')).ToList();
+            for (int i = 0; i < want.Count; i++) want[i] = want[i].TrimEnd('|');
+            if (want.SequenceEqual(got)) return true;
+            Console.WriteLine("DIFF xlsx round trip");
+            PrintDiff(string.Join("\n", want), string.Join("\n", got));
+            return false;
+        }
+        catch (Exception ex) { Console.WriteLine("FAIL xlsx round trip: " + ex.Message); return false; }
+        finally { if (File.Exists(tmp)) File.Delete(tmp); }
     }
 
     static string FindTests()

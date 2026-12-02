@@ -1534,10 +1534,11 @@ namespace List2DiGiCo.App
             var f = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
                 Title = "Patch sheet", SuggestedFileName = Ui.SafeFileName(_title.Length > 0 ? _title : "patch") + " patch.csv", DefaultExtension = "csv",
-                FileTypeChoices = new[] { new FilePickerFileType("CSV") { Patterns = new[] { "*.csv" } } }
+                FileTypeChoices = new[] { new FilePickerFileType("CSV") { Patterns = new[] { "*.csv" } }, new FilePickerFileType("Excel workbook") { Patterns = new[] { "*.xlsx" } } }
             });
             var path = f == null ? null : f.TryGetLocalPath();
             if (path == null) return;
+            bool xlsx = path.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase);
             Func<string, string> csv = v =>
             {
                 v = (v ?? "").Replace("\r", " ").Replace("\n", " ");
@@ -1550,16 +1551,18 @@ namespace List2DiGiCo.App
             var sep = CultureInfo.CurrentCulture.TextInfo.ListSeparator;
             if (sep != "," && sep != ";" && sep != "\t") sep = ";";
             var sb = new StringBuilder(string.Join(sep, "Signal", "Socket", "Gain dB", "48V", "Note") + "\r\n");
+            var rows = new List<string[]> { new[] { "Signal", "Socket", "Gain dB", "48V", "Note" } };
             foreach (var l in Patcher.Lines(_inputs, _outputs))
             {
                 // a stereo R past the rack's last socket ("Mic 49" on a 48-input rack) names no real socket
                 var have = l.Output ? SockItem.Out : SockItem.In;
                 if (l.Socket.Length > 0 && have.Count > 1 && SockItem.Find(have, l.Socket) == SockItem.None)
                 { l.Note = (l.Note.Length > 0 ? l.Note + "; " : "") + "no such socket (" + SocketInfo.Display(l.Socket) + ")"; l.Socket = ""; }
+                rows.Add(new[] { l.What, l.Socket.Length > 0 ? SockItem.Label(l.Socket) : "not patched", l.Output ? "" : l.Gain.ToString("0.#", CultureInfo.InvariantCulture), !l.Output && l.Phantom ? "ON" : "", l.Note });
                 sb.AppendLine(string.Join(sep,csv(l.What), csv(l.Socket.Length > 0 ? SockItem.Label(l.Socket) : "not patched"), csv(l.Output ? "" : l.Gain.ToString("0.#", CultureInfo.CurrentCulture)), !l.Output && l.Phantom ? "ON" : "", csv(l.Note)));
             }
             // the last export is often still open in Excel, which locks the file
-            try { File.WriteAllText(path, sb.ToString(), new UTF8Encoding(true)); }
+            try { if (xlsx) XlsxWriter.Write(path, "Patch", rows, new[] { 2 }); else File.WriteAllText(path, sb.ToString(), new UTF8Encoding(true)); }
             catch (IOException ex) { await Error(new IOException("Can't write " + Path.GetFileName(path) + ". If it is open in Excel or another program, close it and export again.", ex)); return; }
             catch (UnauthorizedAccessException ex) { await Error(new IOException("No permission to write " + path + ". Choose another folder.", ex)); return; }
             Status("Patch sheet saved: " + path);
