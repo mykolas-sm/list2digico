@@ -491,7 +491,11 @@ namespace List2DiGiCo
             if (hdr < 0)
             {
                 // no header: "12 | Kick | Beta 91"; but a pasted column of names (or name | mic) has no numbers: name first, numbered in order
-                return MostlyNumbers(rows, 0) ? new[] { 0, 1, 2, 3, -1 } : new[] { -1, 0, 1, 2, -1 };
+                if (!MostlyNumbers(rows, 0)) return new[] { -1, 0, 1, 2, -1 };
+                // a header in other words ("Input | Instrument | Mic/DI", "Kanal | Instrument | Mikrofon"): the first row, without a number, naming a mic or name column
+                hdr = rows.FindIndex(r => r.Any(c => c.Trim().Length > 0));
+                if (hdr >= 0 && (Regex.IsMatch(Cell(rows[hdr], 0), @"\d") || !rows[hdr].Any(c => Regex.IsMatch(Library.Norm(c), @"^(mic|mikro|micro|instrument|source|name)")))) hdr = -1;
+                return new[] { 0, 1, 2, 3, -1 };
             }
             var h = rows[hdr];
             var cols = new[] { FindCol(h, "ch", "chan", "channel", "nr", "#", "no"), FindCol(h, "what", "name", "source", "instrument", "input", "signal"),
