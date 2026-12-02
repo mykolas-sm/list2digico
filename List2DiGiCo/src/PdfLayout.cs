@@ -139,8 +139,10 @@ namespace List2DiGiCo
                 foreach (var r in mine)
                 {
                     var rows = Cells(doc, r);
+                    var drop = JoinWrapped(rows, LinesIn(doc, r), Math.Max(0, r.HeaderLines));
                     for (int i = Math.Max(0, r.HeaderLines); i < rows.Count; i++)
                     {
+                        if (drop.Contains(i)) continue;
                         var row = new string[fields.Length];
                         for (int f = 0; f < fields.Length; f++)
                         {
@@ -153,6 +155,34 @@ namespace List2DiGiCo
             }
             s.Rebuild();
             return s;
+        }
+
+        /// <summary>A cell's text wrapped onto a second line ("Acoustic" / "Guitar Left") is a line holding only that cell, closer to its row
+        /// than rows are to each other: its text joins the nearer row (filling an empty cell when the row's number sits centred between the two
+        /// lines). Returns the lines joined away. Lines before <paramref name="from"/> (title, header) are left alone.</summary>
+        static HashSet<int> JoinWrapped(List<string[]> rows, List<PdfLine> lines, int from)
+        {
+            var drop = new HashSet<int>();
+            if (lines.Count != rows.Count) return drop;
+            Func<int, int> filled = i => rows[i].Count(c => c.Length > 0);
+            var multi = Enumerable.Range(from, rows.Count - from).Where(i => filled(i) >= 2).ToList();
+            var gaps = new List<double>();
+            for (int k = 1; k < multi.Count; k++) gaps.Add(lines[multi[k - 1]].Y - lines[multi[k]].Y);
+            if (gaps.Count < 2) return drop;
+            double pitch = gaps.OrderBy(g => g).ElementAt(gaps.Count / 4);
+            for (int i = from; i < rows.Count; i++)
+            {
+                if (filled(i) != 1) continue;
+                int col = Array.FindIndex(rows[i], c => c.Length > 0);
+                if (col <= 0 || Number.IsMatch(rows[i][col].Trim())) continue;
+                double up = i - 1 >= from && !drop.Contains(i - 1) && filled(i - 1) >= 2 ? lines[i - 1].Y - lines[i].Y : 1e9;
+                double down = i + 1 < rows.Count && filled(i + 1) >= 2 ? lines[i].Y - lines[i + 1].Y : 1e9;
+                if (Math.Min(up, down) >= 0.75 * pitch) continue;
+                int to = up <= down ? i - 1 : i + 1;
+                rows[to][col] = (up <= down ? rows[to][col] + " " + rows[i][col] : rows[i][col] + " " + rows[to][col]).Trim();
+                drop.Add(i);
+            }
+            return drop;
         }
 
         // ------------------------------------------------------------ guesses
