@@ -1198,6 +1198,8 @@ namespace List2DiGiCo.App
         {
             var snap = SnapshotMix();
             int ch = _inputs.Count == 0 ? 1 : _inputs.Max(x => x.Ch) + 1;
+            // past the console's last channel (Ch 128 in use): the lowest free number instead of 129
+            if (ch > Q3Session.MaxChannelPaths) ch = Enumerable.Range(1, Q3Session.MaxChannelPaths).Where(c => !_inputs.Any(x => x.Ch == c)).DefaultIfEmpty(ch).First();
             var r = new InputRow { Ch = ch, Name = "Ch " + ch };
             var used = new HashSet<string>(_inputs.Where(x => x.Socket.Length > 0).Select(x => x.Socket));
             foreach (var x in _inputs.Where(x => x.Stereo && x.Socket.Length > 0)) used.Add(SocketInfo.RightOf(x.Socket));
