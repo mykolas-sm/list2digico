@@ -576,7 +576,7 @@ namespace List2DiGiCo
                 // ("1-2" / "1/2" stay stagebox addresses: rack 1, input 2)
                 var cm = Regex.Match(chText, @"^\s*(?:ch(?:an(?:nel)?)?\.?|#)?\s*(\d{1,3})\s*\.?\s*(?:([-/+&])\s*(\d{1,3}))?\s*$", RegexOptions.IgnoreCase);
                 bool pair = cm.Success && cm.Groups[3].Success && int.Parse(cm.Groups[3].Value) == int.Parse(cm.Groups[1].Value) + 1
-                    && ("+&".Contains(cm.Groups[2].Value) || int.Parse(cm.Groups[1].Value) >= 10);
+                    && ("+&".Contains(cm.Groups[2].Value) || int.Parse(cm.Groups[1].Value) >= 10 || Cell(r, cIn).Length > 0);   // "7-8" next to its own stagebox cell is not an address
                 bool numbered = cm.Success && (!cm.Groups[3].Success || pair);
                 if (renumber || !numbered || !int.TryParse(cm.Groups[1].Value, out ch) || ch < 1 || ch > Q3Session.MaxChannelPaths || !claimed.Add(ch))
                     ch = 0;
