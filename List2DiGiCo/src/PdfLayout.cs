@@ -398,6 +398,19 @@ namespace List2DiGiCo
                 }
                 else break;
             }
+            // "Input | Instrument | Mic/DI | Stagebox": an "Input" column of plain numbers is the channel, and the stagebox column the address
+            int inCol = r.Roles.IndexOf(4);
+            if (!r.Out && !r.Roles.Contains(0) && inCol >= 0)
+            {
+                // one header line's cell (a title above may be cut into the same column: "INPUT" of "INPUT LIST")
+                Func<int, string, bool> head = (c, rx) => rows.Take(r.HeaderLines).Any(x => c < x.Length && Regex.IsMatch(x[c].Trim().ToLowerInvariant(), rx));
+                var vals = rows.Skip(r.HeaderLines).Select(x => inCol < x.Length ? x[inCol].Trim() : "").Where(v => v.Length > 0).ToList();
+                if (head(inCol, @"^(inputs?|in)$") && vals.Count > 0 && vals.Count(v => Number.IsMatch(v)) * 10 > vals.Count * 7)
+                {
+                    r.Roles[inCol] = 0;
+                    for (int c = 0; c < r.Columns; c++) if (r.Roles[c] < 0 && head(c, @"stage|box|rack|^sd|patch|socket|^sb|split")) { r.Roles[c] = 4; break; }
+                }
+            }
             r.HeaderFound = r.Roles.Any(x => x >= 0);
             FillByContent(rows.Skip(r.HeaderLines).ToList(), r, r.HeaderFound);
         }
