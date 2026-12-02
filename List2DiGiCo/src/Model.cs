@@ -638,6 +638,12 @@ namespace List2DiGiCo
 
         /// <param name="cols">column override {channel, name, mic, notes} chosen by the user; null = from the header</param>
         /// <param name="renumber">auto-enumerate: channels 1, 2, 3… in list order, whatever the channel column says (addresses there still patch)</param>
+        /// <summary>Section label text: capitals ("DRUMS", "IEM MIXES") or a known group word ("Drums", "Vocals"); a forgotten number on a real name is not one.</summary>
+        static bool IsLabel(string s)
+        {
+            return Regex.IsMatch(s, @"^[^a-z0-9]*[A-Z][^a-z0-9]*$") || Regex.IsMatch(Library.Norm(s), @"^(drums?|percussion|perc|bass|guitars?|keys|keyboards?|vocals?|vox|brass|horns|strings|fx|effects|returns?|playback|wireless|rf|iems?|in ears?|wedges?|monitors?|sidefills?|misc|spares?)$");
+        }
+
         public static List<InputRow> ParseInputs(List<string[]> rows, int[] cols = null, bool renumber = false)
         {
             int hdr;
@@ -655,7 +661,7 @@ namespace List2DiGiCo
                 var r = rows[i];
                 var name = Cell(r, cName);
                 if (labelsPossible && name.Length > 0 && Cell(r, cCh).Length == 0 && Cell(r, cMic).Length == 0 && Cell(r, cNotes).Length == 0 && Cell(r, cIn).Length == 0
-                    && r.Count(c => !string.IsNullOrWhiteSpace(c)) == 1) continue;
+                    && r.Count(c => !string.IsNullOrWhiteSpace(c)) == 1 && IsLabel(name)) continue;
                 // no name: a spare or a wrapped line, unless it has a plain channel number and a mic ("3, , SM58" is still a channel to patch)
                 if (name.Length == 0 && (Cell(r, cMic).Length == 0 || !Regex.IsMatch(Cell(r, cCh), @"^\d{1,3}$"))) continue;
                 // the header again at the top of the next page (PDF, printed sheet): not a channel named "Name"
@@ -696,7 +702,8 @@ namespace List2DiGiCo
             {
                 var h = rows[hdr];
                 // two-row headers ("STAGEBOX" above, "MIX NR | NAME" below): fill missing columns from the row above
-                var above = hdr > 0 ? rows[hdr - 1] : new string[0];
+                // (a title there is not a column: "OUTPUT LIST" above "Mix | Name" made the mix numbers stagebox outs)
+                var above = (hdr > 0 ? rows[hdr - 1] : new string[0]).Select(c => Regex.IsMatch(Library.Norm(c), @"\blist\b|^(outputs?|monitors?|iems?|mixes)$") ? "" : c).ToArray();
                 Func<string[], int> pick = names => { int c = FindCol(h, names); return c >= 0 ? c : FindCol(above, names); };
                 cBox = pick(new[] { "stagebo", "stage", "box", "out", "socket", "sb" });
                 cMix = pick(new[] { "mix", "aux", "bus", "iem", "nr" });
@@ -758,6 +765,9 @@ namespace List2DiGiCo
                 var name = Cell(r, cName);
                 if (hasMix && name.Length == 0 && !hasBox && cName >= 0) continue;   // a numbered line with nothing on it: an unused output
                 if (hdr >= 0 && !hasMix && !hasBox && name.Length > 0 && string.Equals(name, Cell(rows[hdr], cName), StringComparison.OrdinalIgnoreCase)) continue;   // header repeated on the next page
+                // a numbered list: a name alone on its row ("IEMS", "WEDGES") is a section label, not a mix
+                if (!hasMix && !hasBox && name.Length > 0 && cMix >= 0 && r.Count(c => !string.IsNullOrWhiteSpace(c)) == 1 && IsLabel(name)
+                    && rows.Skip(hdr + 1).Count(x => Regex.IsMatch(Cell(x, cMix), @"^\d+$")) * 2 >= rows.Skip(hdr + 1).Count(x => Cell(x, cName).Length > 0)) continue;
                 if (hasMix || name.Length > 0)
                 {
                     var cur = new OutputRow { Mix = hasMix ? mix : (list.Count + 1), Name = name };
