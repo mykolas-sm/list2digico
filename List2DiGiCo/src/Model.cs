@@ -422,6 +422,9 @@ namespace List2DiGiCo
                 if (targets.All(x => zip.GetEntry(x.Value) == null))
                     foreach (var e in zip.Entries.Where(e => e.FullName.StartsWith("xl/worksheets/sheet") && e.FullName.EndsWith(".xml")).OrderBy(e => e.FullName.Length).ThenBy(e => e.FullName))
                         targets.Add(new KeyValuePair<string, string>(Path.GetFileNameWithoutExtension(e.FullName), e.FullName));
+                // a LibreOffice .ods, a Word .docx or a Numbers file is a zip too: say what it is instead of importing nothing
+                if (targets.Count == 0)
+                    throw new InvalidDataException(zip.GetEntry("content.xml") != null ? "it is an OpenDocument (LibreOffice) file" : zip.GetEntry("word/document.xml") != null ? "it is a Word document" : "it has no worksheets");
                 foreach (var t in targets)
                 {
                     var e = zip.GetEntry(t.Value);
