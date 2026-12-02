@@ -646,10 +646,16 @@ namespace List2DiGiCo
             int cCh = c4[0], cName = c4[1], cMic = c4[2], cNotes = c4[3], cIn = c4.Length > 4 ? c4[4] : -1;
             var list = new List<InputRow>();
             var claimed = new HashSet<int>();
+            // a numbered list: a row with only a name ("DRUMS", "Vocals") and no number, mic or notes is a section label, not a channel
+            int numberedRows = rows.Skip(hdr + 1).Count(r => Cell(r, cName).Length > 0 && Regex.IsMatch(Cell(r, cCh), @"^\d{1,3}\.?$"));
+            int namedRows = rows.Skip(hdr + 1).Count(r => Cell(r, cName).Length > 0);
+            bool labelsPossible = cCh >= 0 && cCh != cName && numberedRows >= 2 && numberedRows * 2 >= namedRows;
             for (int i = hdr + 1; i < rows.Count; i++)
             {
                 var r = rows[i];
                 var name = Cell(r, cName);
+                if (labelsPossible && name.Length > 0 && Cell(r, cCh).Length == 0 && Cell(r, cMic).Length == 0 && Cell(r, cNotes).Length == 0 && Cell(r, cIn).Length == 0
+                    && r.Count(c => !string.IsNullOrWhiteSpace(c)) == 1) continue;
                 // no name: a spare or a wrapped line, unless it has a plain channel number and a mic ("3, , SM58" is still a channel to patch)
                 if (name.Length == 0 && (Cell(r, cMic).Length == 0 || !Regex.IsMatch(Cell(r, cCh), @"^\d{1,3}$"))) continue;
                 // the header again at the top of the next page (PDF, printed sheet): not a channel named "Name"
