@@ -1550,7 +1550,13 @@ namespace List2DiGiCo.App
             if (sep != "," && sep != ";" && sep != "\t") sep = ";";
             var sb = new StringBuilder(string.Join(sep, "Signal", "Socket", "Gain dB", "48V", "Note") + "\r\n");
             foreach (var l in Patcher.Lines(_inputs, _outputs))
+            {
+                // a stereo R past the rack's last socket ("Mic 49" on a 48-input rack) names no real socket
+                var have = l.Output ? SockItem.Out : SockItem.In;
+                if (l.Socket.Length > 0 && have.Count > 1 && SockItem.Find(have, l.Socket) == SockItem.None)
+                { l.Note = (l.Note.Length > 0 ? l.Note + "; " : "") + "no such socket (" + SocketInfo.Display(l.Socket) + ")"; l.Socket = ""; }
                 sb.AppendLine(string.Join(sep,csv(l.What), csv(l.Socket.Length > 0 ? SockItem.Label(l.Socket) : "not patched"), csv(l.Output ? "" : l.Gain.ToString("0.#", CultureInfo.CurrentCulture)), !l.Output && l.Phantom ? "ON" : "", csv(l.Note)));
+            }
             // the last export is often still open in Excel, which locks the file
             try { File.WriteAllText(path, sb.ToString(), new UTF8Encoding(true)); }
             catch (IOException ex) { await Error(new IOException("Can't write " + Path.GetFileName(path) + ". If it is open in Excel or another program, close it and export again.", ex)); return; }
