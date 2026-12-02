@@ -1,0 +1,2 @@
+# test fixtures are read byte for byte (PDF stream lengths, encodings): never convert their line endings
+tests/fixtures/** -text
