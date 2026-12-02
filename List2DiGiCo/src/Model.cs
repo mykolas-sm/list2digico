@@ -495,7 +495,15 @@ namespace List2DiGiCo
                 // a header in other words ("Input | Instrument | Mic/DI", "Kanal | Instrument | Mikrofon"): the first row, without a number, naming a mic or name column
                 hdr = rows.FindIndex(r => r.Count(c => !string.IsNullOrWhiteSpace(c)) >= 2);   // past a title ("INPUT LIST")
                 if (hdr >= 0 && (Regex.IsMatch(Cell(rows[hdr], 0), @"\d") || !rows[hdr].Any(c => Regex.IsMatch(Library.Norm(c), @"^(mic|mikro|micro|instrument|source|name)")))) hdr = -1;
-                return new[] { 0, 1, 2, 3, -1 };
+                if (hdr < 0) return new[] { 0, 1, 2, 3, -1 };
+                // channel, name, mic by position; a stagebox and a notes column by their header, as below
+                var hf = rows[hdr];
+                var fc = new[] { 0, 1, 2, -1, -1 };
+                for (int i = 3; i < hf.Length && fc[4] < 0; i++)
+                    if (Regex.IsMatch(Library.Norm(hf[i]), @"^(stage ?bo|box|rack|sd|patch|socket|sb|split|d2|in ?nr|input ?nr|line ?in)")) fc[4] = i;
+                fc[3] = FindCol(hf, "notes", "note", "comment", "remarks", "stand");
+                if (fc[3] < 0 && fc[4] != 3) fc[3] = 3;
+                return fc;
             }
             var h = rows[hdr];
             var cols = new[] { FindCol(h, "ch", "chan", "channel", "nr", "#", "no"), FindCol(h, "what", "name", "source", "instrument", "input", "signal"),
