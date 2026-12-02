@@ -228,7 +228,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: 
         </div>
         <div class="feat" style="--c:var(--bass)">
           <h3>Stagebox patch</h3>
-          <p>SD-Rack, SD-MiNi, SD-Nano, D-Rack, D2-Rack, MQ-Rack and DQ-Rack, with the built-in I/O of each rack in place. Auto patch fills the sockets in order, and the patch sheet exports for the stage crew.</p>
+          <p>SD-Rack, SD-MiNi, SD-Nano, D-Rack, D2-Rack, MQ-Rack and DQ-Rack, with the built-in I/O of each rack in place. Auto patch fills the sockets in order, and the patch sheet exports to Excel or CSV for the stage crew.</p>
         </div>
         <div class="feat" style="--c:var(--tb)">
           <h3>Groups, matrix and session structure</h3>
@@ -277,7 +277,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: 
         <p>To update, download the new installer and run it. Close List2DiGiCo first. Your projects and any rule files you edited are kept.</p>
 
         <h3>Portable version</h3>
-        <p>Unzip <code>__PORTABLE__</code> to any folder, for example on a USB stick, and run <code>List2DiGiCo.exe</code> inside it. Nothing is installed. The rule files are in the <code>config</code> folder next to the program.</p>
+        <p>Unzip <code>__PORTABLE__</code> to any folder, for example on a USB stick, and run <code>List2DiGiCo.exe</code> inside it. Nothing is installed. Your rule files are kept in <code>%APPDATA%\List2DiGiCo\config</code>, so a newer zip finds them.</p>
 
         <h3>"Windows protected your PC"</h3>
         <p>The program isn't code-signed yet, so Windows SmartScreen may warn you the first time. Click <strong>More info</strong>, then <strong>Run anyway</strong>. On a Mac, open the app once; when macOS says it can't check it, go to <strong>System Settings &gt; Privacy &amp; Security</strong> and click <strong>Open Anyway</strong> (macOS 14 and earlier: right-click the app and choose <strong>Open</strong>). Unzip with Finder.</p>
@@ -291,12 +291,13 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: 
         </ol>
 
         <h3>Rule files</h3>
-        <p>The mic library (<code>mics.txt</code>), instrument rules, stagebox models and cards are text files in the <code>config</code> folder. Edit them in any text editor or on the <strong>Build</strong> page in the app. When an update brings a newer version of a file you edited, your file stays and the new one is saved next to it as <code>.new</code>.</p>
+        <p>The mic library (<code>mics.txt</code>), instrument rules, stagebox models and cards are text files in your own <code>config</code> folder (Tools &gt; <strong>Open rules folder</strong>). Edit them in any text editor or on the <strong>Build</strong> page in the app. An update brings new versions of the files you never changed; a file you edited is left as it is.</p>
 
         <h3>Where things are kept</h3>
         <ul>
           <li>Projects and showfiles: wherever you save them (the default is <code>Documents\List2DiGiCo</code>).</li>
           <li>Recent projects list: <code>%APPDATA%\List2DiGiCo</code></li>
+          <li>Rule files (mic library, instruments, stageboxes): <code>%APPDATA%\List2DiGiCo\config</code></li>
           <li>Logs, useful when reporting a problem: <code>%LOCALAPPDATA%\List2DiGiCo\logs</code></li>
         </ul>
 
