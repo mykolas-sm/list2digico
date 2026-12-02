@@ -6,17 +6,17 @@
 timecode  | ^tc$|^tc |timecode|\bltc\b|\bsmpte\b          | 0   | -                                       | 0  | 0
 click     | click|\bclk\b|metronom                          | 0   | -                                       | 0  | 0
 talkback  | \btb$|talk ?back|\btb\b                         | 150 | 300/-3/1.5                              | 30 | 0
-playback  | ^pc |\bpc$|bass pc|playback|\bpb\b|tracks?\b|\bseq | 0 | -                                       | 0  | 0
+playback  | ^pc |\bpc$|bass pc|playback|\bpb\b|tracks?\b|\bseq|laptop | 0 | -                                       | 0  | 0
 kick      | kick|\bbd\b|bass ?drum|\bkik                    | 30  | 60/2/1 350/-4/2 4000/3/1.5              | 20 | 0
 snare     | snare|\bsn\b|sd |picc?olo                       | 80  | 200/1/1 900/-2/2 5000/2/1               | 22 | 1
 tom       | \btom|floor|for tom|\bft\b                      | 60  | 100/2/1 400/-4/2 5000/2/1               | 25 | 1
 hihat     | hi ?-?hat|\bhh\b|\bhats?\b                      | 250 | 600/-2/1.5 10000/1/1                    | 20 | 1
 ride      | \bride\b                                        | 150 | 400/-2/1.5 12000/2/1                    | 18 | 1
-overhead  | \bover|\boh\b|overhead|cymbal|\bcym\b            | 150 | 400/-2/1.5 12000/2/1                    | 15 | 1
+overhead  | \bover|\boh\b|overhead|cymbal|\bcym\b|ambien|crowd|audience            | 150 | 400/-2/1.5 12000/2/1                    | 15 | 1
 trig      | trig                                            | 0   | -                                       | 0  | 0
 perc      | perc|drum|bugn|conga|bongo|cajon|shaker|tamb    | 80  | 300/-2/1.5 6000/1/1                     | 22 | 1
 synth     | moog|synth|sub ?bass                            | 25  | -                                       | 10 | 0
-bass      | \bbass|\bbas\b|bosas                            | 30  | 80/1/1 250/-2/1.5 1500/1/1              | 18 | 0
+bass      | \bbass(?!oon)|\bbas\b|bosas                            | 30  | 80/1/1 250/-2/1.5 1500/1/1              | 18 | 0
 acgtr     | ac ?\.? ?gtr|ac ?guit|acoustic|akust             | 90  | 200/-3/1.5 5000/2/1                     | 20 | 0
 guitar    | guit|gtr|gitar                                  | 80  | 250/-2/1.5 3000/1/1                     | 22 | 0
 keys      | \bkey|keys|piano|\bpno\b|organ|rhodes|klavis    | 40  | 300/-1/1                                | 10 | 0
@@ -24,9 +24,9 @@ accordion | acord|accord|akord                              | 120 | 250/-2/1.5 3
 banjo     | bandz|banjo|mandol                              | 120 | 300/-2/1.5 4000/1/1                     | 25 | 1
 sax       | \bsax                                           | 100 | 250/-2/1.5 2500/1/1                     | 25 | 1
 trombone  | trombon|\btbn\b|\btromb                         | 80  | 300/-2/1.5 2000/1/1                     | 25 | 1
-trumpet   | trimit|trump|\btpt\b|\btrp\b                    | 120 | 1500/-1/1.5 8000/1/1                    | 25 | 1
+trumpet   | trimit|trump|\btpt\b|\btrp\b|brass|trombone|\btbn\b                    | 120 | 1500/-1/1.5 8000/1/1                    | 25 | 1
 wind      | birbyn|clarinet|flute|fleit|whistle|lumzd       | 150 | 400/-2/1.5 4000/1/1                     | 25 | 1
-vocal     | \bv$|\bvox|\bvoc|vocal|vokal|\blead\b|\bbv\b|\bbvs?\d*$|\bmc\b | 100 | 300/-2/1.5 3000/2/1 10000/1/1 | 32 | 0
+vocal     | \bv$|\bvox|\bvoc|vocal|vokal|\blead\b|\bbv\b|\bbvs?\d*$|\bmc\b|choir|speech|\bhost\b | 100 | 300/-2/1.5 3000/2/1 10000/1/1 | 32 | 0
 strings   | violin|viola|cello|dbass                       | 0   | -                                       | 0  | 0
 wood      | oboe|fagot                                      | 0   | -                                       | 0  | 0
 default   | .*                                              | 0   | -                                       | 25 | 0
