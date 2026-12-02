@@ -215,6 +215,8 @@ namespace List2DiGiCo
                         else if (OutWords.IsMatch(first) && !Regex.IsMatch(first, @"\b(ch|chan|channel)\b", RegexOptions.IgnoreCase)) r.Out = true;
                         else if (InWords.IsMatch(first)) r.Out = false;
                         else if (prev != null) r.Out = prev.Out;
+                        // a footer ("Page 1 of 2", "Rider v3 - updated 2026-11-30") is not a table
+                        if (block.Count <= 3 && block.All(l => ListParser.FooterText.IsMatch(l.Text))) continue;
                         Suggest(doc, r);
                         // a second titled table counting from 1 again after an input list: the output list (its title may still say "Input")
                         if (!r.Out && !outTitle && !inTitle && r.HeaderLines > 0 && FirstNumber(doc, r) == 1 && all.Any(p => !p.Out && LastNumber(doc, p) >= 8))
@@ -360,7 +362,7 @@ namespace List2DiGiCo
             while (divs.Count > 0 && !toks.Any(t => t.Anchor >= divs[divs.Count - 1])) divs.RemoveAt(divs.Count - 1);
             // a gap that only one line has words past ("Rack 2 In  5" wider than every other cell) is a space inside that cell, not a column
             var rules = doc.Rules.Where(s => s.Page == r.Page).Select(s => s.X).ToList();
-            if (lines.Count >= 4)
+            if (lines.Count >= 3)
                 for (int i = divs.Count - 1; i >= 0; i--)
                 {
                     double lo = divs[i], hi = i + 1 < divs.Count ? divs[i + 1] : double.MaxValue;

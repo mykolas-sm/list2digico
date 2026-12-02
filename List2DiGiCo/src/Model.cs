@@ -637,6 +637,9 @@ namespace List2DiGiCo
         }
 
         /// <summary>Section label text: capitals ("DRUMS", "IEM MIXES") or a known group word ("Drums", "Vocals"); a forgotten number on a real name is not one.</summary>
+        /// <summary>Page furniture under or between tables: "Page 1 of 2", "Total: 24 channels", a date, a version, a web or mail address.</summary>
+        internal static readonly Regex FooterText = new Regex(@"^\s*(page\s*\d+(\s*(of|/)\s*\d+)?|total\b.*|\d+\s*(channels?|inputs?|ch)\s*(total)?)\s*$|\bpage\s*\d+\s*(of|/)\s*\d+\b|\b(updated|revised|last\s*change[ds]?)\b|\brev\.?\s*\d|\bv\d+(\.\d+)+\b|\u00a9|\(c\)\s*\d{4}|www\.|https?://|\S+@\S+\.\w+|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}[./]\d{1,2}[./]\d{2,4}\b", RegexOptions.IgnoreCase);
+
         static bool IsLabel(string s)
         {
             return Regex.IsMatch(s, @"^[^a-z0-9]*[A-Z][^a-z0-9]*$") || Regex.IsMatch(Library.Norm(s), @"^(drums?|percussion|perc|bass|guitars?|keys|keyboards?|vocals?|vox|brass|horns|strings|fx|effects|returns?|playback|wireless|rf|iems?|in ears?|wedges?|monitors?|sidefills?|misc|spares?)$");
@@ -662,6 +665,8 @@ namespace List2DiGiCo
                 var name = Cell(r, cName);
                 if (labelsPossible && name.Length > 0 && Cell(r, cCh).Length == 0 && Cell(r, cMic).Length == 0 && Cell(r, cNotes).Length == 0 && Cell(r, cIn).Length == 0
                     && r.Count(c => !string.IsNullOrWhiteSpace(c)) == 1 && IsLabel(name)) continue;
+                // "Total: 24 channels", "Page 1 of 2" under the list: not a channel
+                if (name.Length > 0 && Cell(r, cMic).Length == 0 && !Regex.IsMatch(Cell(r, cCh), @"^\d{1,3}\.?$") && r.Count(c => !string.IsNullOrWhiteSpace(c)) == 1 && FooterText.IsMatch(name)) continue;
                 // no name: a spare or a wrapped line, unless it has a plain channel number and a mic ("3, , SM58" is still a channel to patch)
                 if (name.Length == 0 && (Cell(r, cMic).Length == 0 || !Regex.IsMatch(Cell(r, cCh), @"^\d{1,3}$"))) continue;
                 // the header again at the top of the next page (PDF, printed sheet): not a channel named "Name"
