@@ -1,0 +1,17 @@
+[import]
+in    1 Kick                   mic=D112         role=kick      g=16 48V=False st=False li=
+out   1 Wedge Vox              box=1 st=False
+out   2 IEM Gtr                box=2,3 st=True
+out   3 Wedge Bass             box=4 st=False
+[showfile]
+pulse=False inputs=1 auxes=3
+ch1 Kick <- 1:Mic 1
+aux Wedge Vox
+aux IEM Gtr
+aux Wedge Bass
+[showfile pulse]
+pulse=True inputs=1 auxes=3
+ch1 Kick <- 1:Mic 1
+aux Wedge Vox
+aux IEM Gtr
+aux Wedge Bass

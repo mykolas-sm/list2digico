@@ -1,0 +1,5 @@
+﻿CH   NAME          MIC        STAND
+1    Kick In       Beta 91    short
+2    Bass DI                  -
+3    Snare Top     SM57       tall
+10   Lead Vox      SM58

@@ -1,0 +1,48 @@
+[import]
+in    1 Kick In                mic=Beta 91      role=kick      g=9 48V=True st=False li=
+in    2 Acoustic Guitar Left   mic=DI           role=acgtr     g=15 48V=True st=False li=
+in    3 Vox                    mic=SM58         role=vocal     g=34 48V=False st=False li=
+in    4 Lead Vocal Wireless    mic=KSM9         role=vocal     g=29 48V=True st=False li=
+[picker]
+region p1 in columns=4 roles=0,1,2,3 header=1
+in  Ch | Name | Mic / DI | Notes | Stagebox
+in  1 | Kick In | Beta 91 | - | 
+in  2 | Acoustic Guitar Left | DI | - | 
+in  3 | Vox | SM58 | Tall | 
+in  4 | Lead Vocal Wireless | KSM9 |  | 
+[showfile]
+pulse=False inputs=4 auxes=12
+ch1 Kick In <- 1:Mic 1
+ch2 Acoustic Guitar Left <- 1:Mic 2
+ch3 Vox <- 1:Mic 3
+ch4 Lead Vocal Wireless <- 1:Mic 4
+aux Aux 1
+aux Aux 2
+aux Aux 3
+aux Aux 4
+aux Aux 5
+aux Aux 6
+aux Aux 7
+aux Aux 8
+aux Aux 9
+aux Aux 10
+aux Aux 11
+aux Aux 12
+[showfile pulse]
+pulse=True inputs=4 auxes=12
+ch1 Kick In <- 1:Mic 1
+ch2 Acoustic Guitar Left <- 1:Mic 2
+ch3 Vox <- 1:Mic 3
+ch4 Lead Vocal Wireless <- 1:Mic 4
+aux Aux 1
+aux Aux 2
+aux Aux 3
+aux Aux 4
+aux Aux 5
+aux Aux 6
+aux Aux 7
+aux Aux 8
+aux Aux 9
+aux Aux 10
+aux Aux 11
+aux Aux 12

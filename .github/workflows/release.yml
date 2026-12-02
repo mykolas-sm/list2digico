@@ -19,6 +19,8 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
+      - name: Regression check (import, PDF picker, showfile write; synthetic fixtures in tests/)
+        run: dotnet run --project tests/Regression -c Release
       - name: Build setup and portable zip
         shell: powershell
         run: .\installer\build-release.ps1

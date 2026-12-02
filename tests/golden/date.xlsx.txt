@@ -1,0 +1,38 @@
+[import]
+in    1 Kick                   mic=D112         role=kick      g=16 48V=False st=False li=
+in    2 Keys                   mic=DI           role=keys      g=15 48V=True st=False li=7-8
+in    3 Vox                    mic=SM58         role=vocal     g=34 48V=False st=False li=
+[showfile]
+pulse=False inputs=3 auxes=12
+ch1 Kick <- 1:Mic 1
+ch2 Keys <- 1:Mic 2
+ch3 Vox <- 1:Mic 3
+aux Aux 1
+aux Aux 2
+aux Aux 3
+aux Aux 4
+aux Aux 5
+aux Aux 6
+aux Aux 7
+aux Aux 8
+aux Aux 9
+aux Aux 10
+aux Aux 11
+aux Aux 12
+[showfile pulse]
+pulse=True inputs=3 auxes=12
+ch1 Kick <- 1:Mic 1
+ch2 Keys <- 1:Mic 2
+ch3 Vox <- 1:Mic 3
+aux Aux 1
+aux Aux 2
+aux Aux 3
+aux Aux 4
+aux Aux 5
+aux Aux 6
+aux Aux 7
+aux Aux 8
+aux Aux 9
+aux Aux 10
+aux Aux 11
+aux Aux 12

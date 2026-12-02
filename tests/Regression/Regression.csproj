@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Regression check for the list / showfile core: every file in tests/fixtures (synthetic lists only, never band samples) goes through
+       import, the PDF column picker and the showfile writer (regular and Pulse); the output is compared with tests/golden.
+       Run:    dotnet run (project tests/Regression)
+       Accept: the same with the argument update (after checking the diff is what you meant) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <NoWarn>$(NoWarn);CS0168;CS0219;CS0414;CS0649;CS8632;CS0618</NoWarn>
+    <CoreDir>..\..\List2DiGiCo\src\</CoreDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(CoreDir)Q3Session.cs;$(CoreDir)Q3Patch.cs;$(CoreDir)Q3Header.cs;$(CoreDir)Q3Routing.cs;$(CoreDir)Q3Surround.cs;$(CoreDir)Q3Inputs.cs;$(CoreDir)Q3Clear.cs;$(CoreDir)Q3Reader.cs;$(CoreDir)Model.cs;$(CoreDir)Library.cs;$(CoreDir)ShowfileWriter.cs;$(CoreDir)PdfText.cs;$(CoreDir)PdfLayout.cs;$(CoreDir)Racks.cs;$(CoreDir)Q3Racks.cs;$(CoreDir)Q3Ports.cs;$(CoreDir)Q3PortEdit.cs;$(CoreDir)Q3PortHex.cs;$(CoreDir)Q3BusOrder.cs;$(CoreDir)Split.cs;$(CoreDir)EqState.cs" LinkBase="Core" />
+  </ItemGroup>
+
+</Project>

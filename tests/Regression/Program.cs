@@ -1,0 +1,144 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using List2DiGiCo;
+
+/// <summary>Regression check: each fixture's import, PDF picker proposal and written showfile (regular and Pulse) as text, compared with
+/// tests/golden/&lt;fixture&gt;.txt. "--update" rewrites the golden files. Exit code 1 when anything differs or a golden file is missing.</summary>
+static class Regression
+{
+    static int Main(string[] args)
+    {
+        bool update = args.Contains("--update");
+        var tests = FindTests();
+        string fixtures = Path.Combine(tests, "fixtures"), golden = Path.Combine(tests, "golden");
+        string core = Path.Combine(tests, "..", "List2DiGiCo");
+        var lib = Library.Load(Path.Combine(core, "config"));
+        var template = Path.Combine(core, "templates", "default.ses");
+        Directory.CreateDirectory(golden);
+        int same = 0, changed = 0, added = 0;
+        foreach (var f in Directory.GetFiles(fixtures).OrderBy(x => x, StringComparer.Ordinal))
+        {
+            var text = Describe(f, lib, template).Replace("\r\n", "\n");
+            var g = Path.Combine(golden, Path.GetFileName(f) + ".txt");
+            var old = File.Exists(g) ? File.ReadAllText(g).Replace("\r\n", "\n") : null;
+            if (old == text) { same++; continue; }
+            if (old == null) added++; else changed++;
+            Console.WriteLine((old == null ? "NEW  " : "DIFF ") + Path.GetFileName(f));
+            if (old != null) PrintDiff(old, text);
+            if (update) File.WriteAllText(g, text, new UTF8Encoding(false));
+        }
+        foreach (var g in Directory.GetFiles(golden, "*.txt"))
+            if (!File.Exists(Path.Combine(fixtures, Path.GetFileNameWithoutExtension(g))))
+            {
+                Console.WriteLine("GONE " + Path.GetFileName(g) + (update ? " (removed)" : ""));
+                changed++;
+                if (update) File.Delete(g);
+            }
+        Console.WriteLine(same + " unchanged, " + changed + " changed, " + added + " new" + (update ? " - golden files updated" : ""));
+        return update || changed + added == 0 ? 0 : 1;
+    }
+
+    static string FindTests()
+    {
+        for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent)
+            if (Directory.Exists(Path.Combine(d.FullName, "fixtures")) && Directory.Exists(Path.Combine(d.FullName, "Regression"))) return d.FullName;
+        throw new DirectoryNotFoundException("tests folder (with fixtures/ and Regression/) not found above " + AppContext.BaseDirectory);
+    }
+
+    static void PrintDiff(string a, string b)
+    {
+        var x = a.Split('\n'); var y = b.Split('\n');
+        int shown = 0;
+        for (int i = 0; i < Math.Max(x.Length, y.Length) && shown < 12; i++)
+        {
+            var l = i < x.Length ? x[i] : "<none>"; var r = i < y.Length ? y[i] : "<none>";
+            if (l == r) continue;
+            Console.WriteLine("   - " + l); Console.WriteLine("   + " + r); shown++;
+        }
+    }
+
+    static string Describe(string f, Library lib, string template)
+    {
+        var sb = new StringBuilder();
+        List<InputRow> ins = null; List<OutputRow> outs = null;
+        try
+        {
+            var split = SectionSplitter.Split(f);
+            ins = ListParser.ParseInputs(split.Inputs);
+            outs = ListParser.ParseOutputs(split.Outputs);
+            foreach (var r in ins) Analyzer.Apply(r, lib);
+            Analyzer.ApplyContext(ins, lib);
+            sb.AppendLine("[import]");
+            foreach (var r in ins) sb.AppendLine(string.Format("in  {0,3} {1,-22} mic={2,-12} role={3,-9} g={4} 48V={5} st={6} li={7}", r.Ch, r.Name, r.Mic, r.Role, r.Gain, r.Phantom, r.Stereo, r.ListInput));
+            foreach (var o in outs) sb.AppendLine(string.Format("out {0,3} {1,-22} box={2} st={3}", o.Mix, o.Name, string.Join(",", o.BoxOuts), o.Stereo));
+        }
+        catch (Exception ex) { sb.AppendLine("[import] refused: " + ex.GetType().Name + ": " + ex.Message.Split('\n')[0]); }
+
+        if (f.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+        {
+            sb.AppendLine("[picker]");
+            try
+            {
+                var doc = PdfText.Read(f);
+                var regions = PdfLayout.Auto(doc);
+                foreach (var r in regions) sb.AppendLine("region p" + r.Page + (r.Out ? " out" : " in") + " columns=" + r.Columns + " roles=" + string.Join(",", r.Roles) + " header=" + r.HeaderLines);
+                var res = PdfLayout.ToSplit(doc, regions);
+                foreach (var row in res.Inputs) sb.AppendLine("in  " + string.Join(" | ", row));
+                foreach (var row in res.Outputs) sb.AppendLine("out " + string.Join(" | ", row));
+            }
+            catch (Exception ex) { sb.AppendLine("refused: " + ex.GetType().Name + ": " + ex.Message.Split('\n')[0]); }
+        }
+
+        if (ins != null && ins.Count + outs.Count > 0)
+            foreach (var pulse in new[] { false, true })
+            {
+                sb.AppendLine(pulse ? "[showfile pulse]" : "[showfile]");
+                try { Write(sb, ins, outs, lib, template, pulse); }
+                catch (Exception ex) { sb.AppendLine("failed: " + ex.GetType().Name + ": " + ex.Message.Split('\n')[0]); }
+                finally { SessionPlan.Pulse = false; }
+            }
+        return sb.ToString();
+    }
+
+    /// <summary>As the app does it: auto patch from the template's sockets, mixes, plan, write, save, read back.</summary>
+    static void Write(StringBuilder sb, List<InputRow> ins0, List<OutputRow> outs0, Library lib, string template, bool pulse)
+    {
+        SessionPlan.Pulse = pulse;
+        var ins = ins0.Select(Copy).ToList(); var outs = outs0.Select(Copy).ToList();
+        var s = Q3Session.Load(template);
+        Patcher.AutoInputs(ins, Patcher.InputOrder(s.Sockets(false)), 0);
+        Patcher.AutoOutputs(outs, Patcher.OutputOrder(s.Sockets(true)), 0);
+        var sends = MixEngine.Generate(ins, outs, lib);
+        var groups = new List<GroupRow> { new GroupRow { Name = "Master", Stereo = true, Master = true } };
+        var plan = SessionPlan.Suggest(ins, outs, ShowfileWriter.PlanOf(s), groups);
+        var log = ShowfileWriter.Apply(s, plan, ins, outs, sends, new WriteOptions(), groups);
+        var tmp = Path.Combine(Path.GetTempPath(), "l2dg-regression-" + Guid.NewGuid().ToString("N") + ".ses");
+        try
+        {
+            s.Save(tmp);
+            var t = Q3Session.Load(tmp);
+            sb.AppendLine("pulse=" + t.Pulse + " inputs=" + t.Count(Q3Session.TypeInput) + " auxes=" + t.AuxOrder().Count);
+            var names = t.Objects.Where(o => o.Type == Q3Session.TypeInput && o.Blocks.Count > 0).ToDictionary(o => (int)o.Index, o => o.Name);
+            foreach (var c in names.Keys.OrderBy(k => k).Take(24))
+            {
+                var p = t.InputPatch(c);
+                sb.AppendLine("ch" + (c + 1) + " " + names[c] + " <- " + (p == null ? "-" : p.Name));
+            }
+            foreach (var a in t.AuxOrder().Take(12)) sb.AppendLine("aux " + a.Name);
+            foreach (var l in log.Where(l => l.Contains("No channel left") || l.Contains("No mono") || l.Contains("No stereo") || l.Contains("failed") || l.Contains("rror")).Take(5))
+                sb.AppendLine("log: " + l);
+        }
+        finally { if (File.Exists(tmp)) File.Delete(tmp); }
+    }
+
+    static InputRow Copy(InputRow r) { return (InputRow)typeof(InputRow).GetMethod("MemberwiseClone", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(r, null); }
+    static OutputRow Copy(OutputRow r)
+    {
+        var c = (OutputRow)typeof(OutputRow).GetMethod("MemberwiseClone", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(r, null);
+        c.BoxOuts = new List<int>(r.BoxOuts); c.Sockets = new List<string>(r.Sockets);
+        return c;
+    }
+}

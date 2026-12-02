@@ -1,0 +1,1 @@
+[import] refused: InvalidDataException: old.xls is an old Office 97-2003 file (.xls / .doc). Open it and save it as .xlsx (Excel) or CSV, then import that.

@@ -1,0 +1,5 @@
+﻿| Ch | Instrument | Mic |
+|----|------------|-----|
+| 1 | Kick | Beta 91 |
+| 2 | Snare | SM57 |
+| 3 | Vox | SM58 |

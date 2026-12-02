@@ -1,0 +1,4 @@
+﻿CH   NAME          MIC
+1    Kick In       Beta 91
+2    Snare Top     SM57
+10   Lead Vox      SM58

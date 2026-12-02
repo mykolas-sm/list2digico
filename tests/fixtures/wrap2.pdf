@@ -1,0 +1,49 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842]  /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 649 >>
+stream
+BT /F1 10 Tf 50 800 Td (Ch) Tj ET
+BT /F1 10 Tf 90 800 Td (Instrument) Tj ET
+BT /F1 10 Tf 250 800 Td (Mic) Tj ET
+BT /F1 10 Tf 90 780 Td (DRUMS) Tj ET
+BT /F1 10 Tf 50 760 Td (1) Tj ET
+BT /F1 10 Tf 90 760 Td (Kick) Tj ET
+BT /F1 10 Tf 250 760 Td (Beta 91) Tj ET
+BT /F1 10 Tf 90 745 Td (Acoustic) Tj ET
+BT /F1 10 Tf 50 740 Td (2) Tj ET
+BT /F1 10 Tf 250 740 Td (DI) Tj ET
+BT /F1 10 Tf 90 735 Td (Guitar) Tj ET
+BT /F1 10 Tf 50 720 Td (3) Tj ET
+BT /F1 10 Tf 90 720 Td (Vox) Tj ET
+BT /F1 10 Tf 250 720 Td (SM58) Tj ET
+BT /F1 10 Tf 90 700 Td (KEYS) Tj ET
+BT /F1 10 Tf 50 680 Td (4) Tj ET
+BT /F1 10 Tf 90 680 Td (Piano) Tj ET
+BT /F1 10 Tf 250 680 Td (DI) Tj ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000212 00000 n 
+0000000339 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1039
+%%EOF

@@ -1,0 +1,10 @@
+﻿INPUT LIST
+Ch,Name,Mic
+1,Kick,D112
+2,Vox,SM58
+
+OUTPUT LIST
+Mix,Name
+1,Singer
+2,Gtr
+3,Drums

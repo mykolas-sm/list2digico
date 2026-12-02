@@ -1,0 +1,5 @@
+﻿INPUT LIST - Band Name
+
+CH  NAME  MIC
+1  Kick  D112
+2  Lead Vox  SM58

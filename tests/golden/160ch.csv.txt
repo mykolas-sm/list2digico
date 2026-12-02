@@ -1,0 +1,246 @@
+[import]
+in    1 Inst 1                 mic=SM58         role=default   g=34 48V=False st=False li=1
+in    2 Inst 2                 mic=SM58         role=default   g=34 48V=False st=False li=2
+in    3 Inst 3                 mic=SM58         role=default   g=34 48V=False st=False li=3
+in    4 Inst 4                 mic=SM58         role=default   g=34 48V=False st=False li=4
+in    5 Inst 5                 mic=SM58         role=default   g=34 48V=False st=False li=5
+in    6 Inst 6                 mic=SM58         role=default   g=34 48V=False st=False li=6
+in    7 Inst 7                 mic=SM58         role=default   g=34 48V=False st=False li=7
+in    8 Inst 8                 mic=SM58         role=default   g=34 48V=False st=False li=8
+in    9 Inst 9                 mic=SM58         role=default   g=34 48V=False st=False li=9
+in   10 Inst 10                mic=SM58         role=default   g=34 48V=False st=False li=10
+in   11 Inst 11                mic=SM58         role=default   g=34 48V=False st=False li=11
+in   12 Inst 12                mic=SM58         role=default   g=34 48V=False st=False li=12
+in   13 Inst 13                mic=SM58         role=default   g=34 48V=False st=False li=13
+in   14 Inst 14                mic=SM58         role=default   g=34 48V=False st=False li=14
+in   15 Inst 15                mic=SM58         role=default   g=34 48V=False st=False li=15
+in   16 Inst 16                mic=SM58         role=default   g=34 48V=False st=False li=16
+in   17 Inst 17                mic=SM58         role=default   g=34 48V=False st=False li=17
+in   18 Inst 18                mic=SM58         role=default   g=34 48V=False st=False li=18
+in   19 Inst 19                mic=SM58         role=default   g=34 48V=False st=False li=19
+in   20 Inst 20                mic=SM58         role=default   g=34 48V=False st=False li=20
+in   21 Inst 21                mic=SM58         role=default   g=34 48V=False st=False li=21
+in   22 Inst 22                mic=SM58         role=default   g=34 48V=False st=False li=22
+in   23 Inst 23                mic=SM58         role=default   g=34 48V=False st=False li=23
+in   24 Inst 24                mic=SM58         role=default   g=34 48V=False st=False li=24
+in   25 Inst 25                mic=SM58         role=default   g=34 48V=False st=False li=25
+in   26 Inst 26                mic=SM58         role=default   g=34 48V=False st=False li=26
+in   27 Inst 27                mic=SM58         role=default   g=34 48V=False st=False li=27
+in   28 Inst 28                mic=SM58         role=default   g=34 48V=False st=False li=28
+in   29 Inst 29                mic=SM58         role=default   g=34 48V=False st=False li=29
+in   30 Inst 30                mic=SM58         role=default   g=34 48V=False st=False li=30
+in   31 Inst 31                mic=SM58         role=default   g=34 48V=False st=False li=31
+in   32 Inst 32                mic=SM58         role=default   g=34 48V=False st=False li=32
+in   33 Inst 33                mic=SM58         role=default   g=34 48V=False st=False li=33
+in   34 Inst 34                mic=SM58         role=default   g=34 48V=False st=False li=34
+in   35 Inst 35                mic=SM58         role=default   g=34 48V=False st=False li=35
+in   36 Inst 36                mic=SM58         role=default   g=34 48V=False st=False li=36
+in   37 Inst 37                mic=SM58         role=default   g=34 48V=False st=False li=37
+in   38 Inst 38                mic=SM58         role=default   g=34 48V=False st=False li=38
+in   39 Inst 39                mic=SM58         role=default   g=34 48V=False st=False li=39
+in   40 Inst 40                mic=SM58         role=default   g=34 48V=False st=False li=40
+in   41 Inst 41                mic=SM58         role=default   g=34 48V=False st=False li=41
+in   42 Inst 42                mic=SM58         role=default   g=34 48V=False st=False li=42
+in   43 Inst 43                mic=SM58         role=default   g=34 48V=False st=False li=43
+in   44 Inst 44                mic=SM58         role=default   g=34 48V=False st=False li=44
+in   45 Inst 45                mic=SM58         role=default   g=34 48V=False st=False li=45
+in   46 Inst 46                mic=SM58         role=default   g=34 48V=False st=False li=46
+in   47 Inst 47                mic=SM58         role=default   g=34 48V=False st=False li=47
+in   48 Inst 48                mic=SM58         role=default   g=34 48V=False st=False li=48
+in   49 Inst 49                mic=SM58         role=default   g=34 48V=False st=False li=49
+in   50 Inst 50                mic=SM58         role=default   g=34 48V=False st=False li=50
+in   51 Inst 51                mic=SM58         role=default   g=34 48V=False st=False li=51
+in   52 Inst 52                mic=SM58         role=default   g=34 48V=False st=False li=52
+in   53 Inst 53                mic=SM58         role=default   g=34 48V=False st=False li=53
+in   54 Inst 54                mic=SM58         role=default   g=34 48V=False st=False li=54
+in   55 Inst 55                mic=SM58         role=default   g=34 48V=False st=False li=55
+in   56 Inst 56                mic=SM58         role=default   g=34 48V=False st=False li=56
+in   57 Inst 57                mic=SM58         role=default   g=34 48V=False st=False li=57
+in   58 Inst 58                mic=SM58         role=default   g=34 48V=False st=False li=58
+in   59 Inst 59                mic=SM58         role=default   g=34 48V=False st=False li=59
+in   60 Inst 60                mic=SM58         role=default   g=34 48V=False st=False li=60
+in   61 Inst 61                mic=SM58         role=default   g=34 48V=False st=False li=61
+in   62 Inst 62                mic=SM58         role=default   g=34 48V=False st=False li=62
+in   63 Inst 63                mic=SM58         role=default   g=34 48V=False st=False li=63
+in   64 Inst 64                mic=SM58         role=default   g=34 48V=False st=False li=64
+in   65 Inst 65                mic=SM58         role=default   g=34 48V=False st=False li=65
+in   66 Inst 66                mic=SM58         role=default   g=34 48V=False st=False li=66
+in   67 Inst 67                mic=SM58         role=default   g=34 48V=False st=False li=67
+in   68 Inst 68                mic=SM58         role=default   g=34 48V=False st=False li=68
+in   69 Inst 69                mic=SM58         role=default   g=34 48V=False st=False li=69
+in   70 Inst 70                mic=SM58         role=default   g=34 48V=False st=False li=70
+in   71 Inst 71                mic=SM58         role=default   g=34 48V=False st=False li=71
+in   72 Inst 72                mic=SM58         role=default   g=34 48V=False st=False li=72
+in   73 Inst 73                mic=SM58         role=default   g=34 48V=False st=False li=73
+in   74 Inst 74                mic=SM58         role=default   g=34 48V=False st=False li=74
+in   75 Inst 75                mic=SM58         role=default   g=34 48V=False st=False li=75
+in   76 Inst 76                mic=SM58         role=default   g=34 48V=False st=False li=76
+in   77 Inst 77                mic=SM58         role=default   g=34 48V=False st=False li=77
+in   78 Inst 78                mic=SM58         role=default   g=34 48V=False st=False li=78
+in   79 Inst 79                mic=SM58         role=default   g=34 48V=False st=False li=79
+in   80 Inst 80                mic=SM58         role=default   g=34 48V=False st=False li=80
+in   81 Inst 81                mic=SM58         role=default   g=34 48V=False st=False li=81
+in   82 Inst 82                mic=SM58         role=default   g=34 48V=False st=False li=82
+in   83 Inst 83                mic=SM58         role=default   g=34 48V=False st=False li=83
+in   84 Inst 84                mic=SM58         role=default   g=34 48V=False st=False li=84
+in   85 Inst 85                mic=SM58         role=default   g=34 48V=False st=False li=85
+in   86 Inst 86                mic=SM58         role=default   g=34 48V=False st=False li=86
+in   87 Inst 87                mic=SM58         role=default   g=34 48V=False st=False li=87
+in   88 Inst 88                mic=SM58         role=default   g=34 48V=False st=False li=88
+in   89 Inst 89                mic=SM58         role=default   g=34 48V=False st=False li=89
+in   90 Inst 90                mic=SM58         role=default   g=34 48V=False st=False li=90
+in   91 Inst 91                mic=SM58         role=default   g=34 48V=False st=False li=91
+in   92 Inst 92                mic=SM58         role=default   g=34 48V=False st=False li=92
+in   93 Inst 93                mic=SM58         role=default   g=34 48V=False st=False li=93
+in   94 Inst 94                mic=SM58         role=default   g=34 48V=False st=False li=94
+in   95 Inst 95                mic=SM58         role=default   g=34 48V=False st=False li=95
+in   96 Inst 96                mic=SM58         role=default   g=34 48V=False st=False li=96
+in   97 Inst 97                mic=SM58         role=default   g=34 48V=False st=False li=97
+in   98 Inst 98                mic=SM58         role=default   g=34 48V=False st=False li=98
+in   99 Inst 99                mic=SM58         role=default   g=34 48V=False st=False li=99
+in  100 Inst 100               mic=SM58         role=default   g=34 48V=False st=False li=100
+in  101 Inst 101               mic=SM58         role=default   g=34 48V=False st=False li=101
+in  102 Inst 102               mic=SM58         role=default   g=34 48V=False st=False li=102
+in  103 Inst 103               mic=SM58         role=default   g=34 48V=False st=False li=103
+in  104 Inst 104               mic=SM58         role=default   g=34 48V=False st=False li=104
+in  105 Inst 105               mic=SM58         role=default   g=34 48V=False st=False li=105
+in  106 Inst 106               mic=SM58         role=default   g=34 48V=False st=False li=106
+in  107 Inst 107               mic=SM58         role=default   g=34 48V=False st=False li=107
+in  108 Inst 108               mic=SM58         role=default   g=34 48V=False st=False li=108
+in  109 Inst 109               mic=SM58         role=default   g=34 48V=False st=False li=109
+in  110 Inst 110               mic=SM58         role=default   g=34 48V=False st=False li=110
+in  111 Inst 111               mic=SM58         role=default   g=34 48V=False st=False li=111
+in  112 Inst 112               mic=SM58         role=default   g=34 48V=False st=False li=112
+in  113 Inst 113               mic=SM58         role=default   g=34 48V=False st=False li=113
+in  114 Inst 114               mic=SM58         role=default   g=34 48V=False st=False li=114
+in  115 Inst 115               mic=SM58         role=default   g=34 48V=False st=False li=115
+in  116 Inst 116               mic=SM58         role=default   g=34 48V=False st=False li=116
+in  117 Inst 117               mic=SM58         role=default   g=34 48V=False st=False li=117
+in  118 Inst 118               mic=SM58         role=default   g=34 48V=False st=False li=118
+in  119 Inst 119               mic=SM58         role=default   g=34 48V=False st=False li=119
+in  120 Inst 120               mic=SM58         role=default   g=34 48V=False st=False li=120
+in  121 Inst 121               mic=SM58         role=default   g=34 48V=False st=False li=121
+in  122 Inst 122               mic=SM58         role=default   g=34 48V=False st=False li=122
+in  123 Inst 123               mic=SM58         role=default   g=34 48V=False st=False li=123
+in  124 Inst 124               mic=SM58         role=default   g=34 48V=False st=False li=124
+in  125 Inst 125               mic=SM58         role=default   g=34 48V=False st=False li=125
+in  126 Inst 126               mic=SM58         role=default   g=34 48V=False st=False li=126
+in  127 Inst 127               mic=SM58         role=default   g=34 48V=False st=False li=127
+in  128 Inst 128               mic=SM58         role=default   g=34 48V=False st=False li=128
+in  129 Inst 129               mic=SM58         role=default   g=34 48V=False st=False li=129
+in  130 Inst 130               mic=SM58         role=default   g=34 48V=False st=False li=130
+in  131 Inst 131               mic=SM58         role=default   g=34 48V=False st=False li=131
+in  132 Inst 132               mic=SM58         role=default   g=34 48V=False st=False li=132
+in  133 Inst 133               mic=SM58         role=default   g=34 48V=False st=False li=133
+in  134 Inst 134               mic=SM58         role=default   g=34 48V=False st=False li=134
+in  135 Inst 135               mic=SM58         role=default   g=34 48V=False st=False li=135
+in  136 Inst 136               mic=SM58         role=default   g=34 48V=False st=False li=136
+in  137 Inst 137               mic=SM58         role=default   g=34 48V=False st=False li=137
+in  138 Inst 138               mic=SM58         role=default   g=34 48V=False st=False li=138
+in  139 Inst 139               mic=SM58         role=default   g=34 48V=False st=False li=139
+in  140 Inst 140               mic=SM58         role=default   g=34 48V=False st=False li=140
+in  141 Inst 141               mic=SM58         role=default   g=34 48V=False st=False li=141
+in  142 Inst 142               mic=SM58         role=default   g=34 48V=False st=False li=142
+in  143 Inst 143               mic=SM58         role=default   g=34 48V=False st=False li=143
+in  144 Inst 144               mic=SM58         role=default   g=34 48V=False st=False li=144
+in  145 Inst 145               mic=SM58         role=default   g=34 48V=False st=False li=145
+in  146 Inst 146               mic=SM58         role=default   g=34 48V=False st=False li=146
+in  147 Inst 147               mic=SM58         role=default   g=34 48V=False st=False li=147
+in  148 Inst 148               mic=SM58         role=default   g=34 48V=False st=False li=148
+in  149 Inst 149               mic=SM58         role=default   g=34 48V=False st=False li=149
+in  150 Inst 150               mic=SM58         role=default   g=34 48V=False st=False li=150
+in  151 Inst 151               mic=SM58         role=default   g=34 48V=False st=False li=151
+in  152 Inst 152               mic=SM58         role=default   g=34 48V=False st=False li=152
+in  153 Inst 153               mic=SM58         role=default   g=34 48V=False st=False li=153
+in  154 Inst 154               mic=SM58         role=default   g=34 48V=False st=False li=154
+in  155 Inst 155               mic=SM58         role=default   g=34 48V=False st=False li=155
+in  156 Inst 156               mic=SM58         role=default   g=34 48V=False st=False li=156
+in  157 Inst 157               mic=SM58         role=default   g=34 48V=False st=False li=157
+in  158 Inst 158               mic=SM58         role=default   g=34 48V=False st=False li=158
+in  159 Inst 159               mic=SM58         role=default   g=34 48V=False st=False li=159
+in  160 Inst 160               mic=SM58         role=default   g=34 48V=False st=False li=160
+[showfile]
+pulse=False inputs=128 auxes=12
+ch1 Inst 1 <- 1:Mic 1
+ch2 Inst 2 <- 1:Mic 2
+ch3 Inst 3 <- 1:Mic 3
+ch4 Inst 4 <- 1:Mic 4
+ch5 Inst 5 <- 1:Mic 5
+ch6 Inst 6 <- 1:Mic 6
+ch7 Inst 7 <- 1:Mic 7
+ch8 Inst 8 <- 1:Mic 8
+ch9 Inst 9 <- 1:Mic 9
+ch10 Inst 10 <- 1:Mic 10
+ch11 Inst 11 <- 1:Mic 11
+ch12 Inst 12 <- 1:Mic 12
+ch13 Inst 13 <- 1:Mic 13
+ch14 Inst 14 <- 1:Mic 14
+ch15 Inst 15 <- 1:Mic 15
+ch16 Inst 16 <- 1:Mic 16
+ch17 Inst 17 <- 1:Mic 17
+ch18 Inst 18 <- 1:Mic 18
+ch19 Inst 19 <- 1:Mic 19
+ch20 Inst 20 <- 1:Mic 20
+ch21 Inst 21 <- 1:Mic 21
+ch22 Inst 22 <- 1:Mic 22
+ch23 Inst 23 <- 1:Mic 23
+ch24 Inst 24 <- 1:Mic 24
+aux Aux 1
+aux Aux 2
+aux Aux 3
+aux Aux 4
+aux Aux 5
+aux Aux 6
+aux Aux 7
+aux Aux 8
+aux Aux 9
+aux Aux 10
+aux Aux 11
+aux Aux 12
+log: No channel left for 'Inst 129'
+log: No channel left for 'Inst 130'
+log: No channel left for 'Inst 131'
+log: No channel left for 'Inst 132'
+log: No channel left for 'Inst 133'
+[showfile pulse]
+pulse=True inputs=156 auxes=12
+ch1 Inst 1 <- 1:Mic 1
+ch2 Inst 2 <- 1:Mic 2
+ch3 Inst 3 <- 1:Mic 3
+ch4 Inst 4 <- 1:Mic 4
+ch5 Inst 5 <- 1:Mic 5
+ch6 Inst 6 <- 1:Mic 6
+ch7 Inst 7 <- 1:Mic 7
+ch8 Inst 8 <- 1:Mic 8
+ch9 Inst 9 <- 1:Mic 9
+ch10 Inst 10 <- 1:Mic 10
+ch11 Inst 11 <- 1:Mic 11
+ch12 Inst 12 <- 1:Mic 12
+ch13 Inst 13 <- 1:Mic 13
+ch14 Inst 14 <- 1:Mic 14
+ch15 Inst 15 <- 1:Mic 15
+ch16 Inst 16 <- 1:Mic 16
+ch17 Inst 17 <- 1:Mic 17
+ch18 Inst 18 <- 1:Mic 18
+ch19 Inst 19 <- 1:Mic 19
+ch20 Inst 20 <- 1:Mic 20
+ch21 Inst 21 <- 1:Mic 21
+ch22 Inst 22 <- 1:Mic 22
+ch23 Inst 23 <- 1:Mic 23
+ch24 Inst 24 <- 1:Mic 24
+aux Aux 1
+aux Aux 2
+aux Aux 3
+aux Aux 4
+aux Aux 5
+aux Aux 6
+aux Aux 7
+aux Aux 8
+aux Aux 9
+aux Aux 10
+aux Aux 11
+aux Aux 12
+log: No channel left for 'Inst 157'
+log: No channel left for 'Inst 158'
+log: No channel left for 'Inst 159'
+log: No channel left for 'Inst 160'

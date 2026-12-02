@@ -1,0 +1,10 @@
+﻿INPUT LIST
+Ch,Name,Mic
+1,Kick,D112
+
+OUTPUT LIST
+Mix,Name,Out
+1,Wedge Vox,1
+2L,IEM Gtr L,2
+2R,IEM Gtr R,3
+3,Wedge Bass,4

@@ -1,0 +1,51 @@
+[import]
+in    1 Kick In                mic=Beta 91      role=kick      g=9 48V=True st=False li=SD1
+in    2 Kick Out               mic=D112         role=kick      g=16 48V=False st=False li=SD2
+in    3 Snare Top              mic=SM57         role=snare     g=24 48V=False st=False li=SD 1 3
+in    4 Hat                    mic=KM184        role=hihat     g=14 48V=True st=False li=Rack 1 In 4
+in    5 OH                     mic=KM184        role=overhead  g=14 48V=True st=True li=SD5-6
+in    7 Bass DI                mic=DI           role=bass      g=15 48V=True st=False li=7
+in    8 Gtr                    mic=e906         role=guitar    g=21 48V=False st=False li=8
+in    9 Keys                   mic=DI           role=keys      g=15 48V=True st=True li=9
+in   11 Lead Vox               mic=SM58         role=vocal     g=34 48V=False st=False li=11
+in   12 BV                     mic=Beta 58      role=vocal     g=30 48V=False st=False li=12
+out   1 Wedge Lead             box=1 st=False
+out   2 Wedge BV               box=2 st=False
+out   3 IEM Keys               box=3,4 st=True
+out   4 Sidefill               box=5,6 st=True
+[showfile]
+pulse=False inputs=12 auxes=4
+ch1 Kick In <- 1:Mic 1
+ch2 Kick Out <- 1:Mic 2
+ch3 Snare Top <- 1:Mic 3
+ch4 Hat <- 1:Mic 4
+ch5 OH <- 1:Mic 5
+ch6 Ch 6 <- -
+ch7 Bass DI <- 1:Mic 7
+ch8 Gtr <- 1:Mic 8
+ch9 Keys <- 1:Mic 9
+ch10 Ch 10 <- -
+ch11 Lead Vox <- 1:Mic 11
+ch12 BV <- 1:Mic 12
+aux Wedge Lead
+aux Wedge BV
+aux IEM Keys
+aux Sidefill
+[showfile pulse]
+pulse=True inputs=12 auxes=4
+ch1 Kick In <- 1:Mic 1
+ch2 Kick Out <- 1:Mic 2
+ch3 Snare Top <- 1:Mic 3
+ch4 Hat <- 1:Mic 4
+ch5 OH <- 1:Mic 5
+ch6 Ch 6 <- -
+ch7 Bass DI <- 1:Mic 7
+ch8 Gtr <- 1:Mic 8
+ch9 Keys <- 1:Mic 9
+ch10 Ch 10 <- -
+ch11 Lead Vox <- 1:Mic 11
+ch12 BV <- 1:Mic 12
+aux Wedge Lead
+aux Wedge BV
+aux IEM Keys
+aux Sidefill

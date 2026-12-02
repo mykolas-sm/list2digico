@@ -22,6 +22,15 @@ dotnet build
 dotnet run -- "path\to\list.pdf"   # optional: import this list on start
 ```
 
+## Regression check
+
+```
+dotnet run --project ..\tests\Regression             # compare with tests/golden; exit code 1 on any difference
+dotnet run --project ..\tests\Regression -- --update # accept the new output after reading the diff
+```
+
+Each file in `tests/fixtures` goes through import, the PDF column picker and the showfile writer (regular and Pulse). The output is compared with `tests/golden/<file>.txt`. Fixtures are synthetic lists only: never add a band's real list. The release workflow runs the check before building.
+
 ## Release
 
 `..\installer\build-release.ps1` builds `dist\List2DiGiCo-<version>-Setup.exe` (per-user installer: Start menu, optional desktop shortcut, .l2dg association, uninstaller in Apps & features; `/S` silent, `/D=<folder>`) and `dist\List2DiGiCo-<version>-win-x64-portable.zip`. Updates keep rule files the user edited (the new file goes next to it as `.new`).

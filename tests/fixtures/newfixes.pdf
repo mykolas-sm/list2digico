@@ -1,0 +1,62 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842]  /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 1108 >>
+stream
+BT /F1 9 Tf 50 800 Td (INPUT LIST) Tj ET
+BT /F1 9 Tf 50 780 Td (Input) Tj ET
+BT /F1 9 Tf 90 780 Td (Instrument) Tj ET
+BT /F1 9 Tf 220 780 Td (Mic/DI) Tj ET
+BT /F1 9 Tf 330 780 Td (Stagebox) Tj ET
+BT /F1 9 Tf 50 766 Td (1) Tj ET
+BT /F1 9 Tf 90 766 Td (Kick) Tj ET
+BT /F1 9 Tf 220 766 Td (D112) Tj ET
+BT /F1 9 Tf 330 766 Td (SD1) Tj ET
+BT /F1 9 Tf 50 752 Td (2) Tj ET
+BT /F1 9 Tf 90 752 Td (Snare) Tj ET
+BT /F1 9 Tf 220 752 Td (SM57) Tj ET
+BT /F1 9 Tf 330 752 Td (SD2) Tj ET
+BT /F1 9 Tf 50 738 Td (3) Tj ET
+BT /F1 9 Tf 90 738 Td (Keys) Tj ET
+BT /F1 9 Tf 220 738 Td (DI) Tj ET
+BT /F1 9 Tf 330 738 Td (SD3-4) Tj ET
+BT /F1 9 Tf 50 724 Td (5) Tj ET
+BT /F1 9 Tf 90 724 Td (Vox) Tj ET
+BT /F1 9 Tf 220 724 Td (SM58) Tj ET
+BT /F1 9 Tf 330 724 Td (Rack 2 In 5) Tj ET
+BT /F1 9 Tf 50 680 Td (MONITOR LIST) Tj ET
+BT /F1 9 Tf 50 660 Td (Nr) Tj ET
+BT /F1 9 Tf 90 660 Td (Who) Tj ET
+BT /F1 9 Tf 220 660 Td (Type) Tj ET
+BT /F1 9 Tf 50 646 Td (1) Tj ET
+BT /F1 9 Tf 90 646 Td (Singer) Tj ET
+BT /F1 9 Tf 220 646 Td (IEM) Tj ET
+BT /F1 9 Tf 50 632 Td (2) Tj ET
+BT /F1 9 Tf 90 632 Td (Gtr) Tj ET
+BT /F1 9 Tf 220 632 Td (Wedge) Tj ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000212 00000 n 
+0000000339 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1499
+%%EOF

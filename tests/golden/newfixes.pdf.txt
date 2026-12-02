@@ -1,0 +1,36 @@
+[import]
+in    1 Kick                   mic=D112         role=kick      g=16 48V=False st=False li=SD1
+in    2 Snare                  mic=SM57         role=snare     g=24 48V=False st=False li=SD2
+in    3 Keys                   mic=DI           role=keys      g=15 48V=True st=False li=SD3-4
+in    5 Vox                    mic=SM58         role=vocal     g=34 48V=False st=False li=Rack 2 In 5
+out   1 Singer                 box= st=False
+out   2 Gtr                    box= st=False
+[picker]
+region p1 in columns=4 roles=0,1,2,4 header=2
+region p1 out columns=3 roles=1,2,-1 header=2
+in  Ch | Name | Mic / DI | Notes | Stagebox
+in  1 | Kick | D112 |  | SD1
+in  2 | Snare | SM57 |  | SD2
+in  3 | Keys | DI |  | SD3-4
+in  5 | Vox | SM58 |  | Rack 2 In 5
+out Stagebox | Mix | Name
+out  | 1 | Singer
+out  | 2 | Gtr
+[showfile]
+pulse=False inputs=5 auxes=2
+ch1 Kick <- 1:Mic 1
+ch2 Snare <- 1:Mic 2
+ch3 Keys <- 3:Mic 4
+ch4 Ch 4 <- -
+ch5 Vox <- 2:Line in 5
+aux Singer
+aux Gtr
+[showfile pulse]
+pulse=True inputs=5 auxes=2
+ch1 Kick <- 1:Mic 1
+ch2 Snare <- 1:Mic 2
+ch3 Keys <- 3:Mic 4
+ch4 Ch 4 <- -
+ch5 Vox <- 2:Line in 5
+aux Singer
+aux Gtr
