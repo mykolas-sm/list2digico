@@ -260,20 +260,33 @@ namespace List2DiGiCo.App
         public static string BaseDir { get { return AppContext.BaseDirectory; } }
         public static string TemplatePath { get { return Path.Combine(BaseDir, "templates", "default.ses"); } }
 
-        /// <summary>Rule files the user may edit. A macOS bundle is read-only, so they are copied to Application Support.
-        /// A copy the user never edited follows app updates (a newer mic library or rack list); an edited one is kept.</summary>
+        /// <summary>Rule files the user may edit, per user: macOS ~/Library/Application Support/List2DiGiCo/config (a bundle is read-only),
+        /// Windows %APPDATA%\List2DiGiCo\config (a new portable zip or install must not lose them). A copy the user never edited follows
+        /// app updates (a newer mic library or rack list); an edited one is kept. Other systems use the program folder.</summary>
         public static string ConfigDir()
         {
             var bundled = Path.Combine(BaseDir, "config");
-            if (!OperatingSystem.IsMacOS()) return bundled;
-            var support = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Application Support");
+            string support = OperatingSystem.IsMacOS() ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Application Support")
+                : OperatingSystem.IsWindows() ? Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData) : null;
+            if (string.IsNullOrEmpty(support)) return bundled;
             var dir = Path.Combine(support, "List2DiGiCo", "config");
             try
             {
                 var old = Path.Combine(support, "Rider2Q3", "config");   // the app's old name, up to 1.2.0: keep the user's edits
-                if (!Directory.Exists(dir) && Directory.Exists(old)) { Directory.CreateDirectory(Path.GetDirectoryName(dir)); Directory.Move(old, dir); }
+                if (OperatingSystem.IsMacOS() && !Directory.Exists(dir) && Directory.Exists(old)) { Directory.CreateDirectory(Path.GetDirectoryName(dir)); Directory.Move(old, dir); }
+                bool fresh = !Directory.Exists(dir);
                 var shipped = Path.Combine(dir, ".shipped");   // what the app last installed, to tell user edits from old defaults
                 Directory.CreateDirectory(shipped);
+                // Windows, first run with per-user rules: the program folder's files (edited there by earlier versions, racks.txt included)
+                // become the user's; setup's own record of what it shipped (config\.shipped) tells which ones were edited
+                if (fresh && OperatingSystem.IsWindows())
+                    foreach (var f in Directory.GetFiles(bundled, "*.txt"))
+                    {
+                        var name = Path.GetFileName(f);
+                        File.Copy(f, Path.Combine(dir, name), true);
+                        var prev = Path.Combine(bundled, ".shipped", name);
+                        File.Copy(File.Exists(prev) ? prev : f, Path.Combine(shipped, name), true);
+                    }
                 foreach (var f in Directory.GetFiles(bundled, "*.txt").Where(p => !Path.GetFileName(p).StartsWith("._")))   // ._x.txt: signature data a non-Apple unzip leaves as files
                 {
                     var name = Path.GetFileName(f);

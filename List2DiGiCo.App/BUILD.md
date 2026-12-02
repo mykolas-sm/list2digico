@@ -72,7 +72,7 @@ What the code does differently on macOS:
 - Shortcuts use Cmd (menus show ⌘, tooltips and Help say ⌘); Ctrl still works. The delete key (Backspace) deletes selected rows.
 - Finder double-click / drop on the Dock icon opens the file (`App.HookFileOpen`).
 - The top bar leaves room for the traffic lights; logs go to `~/Library/Logs/List2DiGiCo/logs`.
-- Rule files live in `~/Library/Application Support/List2DiGiCo/config`. A file the user never edited follows app updates (the last shipped copy is kept in `config/.shipped`); an edited one is left alone.
+- Rule files live in `~/Library/Application Support/List2DiGiCo/config` (Windows: `%APPDATA%\List2DiGiCo\config`; on first start it takes over the program folder's files, edits included). A file the user never edited follows app updates (the last shipped copy is kept in `config/.shipped`); an edited one is left alone.
 - Rail and grid icons are line drawings (LineIcons.cs), the same on Windows and macOS; no icon font is needed.
 - File / Edit / View / Tools / Help sit in the system menu bar (`MacMenu.cs`, mirrored from the window's menu, which is hidden). Quit comes from the app menu. Redo is ⌘⇧Z.
 
