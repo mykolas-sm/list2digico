@@ -676,6 +676,21 @@ namespace List2DiGiCo
                 // the channel is a bare number ("12", "12."); "SD2-5" there is a stagebox address, not channel 2.
                 // 0, negatives, numbers past the console's channel count and repeats are not usable: 0 here, numbered below
                 var chText = Cell(r, cCh);
+                // "2L" / "2R" (or "4 L", "4 (R)"): the two sides of stereo channel 2 on two rows; a lone side is just channel 2
+                bool lrPair = false;
+                var lr = Regex.Match(chText, @"^\s*(\d{1,3})\s*\(?([lr])\)?\s*$", RegexOptions.IgnoreCase);
+                if (lr.Success)
+                {
+                    chText = lr.Groups[1].Value;
+                    int j = i + 1;
+                    while (j < rows.Count && rows[j].All(c => string.IsNullOrWhiteSpace(c))) j++;
+                    var lr2 = j < rows.Count ? Regex.Match(Cell(rows[j], cCh), @"^\s*(\d{1,3})\s*\(?([lr])\)?\s*$", RegexOptions.IgnoreCase) : Match.Empty;
+                    if (char.ToLowerInvariant(lr.Groups[2].Value[0]) == 'l' && lr2.Success && lr2.Groups[1].Value == lr.Groups[1].Value && char.ToLowerInvariant(lr2.Groups[2].Value[0]) == 'r')
+                    {
+                        lrPair = true; i = j;
+                        name = Regex.Replace(name, @"\s*[-(]?\s*\b(l|left)\)?$", "", RegexOptions.IgnoreCase);
+                    }
+                }
                 // "Ch 10", "CH.10", "#10", "010" are channel 10; "11-12" / "13/14" / "5+6" is one stereo channel on 11 / 13 / 5
                 // ("1-2" / "1/2" stay stagebox addresses: rack 1, input 2)
                 var cm = Regex.Match(chText, @"^\s*(?:ch(?:an(?:nel)?)?\.?|#)?\s*(\d{1,3})\s*\.?\s*(?:([-/+&])\s*(\d{1,3}))?\s*$", RegexOptions.IgnoreCase);
@@ -687,7 +702,7 @@ namespace List2DiGiCo
                 var listIn = Cell(r, cIn);
                 int rk, n;
                 if (listIn.Length == 0 && !numbered && ParseAddress(chText, out rk, out n)) listIn = chText;
-                list.Add(new InputRow { Ch = ch, Name = name, Mic = Cell(r, cMic), Notes = Cell(r, cNotes), ListInput = listIn, Stereo = pair });
+                list.Add(new InputRow { Ch = ch, Name = name, Mic = Cell(r, cMic), Notes = Cell(r, cNotes), ListInput = listIn, Stereo = pair || lrPair });
             }
             // rows without a usable number take the next number nobody else has, after the row above them
             for (int i = 0; i < list.Count; i++)
