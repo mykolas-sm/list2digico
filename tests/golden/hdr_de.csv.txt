@@ -1,0 +1,35 @@
+[import]
+in    1 Bass DI                mic=DI           role=bass      g=15 48V=True st=False li=5
+in    2 Gitarre                mic=e906         role=guitar    g=21 48V=False st=False li=6
+[showfile]
+pulse=False inputs=2 auxes=12
+ch1 Bass DI <- 1:Mic 5
+ch2 Gitarre <- 1:Mic 6
+aux Aux 1
+aux Aux 2
+aux Aux 3
+aux Aux 4
+aux Aux 5
+aux Aux 6
+aux Aux 7
+aux Aux 8
+aux Aux 9
+aux Aux 10
+aux Aux 11
+aux Aux 12
+[showfile pulse]
+pulse=True inputs=2 auxes=12
+ch1 Bass DI <- 1:Mic 5
+ch2 Gitarre <- 1:Mic 6
+aux Aux 1
+aux Aux 2
+aux Aux 3
+aux Aux 4
+aux Aux 5
+aux Aux 6
+aux Aux 7
+aux Aux 8
+aux Aux 9
+aux Aux 10
+aux Aux 11
+aux Aux 12

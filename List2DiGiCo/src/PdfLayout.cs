@@ -398,21 +398,7 @@ namespace List2DiGiCo
         /// <summary>What a header cell names: inputs 0 channel, 1 name, 2 mic, 3 notes, 4 input; outputs 0 stagebox out, 1 mix, 2 name; -1 = nothing known.</summary>
         public static int FieldOf(string cell, bool isOut)
         {
-            var h = Regex.Replace((cell ?? "").ToLowerInvariant(), @"\s+", "");
-            if (h.Length == 0 || h.Length > 24) return -1;
-            if (isOut)
-            {
-                if (Regex.IsMatch(h, @"^(mix|aux|bus|iem|nr|no\.?|#)")) return 1;
-                if (Regex.IsMatch(h, @"name|who|what|musician|description|function|destination|source|for")) return 2;
-                if (Regex.IsMatch(h, @"stage|box|out|socket|^sb|rack|patch|split")) return 0;
-                return -1;
-            }
-            if (Regex.IsMatch(h, @"name|source|what|instrument|signal|sour")) return 1;
-            if (Regex.IsMatch(h, @"^(ch|ch\.|chan|channel|nr|no\.?|#)$")) return 0;
-            if (Regex.IsMatch(h, @"^(mic|di|microphone|type)|mic/di|di/mic")) return 2;
-            if (Regex.IsMatch(h, @"^(notes?|comments?|remarks?|stand|info)")) return 3;
-            if (Regex.IsMatch(h, @"stage|box|rack|^sd|patch|socket|^sb|split|^inputs?$|^in$|^d2")) return 4;
-            return -1;
+            return isOut ? HeaderWords.Output(cell) : HeaderWords.Input(cell);
         }
 
         /// <summary>Roles and header lines: from a header row near the top (a row naming at least two known fields and holding no bare numbers),

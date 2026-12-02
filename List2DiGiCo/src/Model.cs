@@ -580,6 +580,45 @@ namespace List2DiGiCo
         }
     }
 
+    /// <summary>Header words, one table for spreadsheets / CSV (ListParser) and the PDF column picker (PdfLayout), so a header reads the same in both.</summary>
+    public static class HeaderWords
+    {
+        static readonly Regex Channel = new Regex(@"^(ch|chan|channel|kanal|canal|nr|no|#)\.?#?$");
+        static readonly Regex Name = new Regex(@"^(name|what|source|sour|inst|signal|quelle|fuente|nom\b)|\bname\b");
+        static readonly Regex Mic = new Regex(@"^(mic|mikro|micro|di\b|di/|type)");
+        static readonly Regex Notes = new Regex(@"^(notes?|comments?|remarks?|stand|info|bemerk)");
+        static readonly Regex Box = new Regex(@"^(stage|box|rack|sd|patch|socket|sb|split|d2|in ?nr|input ?nr|line ?in|inputs?$|in$)");
+        static readonly Regex OutMix = new Regex(@"^(mix|aux|bus|iem|nr|no\.?$|#)");
+        static readonly Regex OutName = new Regex(@"^(name|who|what|musician|description|function|destination|source|for\b)");
+        static readonly Regex OutBox = new Regex(@"^(stage|box|out|socket|sb|rack|patch|split)");
+
+        static string Key(string cell) { var h = Library.Norm(cell).Replace(" / ", "/"); return h.Length > 24 ? "" : h; }
+
+        /// <summary>Input header cell: 0 channel, 1 name, 2 mic, 3 notes, 4 stagebox input ("Input" alone too); -1 nothing known.</summary>
+        public static int Input(string cell)
+        {
+            var h = Key(cell);
+            if (h.Length == 0) return -1;
+            if (Name.IsMatch(h)) return 1;
+            if (Channel.IsMatch(h)) return 0;
+            if (Mic.IsMatch(h)) return 2;
+            if (Notes.IsMatch(h)) return 3;
+            if (Box.IsMatch(h)) return 4;
+            return -1;
+        }
+
+        /// <summary>Output header cell: 0 stagebox out, 1 mix, 2 name; -1 nothing known.</summary>
+        public static int Output(string cell)
+        {
+            var h = Key(cell);
+            if (h.Length == 0) return -1;
+            if (OutMix.IsMatch(h)) return 1;
+            if (OutName.IsMatch(h)) return 2;
+            if (OutBox.IsMatch(h)) return 0;
+            return -1;
+        }
+    }
+
     public static class ListParser
     {
         // a line break inside a cell (Excel Alt+Enter, a quoted CSV field) reads as a space: names are one line on the console
@@ -594,44 +633,42 @@ namespace List2DiGiCo
             return filled == 0 || numbered * 2 >= filled;
         }
 
-        static int FindCol(string[] header, params string[] names)
+        /// <summary>First column whose header names the field (HeaderWords); -1 none.</summary>
+        static int FindField(string[] header, int field, Func<string, int> fieldOf)
         {
-            for (int i = 0; i < header.Length; i++)
-            {
-                var h = Library.Norm(header[i]);
-                foreach (var n in names) if (h == n || h.StartsWith(n)) return i;
-            }
+            for (int i = 0; i < header.Length; i++) if (fieldOf(header[i]) == field) return i;
             return -1;
         }
+
+        static bool IsInputWord(string c) { return Regex.IsMatch(Library.Norm(c), @"^inputs?$"); }
 
         /// <summary>Input list columns found from the header: {channel, name, mic, notes} (-1 = none); hdr = header row or -1.</summary>
         public static int[] InputColumns(List<string[]> rows, out int hdr)
         {
-            hdr = rows.FindIndex(r => r.Any(c => Regex.IsMatch(Library.Norm(c), @"^(ch|ch\.|chan|channel|nr|#|no)$"))
-                                   && r.Any(c => Regex.IsMatch(Library.Norm(c), @"^(what|name|source|instrument|input|signal)")));
+            hdr = rows.FindIndex(r => r.Any(c => HeaderWords.Input(c) == 0) && r.Any(c => HeaderWords.Input(c) == 1 || IsInputWord(c)));
             if (hdr < 0)
             {
                 // no header: "12 | Kick | Beta 91"; but a pasted column of names (or name | mic) has no numbers: name first, numbered in order
                 if (!MostlyNumbers(rows, 0)) return new[] { -1, 0, 1, 2, -1 };
                 // a header in other words ("Input | Instrument | Mic/DI", "Kanal | Instrument | Mikrofon"): the first row, without a number, naming a mic or name column
                 hdr = rows.FindIndex(r => r.Count(c => !string.IsNullOrWhiteSpace(c)) >= 2);   // past a title ("INPUT LIST")
-                if (hdr >= 0 && (Regex.IsMatch(Cell(rows[hdr], 0), @"\d") || !rows[hdr].Any(c => Regex.IsMatch(Library.Norm(c), @"^(mic|mikro|micro|instrument|source|name)")))) hdr = -1;
+                if (hdr >= 0 && (Regex.IsMatch(Cell(rows[hdr], 0), @"\d") || !rows[hdr].Any(c => HeaderWords.Input(c) == 1 || HeaderWords.Input(c) == 2))) hdr = -1;
                 if (hdr < 0) return new[] { 0, 1, 2, 3, -1 };
                 // channel, name, mic by position; a stagebox and a notes column by their header, as below
                 var hf = rows[hdr];
                 var fc = new[] { 0, 1, 2, -1, -1 };
                 for (int i = 3; i < hf.Length && fc[4] < 0; i++)
-                    if (Regex.IsMatch(Library.Norm(hf[i]), @"^(stage ?bo|box|rack|sd|patch|socket|sb|split|d2|in ?nr|input ?nr|line ?in)")) fc[4] = i;
-                fc[3] = FindCol(hf, "notes", "note", "comment", "remarks", "stand");
+                    if (HeaderWords.Input(hf[i]) == 4) fc[4] = i;
+                fc[3] = FindField(hf, 3, HeaderWords.Input);
                 if (fc[3] < 0 && fc[4] != 3) fc[3] = 3;
                 return fc;
             }
             var h = rows[hdr];
-            var cols = new[] { FindCol(h, "ch", "chan", "channel", "nr", "#", "no"), FindCol(h, "what", "name", "source", "instrument", "input", "signal"),
-                               FindCol(h, "mic", "di/mic", "mic/di", "microphone", "type"), FindCol(h, "notes", "note", "comment", "remarks", "stand"), -1 };
+            var cols = new[] { FindField(h, 0, HeaderWords.Input), FindField(h, 1, HeaderWords.Input), FindField(h, 2, HeaderWords.Input), FindField(h, 3, HeaderWords.Input), -1 };
+            if (cols[1] < 0) cols[1] = Array.FindIndex(h, IsInputWord);   // "Ch | Input | Mic": the input is the source's name
             // the list's own input column: stagebox / rack / patch ("SD12", "2SD5", "SD2-5", "34")
             for (int i = 0; i < h.Length && cols[4] < 0; i++)
-                if (Array.IndexOf(cols, i) < 0 && Regex.IsMatch(Library.Norm(h[i]), @"^(stage ?bo|box|rack|sd|patch|socket|sb|split|d2|in ?nr|input ?nr|line ?in)")) cols[4] = i;
+                if (Array.IndexOf(cols, i) < 0 && HeaderWords.Input(h[i]) == 4) cols[4] = i;
             return cols;
         }
 
@@ -766,7 +803,7 @@ namespace List2DiGiCo
         {
             // a row holding a plain number is data ("1 | IEM Drums L"), not the header: that row used to be taken as one and the whole list came out empty
             hdr = rows.FindIndex(r => !r.Any(c => Regex.IsMatch((c ?? "").Trim(), @"^\d+$")) &&
-                (r.Any(c => Regex.IsMatch(Library.Norm(c), @"^(mix|aux|iem)")) || r.Any(c => Library.Norm(c) == "name")));
+                (r.Any(c => Regex.IsMatch(Library.Norm(c), @"^(mix|aux|iem)")) || r.Any(c => Library.Norm(c) == "name") || r.Count(c => HeaderWords.Output(c) >= 0) >= 2));
             int cBox = -1, cMix = 0, cName = 1;
             if (hdr >= 0)
             {
@@ -774,10 +811,10 @@ namespace List2DiGiCo
                 // two-row headers ("STAGEBOX" above, "MIX NR | NAME" below): fill missing columns from the row above
                 // (a title there is not a column: "OUTPUT LIST" above "Mix | Name" made the mix numbers stagebox outs)
                 var above = (hdr > 0 ? rows[hdr - 1] : new string[0]).Select(c => Regex.IsMatch(Library.Norm(c), @"\blist\b|^(outputs?|monitors?|iems?|mixes)$") ? "" : c).ToArray();
-                Func<string[], int> pick = names => { int c = FindCol(h, names); return c >= 0 ? c : FindCol(above, names); };
-                cBox = pick(new[] { "stagebo", "stage", "box", "out", "socket", "sb" });
-                cMix = pick(new[] { "mix", "aux", "bus", "iem", "nr" });
-                cName = pick(new[] { "name", "who", "what", "musician", "description" });
+                Func<int, int> pick = field => { int c = FindField(h, field, HeaderWords.Output); return c >= 0 ? c : FindField(above, field, HeaderWords.Output); };
+                cBox = pick(0);
+                cMix = pick(1);
+                cName = pick(2);
                 if (cMix == cBox) cMix = -1;
                 if (cMix < 0) cMix = cBox >= 0 ? cBox + 1 : 0;
                 if (cName < 0) cName = cMix + 1;

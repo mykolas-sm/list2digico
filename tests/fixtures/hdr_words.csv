@@ -1,0 +1,10 @@
+INPUT LIST
+Nr,Channel name,Mic / DI,Stand,Stagebox
+1,Kick,Beta 91,,SD1
+2,Snare,SM57,short,SD2
+3,Vox,SM58,tall,SD3
+
+OUTPUT LIST
+No.,Function,Stagebox out
+1,IEM Vox,13-14
+2,Wedge Gtr,15
