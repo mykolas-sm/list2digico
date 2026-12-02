@@ -449,6 +449,14 @@ namespace List2DiGiCo
 
         /// <summary>Columns no header named: a column of numbers is the channel (inputs) or mix (outputs), one of stagebox addresses the input,
         /// the first text column the name, the next the mic. With <paramref name="onlyMissing"/> only fields still unassigned are filled.</summary>
+        /// <summary>A stereo channel cell: "3-4", "5/6", "9+10" (two numbers in a row) or one side "7L" / "7 R".</summary>
+        static bool StereoCell(string v)
+        {
+            var m = Regex.Match(v, @"^(\d{1,3})\s*[-/+&]\s*(\d{1,3})$");
+            if (m.Success) return int.Parse(m.Groups[2].Value) == int.Parse(m.Groups[1].Value) + 1;
+            return Regex.IsMatch(v, @"^\d{1,3}\s*\(?[lLrR]\)?$");
+        }
+
         static void FillByContent(List<string[]> data, PdfRegion r, bool onlyMissing)
         {
             Func<int, Func<string, bool>, double> share = (c, test) =>
@@ -458,9 +466,11 @@ namespace List2DiGiCo
             };
             Action<int, int> set = (c, f) => { if (c >= 0 && r.Roles[c] < 0 && !r.Roles.Contains(f)) r.Roles[c] = f; };
             var free = Enumerable.Range(0, r.Columns).Where(c => r.Roles[c] < 0 && share(c, v => true) > 0).ToList();
-            int num = free.FirstOrDefault(c => share(c, v => Number.IsMatch(v)) > 0.7);
-            bool hasNum = free.Any(c => share(c, v => Number.IsMatch(v)) > 0.7);
-            int addr = free.Where(c => share(c, v => Address.IsMatch(v)) > 0.5).DefaultIfEmpty(-1).First();
+            // input channels: numbers, with stereo cells among them ("3-4", "5/6", "7L"); outputs: mix numbers
+            Func<string, bool> chCell = v => Number.IsMatch(v) || !r.Out && StereoCell(v);
+            int num = free.FirstOrDefault(c => share(c, chCell) > 0.7 && share(c, v => Number.IsMatch(v)) >= 0.3);
+            bool hasNum = free.Any(c => share(c, chCell) > 0.7 && share(c, v => Number.IsMatch(v)) >= 0.3);
+            int addr = free.Where(c => (!hasNum || c != num) && share(c, v => Address.IsMatch(v)) > 0.5).DefaultIfEmpty(-1).First();
             Func<int, int> fill = c => data.Count(x => c < x.Length && x[c].Trim().Length > 0);
             // text columns; the name is the fullest one (a column holding only "AES 1..4" is not it), the mic the next fullest to its right
             var txt = free.Where(c => r.Roles[c] < 0 && c != addr && share(c, v => !Number.IsMatch(v)) > 0.6).ToList();
