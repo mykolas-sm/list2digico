@@ -555,7 +555,8 @@ namespace List2DiGiCo
             {
                 var r = rows[i];
                 var name = Cell(r, cName);
-                if (name.Length == 0) continue;
+                // no name: a spare or a wrapped line, unless it has a plain channel number and a mic ("3, , SM58" is still a channel to patch)
+                if (name.Length == 0 && (Cell(r, cMic).Length == 0 || !Regex.IsMatch(Cell(r, cCh), @"^\d{1,3}$"))) continue;
                 // the header again at the top of the next page (PDF, printed sheet): not a channel named "Name"
                 if (hdr >= 0 && string.Equals(name, Cell(rows[hdr], cName), StringComparison.OrdinalIgnoreCase)
                     && string.Equals(Cell(r, cCh), Cell(rows[hdr], cCh), StringComparison.OrdinalIgnoreCase)) continue;
