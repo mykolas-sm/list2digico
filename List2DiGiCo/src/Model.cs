@@ -268,7 +268,14 @@ namespace List2DiGiCo
                 int j = i;
                 while (QuoteOpen(rec, sep) && j + 1 < lines.Length && j - i < 20) rec += "\n" + lines[++j];
                 if (j > i && QuoteOpen(rec, sep)) { rec = lines[i]; j = i; }
-                rows.Add(SplitCsv(rec, sep));
+                if (sep == '|')
+                {
+                    // markdown / ASCII table pasted from an email or a chat: drop the outer bars and the |---|---| rule rows
+                    var tr = rec.Trim();
+                    if (Regex.IsMatch(tr, @"^[\s|:+=-]+$")) { i = j; continue; }
+                    rec = tr.Trim('|');
+                }
+                rows.Add(sep == ' ' ? Regex.Split(rec.Trim(), @"\s{2,}|\t") : SplitCsv(rec, sep));
                 i = j;
             }
             return rows;
@@ -295,14 +302,20 @@ namespace List2DiGiCo
 
         static char DetectSep(string[] lines)
         {
-            int tabs = 0, semis = 0, commas = 0, tabLines = 0, n = 0;
+            int tabs = 0, semis = 0, commas = 0, tabLines = 0, n = 0, pipes = 0, pipeLines = 0, gapLines = 0, commaLines = 0;
             foreach (var l in lines.Where(x => x.Trim().Length > 0).Take(20))
             {
                 int t = l.Count(c => c == '\t');
                 tabs += t; if (t > 0) tabLines++; n++;
                 semis += l.Count(c => c == ';');
                 commas += l.Count(c => c == ',');
+                int p = l.Count(c => c == '|'); pipes += p; if (p >= 2) pipeLines++;
+                if (Regex.IsMatch(l.Trim(), @"\S {2,}\S")) gapLines++;
+                if (l.Contains(',') || l.Contains(';')) commaLines++;
             }
+            // "| Ch | Name | Mic |" (markdown) and columns lined up with spaces (copied from a plain-text email)
+            if (pipeLines * 2 >= n && pipes > commas + semis && tabLines * 2 < n) return '|';
+            if (tabLines == 0 && commaLines * 2 < n && gapLines * 2 >= n) return ' ';
             // tab wins when it is the file's layout, not one stray tab typed into a cell of a CSV (that put whole rows into the name)
             if (tabs > 0 && (tabLines * 2 >= n || tabs >= commas + semis)) return '\t';
             return semis > commas ? ';' : ',';
