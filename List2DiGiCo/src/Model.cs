@@ -583,7 +583,7 @@ namespace List2DiGiCo
     /// <summary>Header words, one table for spreadsheets / CSV (ListParser) and the PDF column picker (PdfLayout), so a header reads the same in both.</summary>
     public static class HeaderWords
     {
-        static readonly Regex Channel = new Regex(@"^(ch|chan|channel|kanal|canal|nr|no|#)\.?#?$");
+        static readonly Regex Channel = new Regex(@"^(ch|chan|channel|kanal|canal|nr|no|#)\.? ?#?$");
         static readonly Regex Name = new Regex(@"^(name|what|source|sour|inst|signal|quelle|fuente|nom\b)|\bname\b");
         static readonly Regex Mic = new Regex(@"^(mic|mikro|micro|di\b|di/|type)");
         static readonly Regex Notes = new Regex(@"^(notes?|comments?|remarks?|stand|info|bemerk)");

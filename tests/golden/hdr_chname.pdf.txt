@@ -1,0 +1,44 @@
+[import]
+in    1 Kick                   mic=Beta 91      role=kick      g=9 48V=True st=False li=5
+in    2 Snare                  mic=SM57         role=snare     g=24 48V=False st=False li=6
+in    3 Vox                    mic=SM58         role=vocal     g=34 48V=False st=False li=7
+[picker]
+region p1 in columns=5 roles=0,1,2,3,4 header=1
+in  Ch | Name | Mic / DI | Notes | Stagebox
+in  1 | Kick | Beta 91 | short | 5
+in  2 | Snare | SM57 |  | 6
+in  3 | Vox | SM58 | tall | 7
+[showfile]
+pulse=False inputs=3 auxes=12
+ch1 Kick <- 1:Mic 5
+ch2 Snare <- 1:Mic 6
+ch3 Vox <- 1:Mic 7
+aux Aux 1
+aux Aux 2
+aux Aux 3
+aux Aux 4
+aux Aux 5
+aux Aux 6
+aux Aux 7
+aux Aux 8
+aux Aux 9
+aux Aux 10
+aux Aux 11
+aux Aux 12
+[showfile pulse]
+pulse=True inputs=3 auxes=12
+ch1 Kick <- 1:Mic 5
+ch2 Snare <- 1:Mic 6
+ch3 Vox <- 1:Mic 7
+aux Aux 1
+aux Aux 2
+aux Aux 3
+aux Aux 4
+aux Aux 5
+aux Aux 6
+aux Aux 7
+aux Aux 8
+aux Aux 9
+aux Aux 10
+aux Aux 11
+aux Aux 12
