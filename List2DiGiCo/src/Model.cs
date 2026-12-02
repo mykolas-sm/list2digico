@@ -615,6 +615,12 @@ namespace List2DiGiCo
                 }
             }
             if (hdr < 0 && !MostlyNumbers(rows, 0)) { cMix = -1; cName = 0; }   // no header, no mix numbers (a pasted column of mix names): numbered in order
+            else if (hdr < 0)
+            {
+                // numbered mixes under a header in other words ("Monitor | Who", "Output | Destination"): a first row with words in both columns
+                hdr = rows.FindIndex(r => r.Any(c => !string.IsNullOrWhiteSpace(c)));
+                if (hdr >= 0 && (Cell(rows[hdr], 0).Length == 0 || Regex.IsMatch(Cell(rows[hdr], 0), @"\d") || Cell(rows[hdr], 1).Length == 0)) hdr = -1;
+            }
             return new[] { cBox, cMix, cName };
         }
 
