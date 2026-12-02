@@ -1,0 +1,126 @@
+[import]
+in    1 Kick                   mic=Beta 91      role=kick      g=9 48V=True st=False li=
+in    2 Vox                    mic=SM58         role=vocal     g=34 48V=False st=False li=
+out   1 Wedge 1                box=1 st=False
+out   2 Wedge 2                box=2 st=False
+out   3 Wedge 3                box=3 st=False
+out   4 Wedge 4                box=4 st=False
+out   5 Wedge 5                box=5 st=False
+out   6 Wedge 6                box=6 st=False
+out   7 Wedge 7                box=7 st=False
+out   8 Wedge 8                box=8 st=False
+out   9 Wedge 9                box=9 st=False
+out  10 Wedge 10               box=10 st=False
+out  11 Wedge 11               box=11 st=False
+out  12 Wedge 12               box=12 st=False
+out  13 Wedge 13               box=13 st=False
+out  14 Wedge 14               box=14 st=False
+out  15 Wedge 15               box=15 st=False
+out  16 Wedge 16               box=16 st=False
+out  17 Wedge 17               box=17 st=False
+out  18 Wedge 18               box=18 st=False
+out  19 Wedge 19               box=19 st=False
+out  20 Wedge 20               box=20 st=False
+out  21 Wedge 21               box=21 st=False
+out  22 Wedge 22               box=22 st=False
+out  23 Wedge 23               box=23 st=False
+out  24 Wedge 24               box=24 st=False
+out  25 Wedge 25               box=25 st=False
+out  26 Wedge 26               box=26 st=False
+out  27 Wedge 27               box=27 st=False
+out  28 Wedge 28               box=28 st=False
+out  29 Wedge 29               box=29 st=False
+out  30 Wedge 30               box=30 st=False
+out  31 Wedge 31               box=31 st=False
+out  32 Wedge 32               box=32 st=False
+out  33 Wedge 33               box=33 st=False
+out  34 Wedge 34               box=34 st=False
+out  35 Wedge 35               box=35 st=False
+out  36 Wedge 36               box=36 st=False
+out  37 Wedge 37               box=37 st=False
+out  38 Wedge 38               box=38 st=False
+out  39 Wedge 39               box=39 st=False
+out  40 Wedge 40               box=40 st=False
+out  41 Wedge 41               box=41 st=False
+out  42 Wedge 42               box=42 st=False
+out  43 Wedge 43               box=43 st=False
+out  44 Wedge 44               box=44 st=False
+out  45 Wedge 45               box=45 st=False
+out  46 Wedge 46               box=46 st=False
+out  47 Wedge 47               box=47 st=False
+out  48 Wedge 48               box=48 st=False
+out  49 Wedge 49               box=49 st=False
+out  50 Wedge 50               box=50 st=False
+out  51 Wedge 51               box=51 st=False
+out  52 Wedge 52               box=52 st=False
+out  53 Wedge 53               box=53 st=False
+out  54 Wedge 54               box=54 st=False
+out  55 Wedge 55               box=55 st=False
+out  56 Wedge 56               box=56 st=False
+out  57 Wedge 57               box=57 st=False
+out  58 Wedge 58               box=58 st=False
+out  59 Wedge 59               box=59 st=False
+out  60 Wedge 60               box=60 st=False
+out  61 Wedge 61               box=61 st=False
+out  62 Wedge 62               box=62 st=False
+out  63 Wedge 63               box=63 st=False
+out  64 Wedge 64               box=64 st=False
+out  65 Wedge 65               box=65 st=False
+out  66 Wedge 66               box=66 st=False
+out  67 Wedge 67               box=67 st=False
+out  68 Wedge 68               box=68 st=False
+out  69 Wedge 69               box=69 st=False
+out  70 Wedge 70               box=70 st=False
+out  71 IEM 71                 box= st=False
+out  72 IEM 72                 box= st=False
+out  73 IEM 73                 box= st=False
+out  74 IEM 74                 box= st=False
+out  75 IEM 75                 box= st=False
+out  76 IEM 76                 box= st=False
+out  77 IEM 77                 box= st=False
+out  78 IEM 78                 box= st=False
+out  79 IEM 79                 box= st=False
+out  80 IEM 80                 box= st=False
+out  81 Side L/R               box= st=False
+[showfile]
+pulse=False inputs=2 auxes=64
+ch1 Kick <- 1:Mic 1
+ch2 Vox <- 1:Mic 2
+aux Wedge 1
+aux Wedge 2
+aux Wedge 3
+aux Wedge 4
+aux Wedge 5
+aux Wedge 6
+aux Wedge 7
+aux Wedge 8
+aux Wedge 9
+aux Wedge 10
+aux Wedge 11
+aux Wedge 12
+log: No mono aux left for mix 'Wedge 65'
+log: No mono aux left for mix 'Wedge 66'
+log: No mono aux left for mix 'Wedge 67'
+log: No mono aux left for mix 'Wedge 68'
+log: No mono aux left for mix 'Wedge 69'
+[showfile pulse]
+pulse=True inputs=2 auxes=72
+ch1 Kick <- 1:Mic 1
+ch2 Vox <- 1:Mic 2
+aux Wedge 1
+aux Wedge 2
+aux Wedge 3
+aux Wedge 4
+aux Wedge 5
+aux Wedge 6
+aux Wedge 7
+aux Wedge 8
+aux Wedge 9
+aux Wedge 10
+aux Wedge 11
+aux Wedge 12
+log: No mono aux left for mix 'IEM 73'
+log: No mono aux left for mix 'IEM 74'
+log: No mono aux left for mix 'IEM 75'
+log: No mono aux left for mix 'IEM 76'
+log: No mono aux left for mix 'IEM 77'
