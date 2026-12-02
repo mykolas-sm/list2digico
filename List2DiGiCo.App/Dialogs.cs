@@ -292,7 +292,9 @@ namespace List2DiGiCo.App
         /// <summary>" · first non-empty text" of a column in these rows, so the pick list shows what is in it.</summary>
         string ColumnSample(int c, List<string[]> rows)
         {
-            foreach (var r in rows.Count > 0 ? rows : _split.All)
+            var all = rows.Count > 0 ? rows : _split.All;
+            // a title alone on its row ("INPUT LIST") says nothing about the column: prefer the header / first data row
+            foreach (var r in all.Where(x => x.Count(v => !string.IsNullOrWhiteSpace(v)) >= 2).Concat(all))
             {
                 var t = c < r.Length ? (r[c] ?? "").Trim() : "";
                 if (t.Length > 0) return "  ·  " + (t.Length > 18 ? t.Substring(0, 17) + "…" : t);
