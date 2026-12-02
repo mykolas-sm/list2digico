@@ -109,7 +109,8 @@ namespace List2DiGiCo
             bool inName = cells.Any(c => NameCell.IsMatch(c)) || name && mic;
             if (ch && inName && (mic || !outk)) return Kind.In;
             // a row with a bare number is data ("2 | OUT | Beta 52", "3 | Wedge 15\""), not the output table's header
-            if (outk && (name || cells.Count >= 2) && !cells.Any(c => Regex.IsMatch(c, @"^\d+\.?$"))) return Kind.Out;
+            // a mic column means an input header ("Channel | Microphone | Stagebox" above "Nr | Name | Type | Box")
+            if (outk && !mic && (name || cells.Count >= 2) && !cells.Any(c => Regex.IsMatch(c, @"^\d+\.?$"))) return Kind.Out;
             return Kind.None;
         }
 
