@@ -258,6 +258,7 @@ namespace List2DiGiCo
         {
             var lines = text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
             char sep = forced ?? DetectSep(lines);
+            var cuts = sep == ' ' ? AlignedCuts(lines) : null;
             var rows = new List<string[]>();
             for (int i = 0; i < lines.Length; i++)
             {
@@ -275,10 +276,41 @@ namespace List2DiGiCo
                     if (Regex.IsMatch(tr, @"^[\s|:+=-]+$")) { i = j; continue; }
                     rec = tr.Trim('|');
                 }
-                rows.Add(sep == ' ' ? Regex.Split(rec.Trim(), @"\s{2,}|\t") : SplitCsv(rec, sep));
+                rows.Add(sep == ' ' ? SplitAligned(rec, cuts) : SplitCsv(rec, sep));
                 i = j;
             }
             return rows;
+        }
+
+        /// <summary>Column starts of a space-aligned list: positions after a run of 2+ columns that are blank on every line.
+        /// Null when the lines are not lined up (each line is then split at its own wide gaps).</summary>
+        static List<int> AlignedCuts(string[] lines)
+        {
+            var ls = lines.Select(l => l.TrimEnd()).Where(l => l.Length > 0).ToList();
+            if (ls.Count < 2) return null;
+            int w = ls.Max(l => l.Length), run = 0;
+            var cuts = new List<int> { 0 };
+            for (int c = 0; c < w; c++)
+            {
+                bool blank = ls.All(l => c >= l.Length || l[c] == ' ');
+                if (blank) run++;
+                else { if (run >= 2 && c - run > 0) cuts.Add(c); run = 0; }
+            }
+            // lined-up columns must give at least as many cells as the widest line split at its gaps, or they are not real
+            int most = ls.Max(l => Regex.Split(l.Trim(), @"\s{2,}").Length);
+            return cuts.Count >= most && cuts.Count > 1 ? cuts : null;
+        }
+
+        static string[] SplitAligned(string line, List<int> cuts)
+        {
+            if (cuts == null) return Regex.Split(line.Trim(), @"\s{2,}");
+            var res = new string[cuts.Count];
+            for (int k = 0; k < cuts.Count; k++)
+            {
+                int a = Math.Min(cuts[k], line.Length), b = k + 1 < cuts.Count ? Math.Min(cuts[k + 1], line.Length) : line.Length;
+                res[k] = line.Substring(a, b - a).Trim();
+            }
+            return res;
         }
 
         /// <summary>The text ends inside a quoted field that opened at the start of a field.</summary>
