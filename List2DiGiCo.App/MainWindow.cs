@@ -1685,6 +1685,7 @@ namespace List2DiGiCo.App
 
         async void SaveShowfile()
         {
+            CommitEdits();
             if (_inputs.Count == 0 && _outputs.Count == 0) { Status("Nothing to write yet: import an input list first.", true); return; }
             var name = Ui.SafeFileName(_title); if (name.Length == 0) name = "showfile";
             var f = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions

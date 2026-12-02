@@ -177,6 +177,7 @@ namespace List2DiGiCo.App
 
         async Task<bool> SaveProjectAsync(bool askPath)
         {
+            CommitEdits();   // Ctrl+Shift+S while typing a gain used to save the old value
             var path = _projectPath;
             if (askPath || path == null)
             {
@@ -352,18 +353,22 @@ namespace List2DiGiCo.App
             return true;
         }
 
-        async void OnWindowClosing(object sender, WindowClosingEventArgs e)
+        /// <summary>Flushes the TextBox / DataGrid cell being typed in (it commits on focus loss), so a save or the dirty check sees it.</summary>
+        void CommitEdits()
         {
-            if (_allowClose || e.CloseReason == WindowCloseReason.OSShutdown) return;
-            // the showfile is written off the UI thread; quitting mid-write would leave a .tmp next to it
-            if (_writing) { e.Cancel = true; Status("Wait a moment: the showfile is still being written.", true); return; }
-            // flush any active TextBox / DataGrid cell edit before checking dirty state
             if (FocusManager != null) FocusManager.ClearFocus();
             if (_gIn != null) _gIn.CommitEdit();
             if (_gOut != null) _gOut.CommitEdit();
             if (_gPatchIn != null) _gPatchIn.CommitEdit();
             if (_gPatchOut != null) _gPatchOut.CommitEdit();
+        }
 
+        async void OnWindowClosing(object sender, WindowClosingEventArgs e)
+        {
+            if (_allowClose || e.CloseReason == WindowCloseReason.OSShutdown) return;
+            // the showfile is written off the UI thread; quitting mid-write would leave a .tmp next to it
+            if (_writing) { e.Cancel = true; Status("Wait a moment: the showfile is still being written.", true); return; }
+            CommitEdits();
             if (!HasUnsavedChanges()) return;
             e.Cancel = true;
             if (_closingPrompt) return;
