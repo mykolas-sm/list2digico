@@ -106,7 +106,7 @@ namespace List2DiGiCo
 
         Regex Rx(string pattern, string file)
         {
-            try { return new Regex(pattern, RegexOptions.IgnoreCase); }
+            try { return new Regex(pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant); }
             catch (ArgumentException) { Skipped.Add(file + ": " + pattern.Trim()); return null; }
         }
 
@@ -179,7 +179,7 @@ namespace List2DiGiCo
             var m = Norm(mic);
             if (m.Length == 0) return null;
             // "Beta 91A + Beta 52", "SM57 / e906": the mic named first decides (rule order would pick the 52 and lose 48V)
-            var parts = System.Text.RegularExpressions.Regex.Split(mic, @"\s*(?:\+|/|&|\bor\b|\band\b)\s*", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            var parts = System.Text.RegularExpressions.Regex.Split(mic, @"\s*(?:\+|/|&|\bor\b|\band\b)\s*", System.Text.RegularExpressions.RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             if (parts.Length > 1)
                 foreach (var p in parts)
                 {

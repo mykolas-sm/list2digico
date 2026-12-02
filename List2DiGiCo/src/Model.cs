@@ -89,7 +89,7 @@ namespace List2DiGiCo
     /// <summary>L / R pairs in band lists: "Keys L" + "Keys R", "OH (L)", "Gtr Left"... Joined pairs become one stereo channel or mix.</summary>
     public static class StereoPairs
     {
-        static readonly Regex Side = new Regex(@"^(.*?)[\s_\-\.]*[\(\[]?\b(L|R|Left|Right|Lt|Rt|Lft|Rgt)[\)\]]?\s*$", RegexOptions.IgnoreCase);
+        static readonly Regex Side = new Regex(@"^(.*?)[\s_\-\.]*[\(\[]?\b(L|R|Left|Right|Lt|Rt|Lft|Rgt)[\)\]]?\s*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         public static bool SideOf(string name, out string stem, out bool right)
         {
@@ -343,7 +343,7 @@ namespace List2DiGiCo
                 commas += l.Count(c => c == ',');
                 int p = l.Count(c => c == '|'); pipes += p; if (p >= 2) pipeLines++;
                 // two wide gaps, or one after a channel number: a names-only list typed with a double space ("Kick  In") is not columns
-                if (Regex.IsMatch(l.Trim(), @"\S {2,}\S.* {2,}\S|^\d+[a-z]?\.? {2,}\S", RegexOptions.IgnoreCase)) gapLines++;
+                if (Regex.IsMatch(l.Trim(), @"\S {2,}\S.* {2,}\S|^\d+[a-z]?\.? {2,}\S", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)) gapLines++;
                 if (l.Contains(',') || l.Contains(';')) commaLines++;
             }
             // "| Ch | Name | Mic |" (markdown) and columns lined up with spaces (copied from a plain-text email)
@@ -479,7 +479,7 @@ namespace List2DiGiCo
                     if (x == null || x.LocalName != "xf") continue;
                     int id; string code;
                     if (int.TryParse(x.GetAttribute("numFmtId"), out id)
-                        && (id >= 14 && id <= 17 || custom.TryGetValue(id, out code) && Regex.IsMatch(Regex.Replace(code, "\"[^\"]*\"|\\[[^\\]]*\\]", ""), "[dmy]", RegexOptions.IgnoreCase) && !Regex.IsMatch(code, "[hs]", RegexOptions.IgnoreCase)))
+                        && (id >= 14 && id <= 17 || custom.TryGetValue(id, out code) && Regex.IsMatch(Regex.Replace(code, "\"[^\"]*\"|\\[[^\\]]*\\]", ""), "[dmy]", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) && !Regex.IsMatch(code, "[hs]", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)))
                         res.Add(k);
                     k++;
                 }
@@ -718,7 +718,7 @@ namespace List2DiGiCo
 
         /// <summary>Section label text: capitals ("DRUMS", "IEM MIXES") or a known group word ("Drums", "Vocals"); a forgotten number on a real name is not one.</summary>
         /// <summary>Page furniture under or between tables: "Page 1 of 2", "Total: 24 channels", a date, a version, a web or mail address.</summary>
-        internal static readonly Regex FooterText = new Regex(@"^\s*(page\s*\d+(\s*(of|/)\s*\d+)?|total\b.*|\d+\s*(channels?|inputs?|ch)\s*(total)?)\s*$|\bpage\s*\d+\s*(of|/)\s*\d+\b|\b(updated|revised|last\s*change[ds]?)\b|\brev\.?\s*\d|\bv\d+(\.\d+)+\b|\u00a9|\(c\)\s*\d{4}|www\.|https?://|\S+@\S+\.\w+|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}[./]\d{1,2}[./]\d{2,4}\b", RegexOptions.IgnoreCase);
+        internal static readonly Regex FooterText = new Regex(@"^\s*(page\s*\d+(\s*(of|/)\s*\d+)?|total\b.*|\d+\s*(channels?|inputs?|ch)\s*(total)?)\s*$|\bpage\s*\d+\s*(of|/)\s*\d+\b|\b(updated|revised|last\s*change[ds]?)\b|\brev\.?\s*\d|\bv\d+(\.\d+)+\b|\u00a9|\(c\)\s*\d{4}|www\.|https?://|\S+@\S+\.\w+|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}[./]\d{1,2}[./]\d{2,4}\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         static bool IsLabel(string s)
         {
@@ -727,14 +727,14 @@ namespace List2DiGiCo
         /// <param name="cols">column override {channel, name, mic, notes} chosen by the user; null = from the header</param>
         /// <param name="renumber">auto-enumerate: channels 1, 2, 3… in list order, whatever the channel column says (addresses there still patch)</param>
 
-        static readonly Regex ChNumber = new Regex(@"^\s*(?:ch(?:an(?:nel)?)?\.?|#)?\s*(\d{1,3})\s*\.?\s*(?:([-/+&])\s*(\d{1,3}))?\s*$", RegexOptions.IgnoreCase);
-        static readonly Regex ChSide = new Regex(@"^\s*(\d{1,3})\s*\(?([lr])\)?\s*$", RegexOptions.IgnoreCase);
+        static readonly Regex ChNumber = new Regex(@"^\s*(?:ch(?:an(?:nel)?)?\.?|#)?\s*(\d{1,3})\s*\.?\s*(?:([-/+&])\s*(\d{1,3}))?\s*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        static readonly Regex ChSide = new Regex(@"^\s*(\d{1,3})\s*\(?([lr])\)?\s*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         /// <summary>The channel cell, with a stereo pair "7-8" that Excel made a date ("08-Jul" / "Jul-8") put back.</summary>
         static string ChText(string[] r, int cCh)
         {
             var t = Cell(r, cCh);
-            var dm = Regex.Match(t, @"^\s*(?:(\d{1,2})[-/. ]?([a-z]{3})|([a-z]{3})[-/. ]?(\d{1,2}))\.?\s*$", RegexOptions.IgnoreCase);
+            var dm = Regex.Match(t, @"^\s*(?:(\d{1,2})[-/. ]?([a-z]{3})|([a-z]{3})[-/. ]?(\d{1,2}))\.?\s*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             if (!dm.Success) return t;
             int mon = Array.IndexOf(new[] { "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec" }, (dm.Groups[2].Value + dm.Groups[3].Value).ToLowerInvariant()) + 1;
             int day = int.Parse(dm.Groups[1].Success ? dm.Groups[1].Value : dm.Groups[4].Value);
@@ -831,7 +831,7 @@ namespace List2DiGiCo
                     if (char.ToLowerInvariant(lr.Groups[2].Value[0]) == 'l' && lr2.Success && lr2.Groups[1].Value == lr.Groups[1].Value && char.ToLowerInvariant(lr2.Groups[2].Value[0]) == 'r')
                     {
                         lrPair = true; i = j;
-                        name = Regex.Replace(name, @"\s*[-(]?\s*\b(l|left)\)?$", "", RegexOptions.IgnoreCase);
+                        name = Regex.Replace(name, @"\s*[-(]?\s*\b(l|left)\)?$", "", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
                     }
                 }
                 // "Ch 10", "CH.10", "#10", "010" are channel 10; "11-12" / "13/14" / "5+6" is one stereo channel on 11 / 13 / 5
@@ -934,7 +934,7 @@ namespace List2DiGiCo
                 var boxes = BoxOuts(Cell(r, cBox));
                 bool hasBox = boxes.Count > 0;
                 // "9", "Mix 9", "Aux 10", "Out 3", "#4" all number the mix
-                bool hasMix = int.TryParse(Regex.Match(Cell(r, cMix), @"^(?:(?:mix|aux|out(?:put)?)\s*\.?\s*|#\s*)?(\d+)", RegexOptions.IgnoreCase).Groups[1].Value, out mix);
+                bool hasMix = int.TryParse(Regex.Match(Cell(r, cMix), @"^(?:(?:mix|aux|out(?:put)?)\s*\.?\s*|#\s*)?(\d+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant).Groups[1].Value, out mix);
                 var name = Cell(r, cName);
                 if (hasMix && name.Length == 0 && !hasBox && cName >= 0) continue;   // a numbered line with nothing on it: an unused output
                 if (hdr >= 0 && !hasMix && !hasBox && name.Length > 0 && string.Equals(name, Cell(rows[hdr], cName), StringComparison.OrdinalIgnoreCase)) continue;   // header repeated on the next page
@@ -944,10 +944,10 @@ namespace List2DiGiCo
                 // "2L" then "2R": the two sides of stereo mix 2 on two rows
                 var prevRow = list.Count > 0 ? list[list.Count - 1] : null;
                 if (hasMix && prevRow != null && prevRow.Mix == mix && mixAt.Count > 0
-                    && Regex.IsMatch(Cell(rows[mixAt[mixAt.Count - 1]], cMix), @"\d\s*\(?l\)?$", RegexOptions.IgnoreCase) && Regex.IsMatch(Cell(r, cMix), @"\d\s*\(?r\)?$", RegexOptions.IgnoreCase))
+                    && Regex.IsMatch(Cell(rows[mixAt[mixAt.Count - 1]], cMix), @"\d\s*\(?l\)?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) && Regex.IsMatch(Cell(r, cMix), @"\d\s*\(?r\)?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
                 {
                     prevRow.StereoOverride = true; prevRow.NameR = name;
-                    prevRow.Name = Regex.Replace(prevRow.Name, @"\s*[-(]?\s*\b(l|left)\)?$", "", RegexOptions.IgnoreCase);
+                    prevRow.Name = Regex.Replace(prevRow.Name, @"\s*[-(]?\s*\b(l|left)\)?$", "", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
                     prevRow.BoxOuts.AddRange(boxes.Where(b => !prevRow.BoxOuts.Contains(b)));
                     continue;
                 }

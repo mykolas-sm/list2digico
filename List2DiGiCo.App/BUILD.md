@@ -27,6 +27,7 @@ dotnet run -- "path\to\list.pdf"   # optional: import this list on start
 ```
 dotnet run --project ..\tests\Regression             # compare with tests/golden; exit code 1 on any difference
 dotnet run --project ..\tests\Regression -- --update # accept the new output after reading the diff
+dotnet run --project ..\tests\Regression -- --culture=tr-TR   # the same check as on a Turkish system (dotless i)
 ```
 
 Each file in `tests/fixtures` goes through import, the PDF column picker and the showfile writer (regular and Pulse). The output is compared with `tests/golden/<file>.txt`. Fixtures are synthetic lists only: never add a band's real list. The release workflow runs the check before building.

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -12,6 +13,9 @@ static class Regression
     static int Main(string[] args)
     {
         bool update = args.Contains("--update");
+        // --culture=tr-TR: the same goldens must hold whatever the machine's language (dotless i, decimal comma)
+        var cul = args.FirstOrDefault(a => a.StartsWith("--culture="));
+        if (cul != null) CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = new CultureInfo(cul.Substring(10));
         var tests = FindTests();
         string fixtures = Path.Combine(tests, "fixtures"), golden = Path.Combine(tests, "golden");
         string core = Path.Combine(tests, "..", "List2DiGiCo");
@@ -110,7 +114,7 @@ static class Regression
             {
                 var doc = PdfText.Read(f);
                 var regions = PdfLayout.Auto(doc);
-                foreach (var r in regions) sb.AppendLine("region p" + r.Page + (r.Out ? " out" : " in") + " columns=" + r.Columns + " roles=" + string.Join(",", r.Roles) + " header=" + r.HeaderLines);
+                foreach (var r in regions) sb.AppendLine("region p" + r.Page + (r.Out ? " out" : " in") + " columns=" + r.Columns + " roles=" + string.Join(",", r.Roles.Select(x => x.ToString(CultureInfo.InvariantCulture))) + " header=" + r.HeaderLines);
                 var res = PdfLayout.ToSplit(doc, regions);
                 foreach (var row in res.Inputs) sb.AppendLine("in  " + string.Join(" | ", row));
                 foreach (var row in res.Outputs) sb.AppendLine("out " + string.Join(" | ", row));

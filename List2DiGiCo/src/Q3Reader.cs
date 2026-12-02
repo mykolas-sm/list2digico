@@ -47,7 +47,7 @@ namespace List2DiGiCo
         // The "user named" flags (01FF / 0BFF) are cleared by a plain Quantum3 Save As, so a name counts as the user's
         // unless it is a console default ("Ch 4", "Aux 3", "Grp 2", ...).
         static readonly System.Text.RegularExpressions.Regex DefaultName =
-            new System.Text.RegularExpressions.Regex(@"^\s*(Ch|Aux|Grp|Group|Input|Matrix|St Ch)\s?\d+( (R|C|S|Sl|Sr|LFE))?\s*$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            new System.Text.RegularExpressions.Regex(@"^\s*(Ch|Aux|Grp|Group|Input|Matrix|St Ch)\s?\d+( (R|C|S|Sl|Sr|LFE))?\s*$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
         static string UserName(string n) { return string.IsNullOrWhiteSpace(n) || DefaultName.IsMatch(n) ? "" : n.Trim(); }
 

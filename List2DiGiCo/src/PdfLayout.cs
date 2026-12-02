@@ -187,10 +187,10 @@ namespace List2DiGiCo
 
         // ------------------------------------------------------------ guesses
 
-        static readonly Regex OutWords = new Regex(@"\b(outputs?|monitors?|mix(es)?|aux|iems?|wedges?|in.?ears?)\b", RegexOptions.IgnoreCase);
-        static readonly Regex InWords = new Regex(@"\b(ch|chan|channel|inputs?|source|mic|mic/di|di|rack|stage ?box)\b", RegexOptions.IgnoreCase);
-        static readonly Regex OutTitle = new Regex(@"^\W*(output|monitor|mix|iem|in.?ear|wedge)s?\b(\s*(list|sheet|plan))?\W*$|\boutput\s*list\b|\bmonitor\s*list\b", RegexOptions.IgnoreCase);
-        static readonly Regex InTitle = new Regex(@"^\W*input\s*(list|sheet)\W*$|\binput\s*list\b", RegexOptions.IgnoreCase);
+        static readonly Regex OutWords = new Regex(@"\b(outputs?|monitors?|mix(es)?|aux|iems?|wedges?|in.?ears?)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        static readonly Regex InWords = new Regex(@"\b(ch|chan|channel|inputs?|source|mic|mic/di|di|rack|stage ?box)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        static readonly Regex OutTitle = new Regex(@"^\W*(output|monitor|mix|iem|in.?ear|wedge)s?\b(\s*(list|sheet|plan))?\W*$|\boutput\s*list\b|\bmonitor\s*list\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        static readonly Regex InTitle = new Regex(@"^\W*input\s*(list|sheet)\W*$|\binput\s*list\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         /// <summary>Proposed tables for every page: side-by-side tables split at the gap between them, an output list under an input list split at its title,
         /// a page with no header continuing the table above it (same kind, columns and roles).</summary>
@@ -212,7 +212,7 @@ namespace List2DiGiCo
                         var prev = all.LastOrDefault(p => p.X0 < r.X1 && r.X0 < p.X1) ?? all.LastOrDefault();
                         if (outTitle) r.Out = true;
                         else if (inTitle) r.Out = false;
-                        else if (OutWords.IsMatch(first) && !Regex.IsMatch(first, @"\b(ch|chan|channel)\b", RegexOptions.IgnoreCase)) r.Out = true;
+                        else if (OutWords.IsMatch(first) && !Regex.IsMatch(first, @"\b(ch|chan|channel)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)) r.Out = true;
                         else if (InWords.IsMatch(first)) r.Out = false;
                         else if (prev != null) r.Out = prev.Out;
                         // a footer ("Page 1 of 2", "Rider v3 - updated 2026-11-30") is not a table
@@ -392,7 +392,7 @@ namespace List2DiGiCo
             return spans;
         }
 
-        static readonly Regex Address = new Regex(@"^(\d\s*sd\s*\d{1,3}|sd\s*\d{0,2}\s*[-./:]?\s*\d{1,3}|(rack|box|sb)\s*\d.*|\d\s*[-./:]\s*\d{1,3}|(local|lcl)\s*\d{1,3})$", RegexOptions.IgnoreCase);
+        static readonly Regex Address = new Regex(@"^(\d\s*sd\s*\d{1,3}|sd\s*\d{0,2}\s*[-./:]?\s*\d{1,3}|(rack|box|sb)\s*\d.*|\d\s*[-./:]\s*\d{1,3}|(local|lcl)\s*\d{1,3})$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         static readonly Regex Number = new Regex(@"^[0-9]{1,3}$");   // ASCII only: \d also takes other scripts' digits, which int.Parse rejects
 
         /// <summary>What a header cell names: inputs 0 channel, 1 name, 2 mic, 3 notes, 4 input; outputs 0 stagebox out, 1 mix, 2 name; -1 = nothing known.</summary>
