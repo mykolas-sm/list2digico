@@ -534,6 +534,9 @@ namespace List2DiGiCo
             if ((m = Regex.Match(t, @"^(?:sd|rack|r|box|sb)\s*#?\s*(\d{1,3})$")).Success) return int.TryParse(m.Groups[1].Value, out n) && n > 0;
             rack = -1;   // a bare number: counted from the rack auto patch starts at
             if ((m = Regex.Match(t, @"^(?:in|mic|input|#)?\s*(\d{1,3})$")).Success) return int.TryParse(m.Groups[1].Value, out n) && n > 0;
+            // a stereo pair of sockets ("SD12-13", "2SD5-6"): its first socket. A bare "11-12" stays a stereo channel (ParseInputs), not an address
+            if ((m = Regex.Match(t, @"^(.*?[a-z].*?)(\d{1,3})\s*[-/+&]\s*(\d{1,3})$")).Success && int.Parse(m.Groups[3].Value) == int.Parse(m.Groups[2].Value) + 1)
+                return ParseAddress(m.Groups[1].Value + m.Groups[2].Value, out rack, out n);
             return false;
         }
 
