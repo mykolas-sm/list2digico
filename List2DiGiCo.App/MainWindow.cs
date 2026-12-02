@@ -1545,9 +1545,12 @@ namespace List2DiGiCo.App
                 if (v.Length > 0 && "=+-@".IndexOf(v[0]) >= 0 && !double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out num)) v = " " + v;
                 return v.IndexOfAny(new[] { ';', '"', ',' }) >= 0 ? "\"" + v.Replace("\"", "\"\"") + "\"" : v;
             };
-            var sb = new StringBuilder("Signal;Socket;Gain dB;48V;Note\r\n");
+            // Excel splits a CSV at the system's list separator: ";" on European systems, "," on English ones (a fixed ";" opened as one column there)
+            var sep = CultureInfo.CurrentCulture.TextInfo.ListSeparator;
+            if (sep != "," && sep != ";" && sep != "\t") sep = ";";
+            var sb = new StringBuilder(string.Join(sep, "Signal", "Socket", "Gain dB", "48V", "Note") + "\r\n");
             foreach (var l in Patcher.Lines(_inputs, _outputs))
-                sb.AppendLine(string.Join(";", csv(l.What), csv(l.Socket.Length > 0 ? SockItem.Label(l.Socket) : "not patched"), csv(l.Output ? "" : l.Gain.ToString("0.#", CultureInfo.InvariantCulture)), !l.Output && l.Phantom ? "ON" : "", csv(l.Note)));
+                sb.AppendLine(string.Join(sep,csv(l.What), csv(l.Socket.Length > 0 ? SockItem.Label(l.Socket) : "not patched"), csv(l.Output ? "" : l.Gain.ToString("0.#", CultureInfo.CurrentCulture)), !l.Output && l.Phantom ? "ON" : "", csv(l.Note)));
             // the last export is often still open in Excel, which locks the file
             try { File.WriteAllText(path, sb.ToString(), new UTF8Encoding(true)); }
             catch (IOException ex) { await Error(new IOException("Can't write " + Path.GetFileName(path) + ". If it is open in Excel or another program, close it and export again.", ex)); return; }
