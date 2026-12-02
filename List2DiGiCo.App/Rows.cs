@@ -54,6 +54,12 @@ namespace List2DiGiCo.App
     static class Num
     {
         public static string Fmt(double v) { return v.ToString("0.#", CultureInfo.InvariantCulture); }
+        /// <summary>A typed send level meaning off: empty, "off", "-", "-inf", "-∞", "mute" (the last three used to be ignored silently).</summary>
+        public static bool IsOff(string s)
+        {
+            var t = (s ?? "").Trim().ToLowerInvariant().Replace((char)0x2212, '-');
+            return t.Length == 0 || t == "off" || t == "-" || t == "-inf" || t == "-∞" || t == "∞" || t == "mute";
+        }
         public static bool Parse(string s, out double v)
         {
             // "NaN" / "Infinity" parse as doubles but slip through Math.Min/Max clamps: not numbers here

@@ -315,7 +315,7 @@ namespace List2DiGiCo.App
         {
             var s = (st.Box.Text ?? "").Trim().ToLowerInvariant();
             double d;
-            if (s.Length == 0 || s == "off" || s == "-") Write(st, double.NegativeInfinity);
+            if (Num.IsOff(s)) Write(st, double.NegativeInfinity);
             else if (Num.Parse(s, out d)) Write(st, Math.Max(SendFader.Min, Math.Min(SendFader.Max, d)));
             else Show(st);
         }

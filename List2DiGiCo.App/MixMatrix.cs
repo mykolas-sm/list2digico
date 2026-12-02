@@ -138,7 +138,7 @@ namespace List2DiGiCo.App
             if (line < 0 || line >= _lines.Count || col < 0 || col >= _mixes.Count) return;
             var s = (text ?? "").Trim().ToLowerInvariant();
             double d;
-            if (s.Length == 0 || s == "off" || s == "-") Apply(_lines[line], col, Get(_lines[line], col), 0, Min - 1);
+            if (Num.IsOff(s)) Apply(_lines[line], col, Get(_lines[line], col), 0, Min - 1);
             else if (Num.Parse(s, out d)) Apply(_lines[line], col, Get(_lines[line], col), 0, Math.Max(Min, Math.Min(Max, d)));
         }
 
