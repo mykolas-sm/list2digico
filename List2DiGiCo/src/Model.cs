@@ -718,6 +718,14 @@ namespace List2DiGiCo
                 // the channel is a bare number ("12", "12."); "SD2-5" there is a stagebox address, not channel 2.
                 // 0, negatives, numbers past the console's channel count and repeats are not usable: 0 here, numbered below
                 var chText = Cell(r, cCh);
+                // "08-Jul" / "Jul-8": a stereo pair "7-8" that Excel made a date before the CSV export
+                var dm = Regex.Match(chText, @"^\s*(?:(\d{1,2})[-/. ]?([a-z]{3})|([a-z]{3})[-/. ]?(\d{1,2}))\.?\s*$", RegexOptions.IgnoreCase);
+                if (dm.Success)
+                {
+                    int mon = Array.IndexOf(new[] { "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec" }, (dm.Groups[2].Value + dm.Groups[3].Value).ToLowerInvariant()) + 1;
+                    int day = int.Parse(dm.Groups[1].Success ? dm.Groups[1].Value : dm.Groups[4].Value);
+                    if (mon > 0 && Math.Abs(day - mon) == 1) chText = Math.Min(day, mon) + "-" + Math.Max(day, mon);
+                }
                 // "2L" / "2R" (or "4 L", "4 (R)"): the two sides of stereo channel 2 on two rows; a lone side is just channel 2
                 bool lrPair = false;
                 var lr = Regex.Match(chText, @"^\s*(\d{1,3})\s*\(?([lr])\)?\s*$", RegexOptions.IgnoreCase);
