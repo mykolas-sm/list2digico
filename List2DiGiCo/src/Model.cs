@@ -594,6 +594,21 @@ namespace List2DiGiCo
             return new[] { cBox, cMix, cName };
         }
 
+        /// <summary>Stagebox outs in one cell: "13", "13-14", "15/16", "17+18", "19, 20", "21 - 22" (a stereo pair is often one cell).
+        /// Only the leading run of numbers counts ("5 (2 wedges)" is out 5); outs below 1 are ignored, a range spans at most 8.</summary>
+        public static List<int> BoxOuts(string cell)
+        {
+            var l = new List<int>();
+            var m = Regex.Match(cell ?? "", @"^\s*\d{1,4}(?:\s*-\s*\d{1,4})?(?:\s*[,/+;&\s]\s*\d{1,4}(?:\s*-\s*\d{1,4})?)*");
+            foreach (Match p in Regex.Matches(m.Value, @"(\d{1,4})(?:\s*-\s*(\d{1,4}))?"))
+            {
+                int a = int.Parse(p.Groups[1].Value), b = p.Groups[2].Success ? int.Parse(p.Groups[2].Value) : a;
+                if (b < a || b - a > 7) b = a;
+                for (int k = a; k <= b; k++) if (k >= 1 && !l.Contains(k)) l.Add(k);
+            }
+            return l;
+        }
+
         /// <param name="cols">column override {stagebox out, mix nr, name} chosen by the user; null = from the header</param>
         public static List<OutputRow> ParseOutputs(List<string[]> rows, int[] cols = null)
         {
@@ -608,18 +623,19 @@ namespace List2DiGiCo
             for (int i = hdr + 1; i < rows.Count; i++)
             {
                 var r = rows[i];
-                int box, mix;
-                bool hasBox = int.TryParse(Regex.Match(Cell(r, cBox), @"^\d+").Value, out box);
+                int mix;
+                var boxes = BoxOuts(Cell(r, cBox));
+                bool hasBox = boxes.Count > 0;
                 bool hasMix = int.TryParse(Regex.Match(Cell(r, cMix), @"^\d+").Value, out mix);
                 var name = Cell(r, cName);
                 if (hasMix && name.Length == 0 && !hasBox && cName >= 0) continue;   // a numbered line with nothing on it: an unused output
                 if (hasMix || name.Length > 0)
                 {
                     var cur = new OutputRow { Mix = hasMix ? mix : (list.Count + 1), Name = name };
-                    if (hasBox) cur.BoxOuts.Add(box);
+                    cur.BoxOuts.AddRange(boxes);
                     list.Add(cur); mixAt.Add(i);
                 }
-                else if (hasBox) boxOnly.Add(new[] { i, box });
+                else foreach (var box in boxes) boxOnly.Add(new[] { i, box });
             }
             // pass 2: each socket-only row joins the nearest mix row; ties go to the mix above (spreadsheet merged cells keep the value on top,
             // PDFs centre it between the two rows)

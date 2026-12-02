@@ -185,9 +185,7 @@ namespace List2DiGiCo.App
             get { return string.Join(", ", R.BoxOuts); }
             set
             {
-                var l = new List<int>();
-                foreach (var s in (value ?? "").Split(new[] { ',', ' ', '/', '+' }, StringSplitOptions.RemoveEmptyEntries)) { int n; if (int.TryParse(s, out n)) l.Add(n); }
-                R.BoxOuts = l; Changed("Outs");
+                R.BoxOuts = ListParser.BoxOuts(value); Changed("Outs");   // "13-14" as in the list import (it used to come out empty)
             }
         }
 
