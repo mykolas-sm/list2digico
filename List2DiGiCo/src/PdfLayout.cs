@@ -328,6 +328,15 @@ namespace List2DiGiCo
                 if (!toks.Any(t => t.Anchor >= lo && t.Anchor < divs[i])) divs.RemoveAt(i);
             }
             while (divs.Count > 0 && !toks.Any(t => t.Anchor >= divs[divs.Count - 1])) divs.RemoveAt(divs.Count - 1);
+            // a gap that only one line has words past ("Rack 2 In  5" wider than every other cell) is a space inside that cell, not a column
+            var rules = doc.Rules.Where(s => s.Page == r.Page).Select(s => s.X).ToList();
+            if (lines.Count >= 4)
+                for (int i = divs.Count - 1; i >= 0; i--)
+                {
+                    double lo = divs[i], hi = i + 1 < divs.Count ? divs[i + 1] : double.MaxValue;
+                    if (rules.Any(x => Math.Abs(x - lo) < 3)) continue;
+                    if (lines.Count(l => l.Toks.Any(t => t.Anchor >= lo && t.Anchor < hi)) == 1) divs.RemoveAt(i);
+                }
             r.Dividers = divs;
             GuessRoles(doc, r);
         }
