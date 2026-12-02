@@ -646,7 +646,8 @@ namespace List2DiGiCo
                 int mix;
                 var boxes = BoxOuts(Cell(r, cBox));
                 bool hasBox = boxes.Count > 0;
-                bool hasMix = int.TryParse(Regex.Match(Cell(r, cMix), @"^\d+").Value, out mix);
+                // "9", "Mix 9", "Aux 10", "Out 3", "#4" all number the mix
+                bool hasMix = int.TryParse(Regex.Match(Cell(r, cMix), @"^(?:(?:mix|aux|out(?:put)?)\s*\.?\s*|#\s*)?(\d+)", RegexOptions.IgnoreCase).Groups[1].Value, out mix);
                 var name = Cell(r, cName);
                 if (hasMix && name.Length == 0 && !hasBox && cName >= 0) continue;   // a numbered line with nothing on it: an unused output
                 if (hdr >= 0 && !hasMix && !hasBox && name.Length > 0 && string.Equals(name, Cell(rows[hdr], cName), StringComparison.OrdinalIgnoreCase)) continue;   // header repeated on the next page
