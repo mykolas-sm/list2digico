@@ -415,10 +415,11 @@ namespace List2DiGiCo
                     {
                         string rid = s.GetAttribute("id", "http://schemas.openxmlformats.org/officeDocument/2006/relationships"), t;
                         if (relMap.TryGetValue(rid, out t))
-                            targets.Add(new KeyValuePair<string, string>(s.GetAttribute("name"), t.StartsWith("/") ? t.TrimStart('/') : "xl/" + t));
+                            targets.Add(new KeyValuePair<string, string>(s.GetAttribute("name"), t.StartsWith("/") ? t.TrimStart('/') : "xl/" + Regex.Replace(t.Replace('\\', '/'), @"^(\./)+", "")));
                     }
                 }
-                if (targets.Count == 0)
+                // links that lead nowhere (an exporter's odd paths) must not lose the whole workbook: read the worksheets in order
+                if (targets.All(x => zip.GetEntry(x.Value) == null))
                     foreach (var e in zip.Entries.Where(e => e.FullName.StartsWith("xl/worksheets/sheet") && e.FullName.EndsWith(".xml")).OrderBy(e => e.FullName.Length).ThenBy(e => e.FullName))
                         targets.Add(new KeyValuePair<string, string>(Path.GetFileNameWithoutExtension(e.FullName), e.FullName));
                 foreach (var t in targets)
