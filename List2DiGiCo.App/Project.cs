@@ -339,6 +339,7 @@ namespace List2DiGiCo.App
         /// <summary>Before something replaces the whole project: false when the user keeps the unsaved work (Cancel, or Save failed).</summary>
         async Task<bool> MayReplaceProject(string opening)
         {
+            CommitEdits();   // a value still being typed counts as unsaved work
             if (!HasUnsavedChanges()) return true;
             var choice = await UnsavedDialog.Show(this, _title, _projectPath, opening);
             return choice == UnsavedChoice.Quit || (choice == UnsavedChoice.Save && await SaveProjectAsync(false));
