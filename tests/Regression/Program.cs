@@ -154,7 +154,7 @@ static class Regression
                 sb.AppendLine("ch" + (c + 1) + " " + names[c] + " <- " + (p == null ? "-" : p.Name));
             }
             foreach (var a in t.AuxOrder().Take(12)) sb.AppendLine("aux " + a.Name);
-            foreach (var l in log.Where(l => l.Contains("No channel left") || l.Contains("No mono") || l.Contains("No stereo") || l.Contains("failed") || l.Contains("rror")).Take(5))
+            foreach (var l in log.Where(l => l.Contains("No channel left") || l.Contains("left mono") || l.Contains("No mono") || l.Contains("No stereo") || l.Contains("failed") || l.Contains("rror")).Take(5))
                 sb.AppendLine("log: " + l);
         }
         finally { if (File.Exists(tmp)) File.Delete(tmp); }

@@ -169,6 +169,9 @@ namespace List2DiGiCo
             var stereoCh = new bool[chObj.Count];
             foreach (int c in plan.StereoChannels ?? new List<int>()) if (c >= 1 && c <= stereoCh.Length) stereoCh[c - 1] = true;
             for (int i = 0; i < inputs.Count; i++) if (chanOf[i] >= 0 && chanOf[i] < stereoCh.Length) stereoCh[chanOf[i]] = inputs[i].Stereo;
+            // a stereo channel takes two of the console's processing paths: past the last one, only the last stereo channels go mono, not all
+            for (int n = stereoCh.Length - 1, over = stereoCh.Length + stereoCh.Count(x => x) - Q3Session.MaxChannelPaths; n >= 0 && over > 0; n--)
+                if (stereoCh[n]) { stereoCh[n] = false; over--; log.Add("Ch " + (n + 1) + " left mono: no processing path left for its right side"); }
             try { s.SetChannelWidths(stereoCh); if (stereoCh.Any(x => x)) log.Add("Stereo input channels: " + string.Join(", ", Enumerable.Range(0, stereoCh.Length).Where(n => stereoCh[n]).Select(n => "Ch " + (n + 1)))); }
             catch (ArgumentOutOfRangeException ex) { log.Add(ex.Message.Split('\n')[0] + " - stereo channels left mono"); s.SetChannelWidths(new bool[chObj.Count]); }
             for (int i = 0; i < inputs.Count; i++) if (chanOf[i] >= 0) chanOf[i] = chanOf[i] < chObj.Count ? chObj[chanOf[i]] : -1;
