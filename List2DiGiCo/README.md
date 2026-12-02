@@ -71,6 +71,8 @@ The app opens on a start screen (the UI is named **List2DiGiCo**). **Home** at t
    - **Join L / R pairs into stereo** (on by default) joins rows like "Keys L" / "Keys R".
    - **Auto-number channels** numbers channels 1, 2, 3… when the channel column holds stagebox addresses ("SD1-15", "2SD22", "SD2-5").
      The address becomes the channel's input (e.g. rack 2, input 22), so each channel is patched where the list says.
+   - **"3-4" = stereo channel 3** shows when the channel column holds cells like "3-4" or "5/6". Some lists mean stereo channel 3,
+     others rack 3 input 4. The app picks from the numbering around them (2, "3-4", 5 is stereo); switch it off for addresses.
 2. **Inputs**: ✎ cells are typed (name, gain, HPF, notes); outlined ▾ cells are chosen from a searchable list (socket, mic, role).
    The mic and role lists end in **+ Add…**, which saves a new preset to `mics.txt` / `instruments.txt`. Click a channel's EQ to open the channel strip.
    **ST** joins a source's L and R rows (e.g. "Keys L" / "Keys R", or the row on the next input) into one stereo channel: one row with
@@ -101,7 +103,7 @@ Ctrl+1 … Ctrl+7 switch pages. Ctrl+Z / Ctrl+Y undo and redo any change.
 
 ## Teaching it your preferences
 
-The rule files in `config\` (open them with **Rules folder**). Click **Re-apply rules** after editing.
+The rule files are per user: `%APPDATA%\List2DiGiCo\config` on Windows, `~/Library/Application Support/List2DiGiCo/config` on macOS (Tools > **Open rules folder**). A new version or a fresh install keeps your edits. Click **Re-apply rules** after editing.
 - `mics.txt`: mic → analog gain and 48V
 - `instruments.txt`: channel name → role, HPF, EQ, and default gain when no mic is given
 - `stageboxes.txt`: rack types and their I/O counts
