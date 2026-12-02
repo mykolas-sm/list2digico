@@ -126,6 +126,8 @@ namespace List2DiGiCo
             for (int j = start; j < n.Length; j++)
                 if (Regex.IsMatch(n[j], @"^(mix|aux|iem|stagebo|stage ?box|output|out ?nr|monitor)"))
                 {
+                    // a stagebox column alone is the input list's own patch column ("Ch | Name | Mic | Stagebox"); it starts an output table only with a mix / name column after it
+                    if (Regex.IsMatch(n[j], @"^stage ?bo") && !n.Skip(j + 1).Any(c => Regex.IsMatch(c, @"^(mix|aux|iem|name|who|what|musician|output|monitor|desc)"))) continue;
                     // the output table may begin with an empty spacer or its own number column: back up over empty cells
                     int s = j;
                     while (s - 1 > start && n[s - 1].Length == 0) s--;
