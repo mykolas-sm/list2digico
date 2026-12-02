@@ -555,6 +555,9 @@ namespace List2DiGiCo
                 var r = rows[i];
                 var name = Cell(r, cName);
                 if (name.Length == 0) continue;
+                // the header again at the top of the next page (PDF, printed sheet): not a channel named "Name"
+                if (hdr >= 0 && string.Equals(name, Cell(rows[hdr], cName), StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(Cell(r, cCh), Cell(rows[hdr], cCh), StringComparison.OrdinalIgnoreCase)) continue;
                 int ch;
                 // the channel is a bare number ("12", "12."); "SD2-5" there is a stagebox address, not channel 2.
                 // 0, negatives, numbers past the console's channel count and repeats are not usable: 0 here, numbered below
@@ -638,6 +641,7 @@ namespace List2DiGiCo
                 bool hasMix = int.TryParse(Regex.Match(Cell(r, cMix), @"^\d+").Value, out mix);
                 var name = Cell(r, cName);
                 if (hasMix && name.Length == 0 && !hasBox && cName >= 0) continue;   // a numbered line with nothing on it: an unused output
+                if (hdr >= 0 && !hasMix && !hasBox && name.Length > 0 && string.Equals(name, Cell(rows[hdr], cName), StringComparison.OrdinalIgnoreCase)) continue;   // header repeated on the next page
                 if (hasMix || name.Length > 0)
                 {
                     var cur = new OutputRow { Mix = hasMix ? mix : (list.Count + 1), Name = name };

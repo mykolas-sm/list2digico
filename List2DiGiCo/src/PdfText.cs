@@ -15,6 +15,8 @@ namespace List2DiGiCo
         public int Page;
         public double X, Y, Width, Size;
         public string Text;
+        /// <summary>Reading direction in quarter turns counter-clockwise (0 = normal, 1 = text running up a landscape page).</summary>
+        public int Dir;
         public override string ToString() { return string.Format(CultureInfo.InvariantCulture, "p{0} {1:0.0},{2:0.0} w{3:0.0} '{4}'", Page, X, Y, Width, Text); }
     }
 
@@ -85,9 +87,31 @@ namespace List2DiGiCo
                     Obj o;
                     if (objs.TryGetValue(id, out o) && o.Stream != null) { content.Write(o.Stream, 0, o.Stream.Length); content.WriteByte(10); }
                 }
+                int from = runs.Count, segFrom = _segs != null ? _segs.Count : 0;
                 RunContent(content.ToArray(), fonts, page, runs, objs, res, 0);
+                Upright(runs, from, segFrom);
             }
             return runs;
+        }
+
+        /// <summary>A page whose text mostly runs sideways or upside down (a landscape list drawn on a portrait page and turned with /Rotate):
+        /// its runs are turned upright so rows and columns read as on screen. Its vertical rules were horizontal on the page: dropped.</summary>
+        static void Upright(List<PdfRun> runs, int from, int segFrom)
+        {
+            var page = runs.Skip(from).ToList();
+            if (page.Count == 0) return;
+            int dir = page.GroupBy(r => r.Dir).OrderByDescending(g => g.Count()).First().Key;
+            if (dir == 0 || page.Count(r => r.Dir == dir) * 2 < page.Count) return;
+            double kx = page.Max(r => r.X) + 1, ky = page.Max(r => r.Y) + 1;
+            foreach (var r in page)
+            {
+                double x = r.X, y = r.Y;
+                if (dir == 1) { r.X = y; r.Y = kx - x; }
+                else if (dir == 3) { r.X = ky - y; r.Y = x; }
+                else { r.X = kx - x; r.Y = ky - y; }
+                r.Dir = 0;
+            }
+            if (_segs != null && _segs.Count > segFrom) _segs.RemoveRange(segFrom, _segs.Count - segFrom);
         }
 
         /// <summary>Rebuilds table rows from the text layer: lines by Y, cells by gaps, columns by shared left edges.</summary>
@@ -524,7 +548,11 @@ namespace List2DiGiCo
                         var end = Mul(tm, ctm);
                         var text = sb.ToString().Replace(' ', ' ');
                         if (text.Length > 0)
-                            runs.Add(new PdfRun { Page = page, X = startX, Y = startY + rise, Width = Math.Abs(end[4] - startX), Size = Math.Max(1, effSize), Text = text });
+                        {
+                            int dir = Math.Abs(trm[0]) >= Math.Abs(trm[1]) ? (trm[0] >= 0 ? 0 : 2) : (trm[1] > 0 ? 1 : 3);
+                            double dx = end[4] - startX, dy = end[5] - startY;
+                            runs.Add(new PdfRun { Page = page, X = startX, Y = startY + rise, Width = Math.Sqrt(dx * dx + dy * dy), Size = Math.Max(1, effSize), Text = text, Dir = dir });
+                        }
                         break;
                     case "Do":
                         // form XObjects can carry text too
