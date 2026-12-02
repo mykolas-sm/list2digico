@@ -400,6 +400,7 @@ namespace List2DiGiCo
             using (var zip = new ZipArchive(new MemoryStream(ReadShared(path)), ZipArchiveMode.Read))
             {
                 var shared = SharedStrings(zip);
+                var dates = DateStyles(zip);
                 var targets = new List<KeyValuePair<string, string>>();
                 var wb = zip.GetEntry("xl/workbook.xml");
                 var rels = zip.GetEntry("xl/_rels/workbook.xml.rels");
@@ -428,7 +429,7 @@ namespace List2DiGiCo
                 foreach (var t in targets)
                 {
                     var e = zip.GetEntry(t.Value);
-                    if (e != null) res.Add(new KeyValuePair<string, List<string[]>>(t.Key, ReadSheet(e, shared)));
+                    if (e != null) res.Add(new KeyValuePair<string, List<string[]>>(t.Key, ReadSheet(e, shared, dates)));
                 }
             }
             return res;
@@ -454,7 +455,40 @@ namespace List2DiGiCo
             return sb.ToString();
         }
 
-        static List<string[]> ReadSheet(ZipArchiveEntry sheet, List<string> shared)
+        /// <summary>Cell style indexes whose number format is a date: Excel turns a typed stereo pair "7-8" into 8 July.</summary>
+        static HashSet<int> DateStyles(ZipArchive zip)
+        {
+            var res = new HashSet<int>();
+            var e = zip.GetEntry("xl/styles.xml");
+            if (e == null) return res;
+            try
+            {
+                var doc = LoadXml(e);
+                var custom = new Dictionary<int, string>();
+                foreach (XmlElement f in doc.GetElementsByTagName("numFmt", "*"))
+                {
+                    int id;
+                    if (int.TryParse(f.GetAttribute("numFmtId"), out id)) custom[id] = f.GetAttribute("formatCode");
+                }
+                var xfs = doc.GetElementsByTagName("cellXfs", "*");
+                if (xfs.Count == 0) return res;
+                int k = 0;
+                foreach (XmlNode n in xfs[0].ChildNodes)
+                {
+                    var x = n as XmlElement;
+                    if (x == null || x.LocalName != "xf") continue;
+                    int id; string code;
+                    if (int.TryParse(x.GetAttribute("numFmtId"), out id)
+                        && (id >= 14 && id <= 17 || custom.TryGetValue(id, out code) && Regex.IsMatch(Regex.Replace(code, "\"[^\"]*\"|\\[[^\\]]*\\]", ""), "[dmy]", RegexOptions.IgnoreCase) && !Regex.IsMatch(code, "[hs]", RegexOptions.IgnoreCase)))
+                        res.Add(k);
+                    k++;
+                }
+            }
+            catch (XmlException) { }
+            return res;
+        }
+
+        static List<string[]> ReadSheet(ZipArchiveEntry sheet, List<string> shared, HashSet<int> dates)
         {
             {
                 var rows = new List<string[]>();
@@ -489,6 +523,14 @@ namespace List2DiGiCo
                         else if (t == "inlineStr") v = Text(c);
                         else if (t == "e") v = "";     // a formula error (#N/A from a VLOOKUP, #REF!) is no value
                         else if (vn.Count > 0) v = vn[0].InnerText;
+                        // a date whose day and month are neighbours was typed as a stereo pair ("7-8" / "8/7" became 8 July): give the pair back
+                        int st; double serial;
+                        if (t.Length == 0 && int.TryParse(c.GetAttribute("s"), out st) && dates.Contains(st)
+                            && double.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out serial) && serial >= 1 && serial < 2958466)
+                        {
+                            var d = DateTime.FromOADate(serial);
+                            if (Math.Abs(d.Day - d.Month) == 1) v = Math.Min(d.Day, d.Month) + "-" + Math.Max(d.Day, d.Month);
+                        }
                         cells.Add(hiddenCols.Contains(cells.Count) ? "" : v.Trim());
                     }
                     rows.Add(cells.ToArray());
