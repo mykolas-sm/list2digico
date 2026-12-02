@@ -921,7 +921,10 @@ namespace List2DiGiCo.App
             // always show the import window: column mapping, in / out / skip per row, and cell fixes happen there
             var d = new ImportDialog(split, source);
             if (!await d.ShowDialog<bool>(this)) { Status("Import cancelled."); return false; }
-            bool useIn = d.ImportInputs && split.Inputs.Count > 0, useOut = d.ImportOutputs && split.Outputs.Count > 0;
+            // a header with no rows under it (an empty template) must not replace the current list with nothing
+            bool useIn = d.ImportInputs && split.Inputs.Count > 0 && ListParser.ParseInputs(split.Inputs, d.InCols, d.Renumber).Count > 0;
+            bool useOut = d.ImportOutputs && split.Outputs.Count > 0 && ListParser.ParseOutputs(split.Outputs, d.OutCols).Count > 0;
+            if (!useIn && !useOut) { Status(source + ": no channels or mixes found under the header. Nothing was changed.", true); return false; }
             bool hadBoth = _inputs.Count > 0 && _outputs.Count > 0;
             var snap = hadBoth && !(useIn && useOut) ? SnapshotMix() : null;
             if (useIn) LoadInputs(split.Inputs, d.InCols, d.JoinPairs, d.Renumber);
