@@ -788,6 +788,16 @@ namespace List2DiGiCo
                 // a numbered list: a name alone on its row ("IEMS", "WEDGES") is a section label, not a mix
                 if (!hasMix && !hasBox && name.Length > 0 && cMix >= 0 && r.Count(c => !string.IsNullOrWhiteSpace(c)) == 1 && IsLabel(name)
                     && rows.Skip(hdr + 1).Count(x => Regex.IsMatch(Cell(x, cMix), @"^\d+$")) * 2 >= rows.Skip(hdr + 1).Count(x => Cell(x, cName).Length > 0)) continue;
+                // "2L" then "2R": the two sides of stereo mix 2 on two rows
+                var prevRow = list.Count > 0 ? list[list.Count - 1] : null;
+                if (hasMix && prevRow != null && prevRow.Mix == mix && mixAt.Count > 0
+                    && Regex.IsMatch(Cell(rows[mixAt[mixAt.Count - 1]], cMix), @"\d\s*\(?l\)?$", RegexOptions.IgnoreCase) && Regex.IsMatch(Cell(r, cMix), @"\d\s*\(?r\)?$", RegexOptions.IgnoreCase))
+                {
+                    prevRow.StereoOverride = true; prevRow.NameR = name;
+                    prevRow.Name = Regex.Replace(prevRow.Name, @"\s*[-(]?\s*\b(l|left)\)?$", "", RegexOptions.IgnoreCase);
+                    prevRow.BoxOuts.AddRange(boxes.Where(b => !prevRow.BoxOuts.Contains(b)));
+                    continue;
+                }
                 if (hasMix || name.Length > 0)
                 {
                     var cur = new OutputRow { Mix = hasMix ? mix : (list.Count + 1), Name = name };
