@@ -462,7 +462,8 @@ namespace List2DiGiCo
 
     public static class ListParser
     {
-        static string Cell(string[] r, int i) { return i >= 0 && i < r.Length ? (r[i] ?? "").Trim() : ""; }
+        // a line break inside a cell (Excel Alt+Enter, a quoted CSV field) reads as a space: names are one line on the console
+        static string Cell(string[] r, int i) { return i >= 0 && i < r.Length ? Regex.Replace((r[i] ?? "").Trim(), @"\s*[\r\n]+\s*", " ") : ""; }
 
         /// <summary>At least half the filled cells of the column are bare numbers ("12", "12."); true for an empty column (keeps the old layout).</summary>
         static bool MostlyNumbers(List<string[]> rows, int col)
