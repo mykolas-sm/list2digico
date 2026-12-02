@@ -454,6 +454,14 @@ namespace List2DiGiCo
             {
                 var rows = new List<string[]>();
                 var sd = LoadXml(sheet);
+                // hidden rows and columns (unused channels, filtered-out rows, helper columns) are not what the user sees: read them as blank
+                var hiddenCols = new HashSet<int>();
+                foreach (XmlElement hc in sd.GetElementsByTagName("col", "*"))
+                {
+                    int lo, hi;
+                    if ((hc.GetAttribute("hidden") == "1" || hc.GetAttribute("hidden") == "true") && int.TryParse(hc.GetAttribute("min"), out lo) && int.TryParse(hc.GetAttribute("max"), out hi))
+                        for (int k = Math.Max(lo, 1); k <= Math.Min(hi, 16384); k++) hiddenCols.Add(k - 1);
+                }
                 foreach (XmlElement row in sd.GetElementsByTagName("row", "*"))
                 {
                     // "r" is optional (some exporters leave it out): then the row follows the previous one
@@ -463,6 +471,7 @@ namespace List2DiGiCo
                     if (r - 1 - rows.Count > 1000) rows.Add(new string[0]);
                     else while (rows.Count < r - 1) rows.Add(new string[0]);
                     var cells = new List<string>();
+                    if (row.GetAttribute("hidden") == "1" || row.GetAttribute("hidden") == "true") { rows.Add(new string[0]); continue; }
                     foreach (XmlElement c in row.GetElementsByTagName("c", "*"))
                     {
                         int col = ColIndex(c.GetAttribute("r"));
@@ -474,7 +483,7 @@ namespace List2DiGiCo
                         if (t == "s" && vn.Count > 0) v = int.TryParse(vn[0].InnerText, out si) && si >= 0 && si < shared.Count ? shared[si] : "";
                         else if (t == "inlineStr") v = Text(c);
                         else if (vn.Count > 0) v = vn[0].InnerText;
-                        cells.Add(v.Trim());
+                        cells.Add(hiddenCols.Contains(cells.Count) ? "" : v.Trim());
                     }
                     rows.Add(cells.ToArray());
                 }
