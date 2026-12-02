@@ -482,6 +482,7 @@ namespace List2DiGiCo
                         int si;
                         if (t == "s" && vn.Count > 0) v = int.TryParse(vn[0].InnerText, out si) && si >= 0 && si < shared.Count ? shared[si] : "";
                         else if (t == "inlineStr") v = Text(c);
+                        else if (t == "e") v = "";     // a formula error (#N/A from a VLOOKUP, #REF!) is no value
                         else if (vn.Count > 0) v = vn[0].InnerText;
                         cells.Add(hiddenCols.Contains(cells.Count) ? "" : v.Trim());
                     }
@@ -535,7 +536,8 @@ namespace List2DiGiCo
     public static class ListParser
     {
         // a line break inside a cell (Excel Alt+Enter, a quoted CSV field) reads as a space: names are one line on the console
-        static string Cell(string[] r, int i) { return i >= 0 && i < r.Length ? Regex.Replace((r[i] ?? "").Trim(), @"\s*[\r\n]+\s*", " ") : ""; }
+        // a spreadsheet formula error saved into a CSV ("#N/A" from a VLOOKUP) is no value
+        static string Cell(string[] r, int i) { var v = i >= 0 && i < r.Length ? Regex.Replace((r[i] ?? "").Trim(), @"\s*[\r\n]+\s*", " ") : ""; return Regex.IsMatch(v, @"^#(N/A|REF!|VALUE!|DIV/0!|NAME\?|NULL!|NUM!)$") ? "" : v; }
 
         /// <summary>At least half the filled cells of the column are bare numbers ("12", "12."); true for an empty column (keeps the old layout).</summary>
         static bool MostlyNumbers(List<string[]> rows, int col)
