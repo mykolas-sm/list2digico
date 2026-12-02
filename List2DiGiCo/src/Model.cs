@@ -616,8 +616,8 @@ namespace List2DiGiCo
             Match m;
             if ((m = Regex.Match(t, @"^(?:local|loc|lcl|l)\s*(?:in)?\s*(\d{1,3})$")).Success) { rack = 0; return int.TryParse(m.Groups[1].Value, out n) && n > 0; }
             if ((m = Regex.Match(t, @"^(\d)\s*sd\s*(\d{1,3})$")).Success) { rack = int.Parse(m.Groups[1].Value); return int.TryParse(m.Groups[2].Value, out n) && n > 0; }
-            // "SD2-5", "Rack 2 In 5", "Stage 1/7", "Stagebox 2 Ch 5"
-            if ((m = Regex.Match(t, @"^(?:sd|rack|r|box|sb|d2|stage ?box|stage)\s*(\d)\s*(?:[-./:]|\s(?:in|ch|input)\b)\s*(\d{1,3})$")).Success || (m = Regex.Match(t, @"^(\d)\s*[-./:]\s*(\d{1,3})$")).Success)
+            // "SD2-5", "Rack 2 In 5", "Stage 1/7", "Stagebox 2 Ch 5", "SD 2 5"
+            if ((m = Regex.Match(t, @"^(?:sd|rack|r|box|sb|d2|stage ?box|stage)\s*(\d)\s*(?:[-./:]|\s(?:(?:in|ch|input)\b)?)\s*(\d{1,3})$")).Success || (m = Regex.Match(t, @"^(\d)\s*[-./:]\s*(\d{1,3})$")).Success)
             { rack = int.Parse(m.Groups[1].Value); return int.TryParse(m.Groups[2].Value, out n) && n > 0; }
             if ((m = Regex.Match(t, @"^(?:sd|rack|r|box|sb|stage ?box|stage)\s*#?\s*(\d{1,3})$")).Success) return int.TryParse(m.Groups[1].Value, out n) && n > 0;
             rack = -1;   // a bare number: counted from the rack auto patch starts at
@@ -636,13 +636,13 @@ namespace List2DiGiCo
             return Math.Max(after, used.Count == 0 ? 0 : used.Max()) + 1;   // all 128 taken: the rest overflow and the app flags them
         }
 
-        /// <param name="cols">column override {channel, name, mic, notes} chosen by the user; null = from the header</param>
-        /// <param name="renumber">auto-enumerate: channels 1, 2, 3… in list order, whatever the channel column says (addresses there still patch)</param>
         /// <summary>Section label text: capitals ("DRUMS", "IEM MIXES") or a known group word ("Drums", "Vocals"); a forgotten number on a real name is not one.</summary>
         static bool IsLabel(string s)
         {
             return Regex.IsMatch(s, @"^[^a-z0-9]*[A-Z][^a-z0-9]*$") || Regex.IsMatch(Library.Norm(s), @"^(drums?|percussion|perc|bass|guitars?|keys|keyboards?|vocals?|vox|brass|horns|strings|fx|effects|returns?|playback|wireless|rf|iems?|in ears?|wedges?|monitors?|sidefills?|misc|spares?)$");
         }
+        /// <param name="cols">column override {channel, name, mic, notes} chosen by the user; null = from the header</param>
+        /// <param name="renumber">auto-enumerate: channels 1, 2, 3… in list order, whatever the channel column says (addresses there still patch)</param>
 
         public static List<InputRow> ParseInputs(List<string[]> rows, int[] cols = null, bool renumber = false)
         {
