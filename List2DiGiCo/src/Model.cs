@@ -362,7 +362,10 @@ namespace List2DiGiCo
                     var relMap = new Dictionary<string, string>();
                     foreach (XmlElement r in LoadXml(rels).GetElementsByTagName("Relationship", "*"))
                         relMap[r.GetAttribute("Id")] = r.GetAttribute("Target");
-                    foreach (XmlElement s in LoadXml(wb).GetElementsByTagName("sheet", "*"))
+                    var all = LoadXml(wb).GetElementsByTagName("sheet", "*").Cast<XmlElement>().ToList();
+                    // a hidden sheet (lookup lists for drop-downs, an old version of the list) is not part of the list
+                    if (all.Any(s => !Hidden(s))) all = all.Where(s => !Hidden(s)).ToList();
+                    foreach (XmlElement s in all)
                     {
                         string rid = s.GetAttribute("id", "http://schemas.openxmlformats.org/officeDocument/2006/relationships"), t;
                         if (relMap.TryGetValue(rid, out t))
@@ -381,18 +384,24 @@ namespace List2DiGiCo
             return res;
         }
 
+        static bool Hidden(XmlElement sheet) { var st = sheet.GetAttribute("state"); return st == "hidden" || st == "veryHidden"; }
+
         static List<string> SharedStrings(ZipArchive zip)
         {
             var shared = new List<string>();
             var ss = zip.GetEntry("xl/sharedStrings.xml");
             if (ss != null)
-                foreach (XmlNode si in LoadXml(ss).GetElementsByTagName("si", "*"))
-                {
-                    var sb = new StringBuilder();
-                    foreach (XmlNode t in ((XmlElement)si).GetElementsByTagName("t", "*")) sb.Append(t.InnerText);
-                    shared.Add(sb.ToString());
-                }
+                foreach (XmlNode si in LoadXml(ss).GetElementsByTagName("si", "*")) shared.Add(Text((XmlElement)si));
             return shared;
+        }
+
+        /// <summary>The text runs of a string item, without the phonetic reading (rPh) a Japanese Excel adds to each name.</summary>
+        static string Text(XmlElement si)
+        {
+            var sb = new StringBuilder();
+            foreach (XmlNode t in si.GetElementsByTagName("t", "*"))
+                if (t.ParentNode == null || t.ParentNode.LocalName != "rPh") sb.Append(t.InnerText);
+            return sb.ToString();
         }
 
         static List<string[]> ReadSheet(ZipArchiveEntry sheet, List<string> shared)
@@ -418,7 +427,7 @@ namespace List2DiGiCo
                         var vn = c.GetElementsByTagName("v", "*");
                         int si;
                         if (t == "s" && vn.Count > 0) v = int.TryParse(vn[0].InnerText, out si) && si >= 0 && si < shared.Count ? shared[si] : "";
-                        else if (t == "inlineStr") v = c.InnerText;
+                        else if (t == "inlineStr") v = Text(c);
                         else if (vn.Count > 0) v = vn[0].InnerText;
                         cells.Add(v.Trim());
                     }

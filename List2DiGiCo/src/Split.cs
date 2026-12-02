@@ -48,6 +48,9 @@ namespace List2DiGiCo
             foreach (var sh in sheets)
             {
                 var n = Library.Norm(sh.Key);
+                // a later tab that is clearly not a list (contacts, stage plot, hospitality) and has no list header: its rows are not channels
+                if (sh.Key != sheets[0].Key && Regex.IsMatch(n, @"contact|plot|hospital|cater|crew|schedul|travel|note|info|light|video|power")
+                    && !sh.Value.Any(r => Classify(r) != Kind.None)) continue;
                 Kind def = Regex.IsMatch(n, @"out|mon|iem|aux|mix|wedge") ? Kind.Out : Kind.In;
                 SplitRows(sh.Value, def, res);
             }
