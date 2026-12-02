@@ -42,6 +42,7 @@ static class Regression
                 if (update) File.Delete(g);
             }
         if (!XlsxRoundTrip()) changed++;
+        if (!PortsCheck(template)) changed++;
         Console.WriteLine(same + " unchanged, " + changed + " changed, " + added + " new" + (update ? " - golden files updated" : ""));
         return update || changed + added == 0 ? 0 : 1;
     }
@@ -69,6 +70,41 @@ static class Regression
         }
         catch (Exception ex) { Console.WriteLine("FAIL xlsx round trip: " + ex.Message); return false; }
         finally { if (File.Exists(tmp)) File.Delete(tmp); }
+    }
+
+    /// <summary>A Build page layout on an SD MiniRack port names its sockets and fills its slots; at 96 kHz MADI racks move to two-port pairs.</summary>
+    static bool PortsCheck(string template)
+    {
+        var bad = new List<string>();
+        var dir = Path.Combine(Path.GetTempPath(), "l2dg-regression-" + Guid.NewGuid().ToString("N"));
+        var tmp = dir + ".ses";
+        try
+        {
+            Directory.CreateDirectory(dir);
+            File.WriteAllLines(Path.Combine(dir, "racks.txt"), new[] { "Mini | SD-MiNi Rack | Mic / line in; Mic / line in; Line out; AES out" });
+            var rl = RackLibrary.Load(dir);
+            var io = rl.Io(rl.Rack("Mini"));
+            var s = Q3Session.Load(template);
+            if (!s.SetPort(1, "SD MiniRack", "MADI 1", null, null)) bad.Add("SetPort MiniRack refused");
+            s.ConformRack(1, false, io.In, null); s.ConformRack(1, true, io.Out, null);
+            s.Save(tmp);
+            var t = Q3Session.Load(tmp);
+            var ins = t.Sockets(false).Where(x => x.Name.StartsWith("1:")).Select(x => x.Name).ToList();
+            var outs = t.Sockets(true).Where(x => x.Name.StartsWith("1:")).Select(x => x.Name).ToList();
+            if (t.PortDeviceName(1) != "SD MiniRack") bad.Add("device " + t.PortDeviceName(1));
+            if (ins.Count != 16 || ins[15] != "1:Mic 16") bad.Add("inputs " + ins.Count + " " + ins.LastOrDefault());
+            if (outs.Count != 16 || !outs.Contains("1:Line out 8") || !outs.Contains("1:AES out 8")) bad.Add("outputs " + string.Join(",", outs));
+            if (!t.RackCards(1, false).Take(2).All(c => c == 0x16) || t.RackCards(1, true)[0] != 0x01 || t.RackCards(1, true)[1] != 0x03) bad.Add("slot codes");
+            if (!Q3Ports.Takes(Q3Ports.Device("SD MiniRack"), "SD-MiNi Rack") || Q3Ports.Takes(Q3Ports.Device("SD Rack"), "SD-Nano Rack") || !Q3Ports.Takes(Q3Ports.Device("SD Rack"), "My rack") || Q3Ports.Takes(Q3Ports.Device("DMI Dante"), "SD-Rack"))
+                bad.Add("Takes");
+        }
+        catch (Exception ex) { bad.Add(ex.GetType().Name + ": " + ex.Message); }
+        finally { if (File.Exists(tmp)) File.Delete(tmp); if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+        var moved = string.Join(",", Q3Ports.To96(new[] { "", "MADI 1", "MADI 2", "Opto 1.11", "MADI 4", "MADI 5R" }));
+        if (moved != ",MADI 1R,MADI 3R,Opto 1.11,MADI 4,MADI 5R") bad.Add("To96: " + moved);
+        if (Q3Ports.Connections(96000).Any(c => c.StartsWith("MADI") && !c.EndsWith("R")) || Q3Ports.Allowed("MADI 2", 96000) || !Q3Ports.Allowed("MADI 2", 48000)) bad.Add("96 kHz connections");
+        foreach (var b in bad) Console.WriteLine("DIFF ports: " + b);
+        return bad.Count == 0;
     }
 
     static string FindTests()

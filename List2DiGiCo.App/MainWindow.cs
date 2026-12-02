@@ -1645,6 +1645,16 @@ namespace List2DiGiCo.App
             _plan = d.Plan;
             _title = d.SessionTitle;
             _rate = d.SampleRate;
+            string portNote = "";
+            if (_rate == 96000 && _racks.Any(r => r.Rack != "0" && !Q3Ports.Allowed(r.Connection, 96000) && Q3Ports.Uses(r.Connection).Count > 0))
+            {
+                // 96 kHz: each MADI rack takes two MADI ports, as in Audio I/O
+                var moved = Q3Ports.To96(_racks.Select(r => r.Connection).ToList());
+                for (int i = 0; i < _racks.Count; i++) if (_racks[i].Rack != "0") _racks[i].Connection = moved[i];
+                var stuck = _racks.Where(r => r.Rack != "0" && !Q3Ports.Allowed(r.Connection, 96000) && Q3Ports.Uses(r.Connection).Count > 0).Select(AudioIoDialog.PortName).ToList();
+                portNote = " MADI racks now take two ports each (96 kHz)" + (stuck.Count > 0 ? "; no free MADI pair for " + string.Join(", ", stuck) + ": see Audio I/O." : ".");
+                TemplateChanged();
+            }
             if (d.AuxSendsPre.HasValue) _pre.IsChecked = d.AuxSendsPre.Value;
             var snap = SnapshotMix();
             bool chs = ApplyChannels(d.Channels), auxes = ApplyAuxes(d.Auxes);
@@ -1652,7 +1662,7 @@ namespace List2DiGiCo.App
             if (auxes) RebuildOutputRows();
             if (chs || auxes) { BuildMixFromSnapshot(snap, false); BuildPatch(); }
             UpdateSummary();
-            Status("Session structure updated." + (chs || auxes ? " Existing monitor mixes preserved." : ""));
+            Status("Session structure updated." + (chs || auxes ? " Existing monitor mixes preserved." : "") + portNote);
         }
 
         /// <summary>Inputs by channel position for the Session Structure order list (gaps = empty channels; rows without a usable number go last).</summary>
@@ -1780,6 +1790,9 @@ namespace List2DiGiCo.App
                 var portLog = new StringBuilder();
                 ApplyPorts(s, racks, portLog);
                 ConformBuiltRacks(s, null, racks);
+                if ((opt.SampleRate > 0 ? opt.SampleRate : s.SampleRate) == 96000)
+                    foreach (var r in racks.Where(x => x.Used && x.Rack != "0" && !Q3Ports.Allowed(x.Connection, 96000) && Q3Ports.Uses(x.Connection).Count > 0))
+                        portLog.AppendLine("Port " + r.Rack + ": " + r.Connection + " carries only 32 channels at 96 kHz. A MADI rack needs a pair (MADI 1R, 3R or 5R): change it in Audio I/O.");
                 List<string> l;
                 try { l = ShowfileWriter.Apply(s, plan, data.Inputs, data.Outputs, sends, opt, data.Groups, data.Matrix); l.InsertRange(0, portLog.ToString().Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries)); }
                 catch (Exception ex) when (ex is InvalidDataException || ex is ArgumentException || ex is IndexOutOfRangeException)

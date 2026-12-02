@@ -39,7 +39,8 @@ namespace List2DiGiCo.App
                 int n;
                 if (!r.Used || string.IsNullOrEmpty(r.Box) || !int.TryParse(r.Rack, out n) || n < 1) continue;
                 var dev = s.PortDeviceName(n);
-                if (dev != null && dev != "SD Rack") continue;   // other devices have fixed cards
+                var pd = dev == null ? null : Q3Ports.Device(dev);
+                if (pd != null && pd.Dmi) continue;   // DMI cards have fixed I/O; racks take a layout of their model
                 var b = rl.Rack(r.Box);
                 if (b == null) continue;
                 var io = rl.Io(b);
@@ -60,7 +61,7 @@ namespace List2DiGiCo.App
                 {
                     var io = rl.Io(r);
                     lib.Boxes.RemoveAll(b => string.Equals(b.Name, r.Name, StringComparison.OrdinalIgnoreCase));
-                    lib.Boxes.Add(new StageboxType { Name = r.Name, Inputs = io.InCount, Outputs = io.OutCount, Kinds = io.Counts() });
+                    lib.Boxes.Add(new StageboxType { Name = r.Name, Inputs = io.InCount, Outputs = io.OutCount, Kinds = io.Counts(), Model = r.Model });
                 }
             }
             catch (Exception) { }   // a broken racks.txt only hides the built stageboxes; the Build screen shows the error

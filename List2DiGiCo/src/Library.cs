@@ -37,6 +37,7 @@ namespace List2DiGiCo
         public string Name;
         public int Inputs, Outputs;
         public Dictionary<string, int> Kinds;      // built stageboxes: "in:Mic" -> 48 ...; null = only the totals are known
+        public string Model;                       // built stageboxes: the Build page rack model ("SD-MiNi Rack")
         public override string ToString() { return Name + "  (" + Inputs + " in / " + Outputs + " out)"; }
     }
 

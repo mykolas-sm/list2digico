@@ -51,6 +51,7 @@ namespace List2DiGiCo.App
     {
         public List<RackSetup> Result { get; private set; }
         public bool Pulse { get; private set; }
+        public int Rate { get; private set; }   // 48000 / 96000
         readonly List<RackSetup> _racks;
         readonly Dictionary<int, string> _tplDev = new Dictionary<int, string>();
         Library _lib;
@@ -63,11 +64,11 @@ namespace List2DiGiCo.App
         static readonly double[] W = { 70, 170, 150, 120, 230, 76, 84, 116 };
         const double Gap = 10, H = 36;
 
-        public AudioIoDialog(Q3Session tpl, List<RackSetup> current, Library lib, Func<Window, string, Task<Library>> editBoxes, bool pulse)
+        public AudioIoDialog(Q3Session tpl, List<RackSetup> current, Library lib, Func<Window, string, Task<Library>> editBoxes, bool pulse, int rate)
             : base("Audio I/O", 1210, 780)
         {
             _lib = lib; _editBoxes = editBoxes;
-            Pulse = pulse;
+            Pulse = pulse; Rate = rate == 96000 ? 96000 : 48000;
             Background = Ui.Bg;
             int ports = tpl.PortCount;
             for (int p = 1; p <= ports; p++) _tplDev[p] = tpl.PortDeviceName(p) ?? "";
@@ -104,17 +105,40 @@ namespace List2DiGiCo.App
             ToolTip.SetTip(pls, "Quantum 338 with the Pulse extension: 156 inputs, 72 aux/group busses. Other consoles can't load it");
             var consoleRow = Ui.Row(12, Ui.Row(6, std, pls), consoleInfo);
 
+            var k48 = Ui.Toggle("48 kHz");
+            var k96 = Ui.Toggle("96 kHz");
+            var rateInfo = new TextBlock { FontSize = 12.5, Foreground = Ui.Dim, TextWrapping = TextWrapping.Wrap, MaxWidth = 640, VerticalAlignment = VerticalAlignment.Center };
+            Action showRate = () =>
+            {
+                k48.IsChecked = Rate == 48000; k96.IsChecked = Rate == 96000;
+                rateInfo.Text = Rate == 96000 ? "Each MADI rack takes two MADI ports, in and out on each (MADI 1R = ports 1 and 2), so up to three MADI racks. Optocore and DMI are the same as at 48 kHz."
+                                              : "Each MADI rack takes one MADI port (in and out); an R pair takes two.";
+            };
+            k48.Click += (s, e) => { Rate = 48000; showRate(); Rebuild(); };
+            k96.Click += (s, e) =>
+            {
+                Rate = 96000;
+                var ps = Ports.ToList();
+                var moved = Q3Ports.To96(ps.Select(p => p.Connection).ToList());
+                for (int i = 0; i < ps.Count; i++) ps[i].Connection = moved[i];
+                showRate(); Rebuild();
+            };
+            showRate();
+            ToolTip.SetTip(k48, "48 kHz session: a MADI link carries 64 channels");
+            ToolTip.SetTip(k96, "96 kHz session: a MADI link carries 32 channels, so each MADI rack needs two. Same switch as 48/96 kHz in Session Structure");
+            var rateRow = Ui.Row(12, Ui.Row(6, k48, k96), rateInfo);
+
             var intro = new TextBlock
             {
                 Text = "Like Setup → Audio I/O on the console. Add a port for every stagebox or DMI card, in the order you want them on the desk. " +
-                       "An SD Rack takes the cards of a stagebox you built; other devices have fixed cards. Only ports in use are patched.",
+                       "A rack takes a layout you built on the Build page for its model (SD-Rack, SD-MiNi, SD-Nano, D-Rack…); DMI cards have fixed I/O. Only ports in use are patched.",
                 TextWrapping = TextWrapping.Wrap, Foreground = Ui.Dim, FontSize = 12.5, MaxWidth = 1080, HorizontalAlignment = HorizontalAlignment.Left
             };
             Rebuild();
-            var inner = Ui.Col(12, Ui.Text("Console", "label"), consoleRow, new Border { Height = 6 }, Ui.Text("Ports", "label"), intro, _list);
+            var inner = Ui.Col(12, Ui.Text("Console", "label"), consoleRow, new Border { Height = 6 }, Ui.Text("Sample rate", "label"), rateRow, new Border { Height = 6 }, Ui.Text("Ports", "label"), intro, _list);
             inner.Margin = new Thickness(22, 18);
             var body = new ScrollViewer { Content = inner, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto };
-            var build = Ui.Key("Build stageboxes…", () => EditBoxes(null), "Opens the stagebox builder: rack models and the card in each slot. A built stagebox can be picked for any SD Rack port");
+            var build = Ui.Key("Build stageboxes…", () => EditBoxes(null), "Opens the stagebox builder: rack models and the card in each slot. A built layout can be picked for any port of the same rack model (SD-Rack, SD-MiNi, SD-Nano, D-Rack…)");
             _apply = Ui.Key("Apply", () => { Renumber(); Result = _racks; Close(true); }, "Use these ports for the project", "lav");
             var foot = Footer(_problem, build, new Border { Width = 40 }, Ui.Key("Cancel", () => Close(false), "Close without changing the ports"), _apply);
             Content = Ui.Dock(null, body, foot);
@@ -149,7 +173,7 @@ namespace List2DiGiCo.App
         string FreeConnection(PortDevice d, RackSetup self)
         {
             var taken = new HashSet<string>(Ports.Where(x => x != self).SelectMany(x => Q3Ports.Uses(x.Connection)), StringComparer.OrdinalIgnoreCase);
-            return Q3Ports.Connections().FirstOrDefault(c => Q3Ports.Fits(d, c) && !Q3Ports.Uses(c).Any(taken.Contains));
+            return Q3Ports.Connections(Rate).FirstOrDefault(c => Q3Ports.Fits(d, c) && !Q3Ports.Uses(c).Any(taken.Contains));
         }
 
         void AddPort()
@@ -177,7 +201,7 @@ namespace List2DiGiCo.App
             if (lib == null) return;
             _lib = lib;
             var made = _lib.Boxes.LastOrDefault(b => b.Kinds != null && !before.Contains(b.Name));
-            if (r != null && made != null && (r.Box.Length == 0 || !_lib.Boxes.Any(b => b.Name == r.Box))) r.Box = made.Name;
+            if (r != null && made != null && Q3Ports.Takes(Q3Ports.Device(r.Device), made.Model) && (r.Box.Length == 0 || !_lib.Boxes.Any(b => b.Name == r.Box))) r.Box = made.Name;
             Rebuild();
         }
 
@@ -190,6 +214,7 @@ namespace List2DiGiCo.App
             {
                 var dev = Q3Ports.Device(r.Device);
                 if (dev != null && !Q3Ports.Fits(dev, r.Connection)) bad.Add(PortName(r) + ": a " + dev.Name + " can't use " + r.Connection + ".");
+                else if (!Q3Ports.Allowed(r.Connection, Rate) && Q3Ports.Uses(r.Connection).Count > 0) bad.Add(PortName(r) + ": at 96 kHz a MADI rack takes two ports (in and out on each); pick MADI 1R, 3R or 5R.");
                 foreach (var u in Q3Ports.Uses(r.Connection))
                 {
                     string other;
@@ -267,16 +292,17 @@ namespace List2DiGiCo.App
                 if (dev == null) devices.Insert(0, r.Device);
                 var devBox = Sized(new ComboBox { ItemsSource = devices, Height = H, VerticalContentAlignment = VerticalAlignment.Center, SelectedIndex = Math.Max(0, devices.IndexOf(dev != null ? dev.Name : r.Device)) }, 2);
                 ToolTip.SetTip(devBox, "Device Type in Audio I/O: a stagebox (SD Rack, D-Rack, MQ-Rack…) on MADI or Optocore, or a DMI card in the console (Dante, AES, ADC…). Changing it gives the port that device's cards");
-                var conns = Q3Ports.Connections().Where(c => dev == null || Q3Ports.Fits(dev, c)).ToList();
+                var conns = Q3Ports.Connections(Rate).Where(c => dev == null || Q3Ports.Fits(dev, c)).ToList();
                 if (!conns.Contains(r.Connection)) conns.Insert(0, r.Connection);
                 var connBox = Sized(new ComboBox { ItemsSource = conns, Height = H, VerticalContentAlignment = VerticalAlignment.Center, SelectedIndex = Math.Max(0, conns.IndexOf(r.Connection)) }, 3);
-                ToolTip.SetTip(connBox, "Connection in Audio I/O: a MADI port (R = redundant pair, uses two ports), a DMI card slot, or an Optocore loop.ID. Each can be used by one port only");
+                ToolTip.SetTip(connBox, "Connection in Audio I/O: a MADI port (R = a pair, uses two ports; at 96 kHz every MADI rack takes a pair), a DMI card slot, or an Optocore loop.ID. Each can be used by one port only");
                 devBox.SelectionChanged += (s, e) =>
                 {
                     var nd = Q3Ports.Device(devBox.SelectedItem as string);
                     if (nd == null || string.Equals(nd.Name, r.Device, StringComparison.OrdinalIgnoreCase)) return;
                     r.Device = nd.Name;
-                    if (!nd.SdCards) r.Box = "";
+                    var nb = _lib.Boxes.FirstOrDefault(b => b.Kinds != null && b.Name == r.Box);
+                    if (nb != null && !Q3Ports.Takes(nd, nb.Model)) r.Box = "";
                     if (!Q3Ports.Fits(nd, r.Connection)) r.Connection = FreeConnection(nd, r) ?? r.Connection;
                     Rebuild();
                 };
@@ -290,14 +316,14 @@ namespace List2DiGiCo.App
                 };
                 devCell = devBox; connCell = connBox;
 
-                if (dev != null && dev.SdCards)
+                if (dev != null && !dev.Dmi && dev.Model != null)
                 {
-                    var boxes = _lib.Boxes.Where(b => b.Kinds != null).ToList();
+                    var boxes = _lib.Boxes.Where(b => b.Kinds != null && (Q3Ports.Takes(dev, b.Model) || b.Name == r.Box)).ToList();
                     built = boxes.FirstOrDefault(b => b.Name == r.Box);
-                    var items = new List<string> { KeepsTemplateCards(r) ?"Cards as in the template" : "Default SD Rack cards" };
+                    var items = new List<string> { KeepsTemplateCards(r) ? "Cards as in the template" : dev.SdCards ? "Default SD Rack cards" : dev.In.Length + dev.Out.Length > 0 ? "Built-in cards" : "No layout (console reads it)" };
                     items.AddRange(boxes.Select(b => b.Name + "   " + b.Inputs + " in / " + b.Outputs + " out"));
                     var box = Sized(new ComboBox { ItemsSource = items, Height = H, VerticalContentAlignment = VerticalAlignment.Center, SelectedIndex = built == null ? 0 : boxes.IndexOf(built) + 1 }, 4);
-                    ToolTip.SetTip(box, "Which cards the SD Rack has: a stagebox you built (its cards and socket names go into the showfile), or the default/template cards");
+                    ToolTip.SetTip(box, "Which cards the " + dev.Name + " has: a " + dev.Model + " layout you built on the Build page (its cards and socket names go into the showfile), or the default/template cards");
                     box.SelectionChanged += (s, e) =>
                     {
                         r.Box = box.SelectedIndex <= 0 ? "" : boxes[box.SelectedIndex - 1].Name;
@@ -400,7 +426,8 @@ namespace List2DiGiCo.App
                 var r = _racks.FirstOrDefault(x => x.Rack == rack);
                 if (r == null) return true;
                 if (!r.Used) return false;
-                var built = _lib == null || !string.Equals(r.Device.Length > 0 ? r.Device : "SD Rack", "SD Rack", StringComparison.OrdinalIgnoreCase) ? null : _lib.Boxes.FirstOrDefault(b => b.Kinds != null && b.Name == r.Box);
+                var rd = Q3Ports.Device(r.Device.Length > 0 ? r.Device : "SD Rack");
+                var built = _lib == null || rd == null || rd.Dmi ? null : _lib.Boxes.FirstOrDefault(b => b.Kinds != null && b.Name == r.Box);
                 int k;
                 return built == null || (built.Kinds.TryGetValue((isOut ? "out:" : "in:") + kind, out k) && n <= k);
             };
@@ -411,13 +438,13 @@ namespace List2DiGiCo.App
         }
 
         /// <summary>Opens Audio I/O on a template; returns the new setup and console, or null when cancelled.</summary>
-        async Task<AudioIoDialog> AskAudioIo(string template, List<RackSetup> racks, bool pulse)
+        async Task<AudioIoDialog> AskAudioIo(string template, List<RackSetup> racks, bool pulse, int rate)
         {
             Q3Session tpl;
             try { tpl = Q3Session.Load(template); }
             catch (Exception ex) { await Error(ex); return null; }
             if (_lib == null) ReloadLib();
-            var d = new AudioIoDialog(tpl, racks, _lib, EditStageboxes, pulse);
+            var d = new AudioIoDialog(tpl, racks, _lib, EditStageboxes, pulse, rate);
             return await d.ShowDialog<bool>(this) && d.Result != null ? d : null;
         }
 
@@ -443,12 +470,14 @@ namespace List2DiGiCo.App
 
         async void EditAudioIo()
         {
-            var d = await AskAudioIo(_templatePath, _racks, SessionPlan.Pulse);
+            var d = await AskAudioIo(_templatePath, _racks, SessionPlan.Pulse, Rate());
             if (d == null) return;
             _racks = d.Result;
             SessionPlan.Pulse = d.Pulse;
+            _rate = d.Rate;
             TemplateChanged();
-            Status(PortsSummary(_racks, d.Pulse) + ". Socket lists and auto patch use only the ports in use.");
+            UpdateSummary();
+            Status(PortsSummary(_racks, d.Pulse) + ", " + d.Rate / 1000 + " kHz. Socket lists and auto patch use only the ports in use.");
         }
 
         static string PortsSummary(List<RackSetup> racks, bool pulse)

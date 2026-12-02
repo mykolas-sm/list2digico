@@ -54,7 +54,12 @@ namespace List2DiGiCo
             }
             byte type = (byte)((outputs ? 0x4E : 0x1C) + rack);
             var socks = Objects.Where(o => o.Type == type && o.Blocks.Count > 0).OrderBy(o => o.Index).ToList();
-            for (int s = 0; s < RackSideSlots; s++) Data[p + 6 + 6 * ((outputs ? RackSideSlots : 0) + s)] = codes[s];
+            for (int s = 0; s < RackSideSlots; s++)
+            {
+                int e = p + 4 + 6 * ((outputs ? RackSideSlots : 0) + s);   // slot entry: [80 = no slot here][ff][card code]...
+                if (codes[s] != 0) { Data[e] = 0; Data[e + 1] = 0; }       // a MiniRack / NanoRack slot the layout fills
+                Data[e + 2] = codes[s];
+            }
             var seen = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             var groups = new string[RackSideSlots];
             for (int i = 0; i < socks.Count && i < kinds.Count; i++)

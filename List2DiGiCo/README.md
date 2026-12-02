@@ -45,7 +45,7 @@ The command-line core (C# 5, built with the compiler that ships with Windows, no
 ## Start screen
 
 The app opens on a start screen (the UI is named **List2DiGiCo**). **Home** at the bottom of the left rail brings it back.
-- **New project**: a name, the console (the built-in Quantum3 session, or one of your showfiles as the template), the band's list (PDF, Excel, CSV or a `.ses`) and a folder.
+- **New project**: a name, the console, the sample rate (48 / 96 kHz), the session (the built-in Quantum3 one, or one of your showfiles as the template), the band's list (PDF, Excel, CSV or a `.ses`) and a folder.
   **Create project** imports the list and saves `<folder>\<name>.l2dg` right away. You can also start empty, or drop a list anywhere on the start screen.
 - **Open project**: recent projects on the left (click to open, ✕ to remove one from the list), or open a `.l2dg` / `.ses` from disk.
 - **Build**: the databases every project uses.
@@ -82,6 +82,9 @@ The app opens on a start screen (the UI is named **List2DiGiCo**). **Home** at t
    Mix levels: mouse wheel or drag up / down on a level, double-click to type, right-click for off / 0 dB. Instrument families fold into one row that trims the whole family.
 4. **Patch → Stageboxes…**: name each rack, set its stagebox type and the sockets in use (like Audio I/O on the console). Socket lists and auto patch follow it.
    Choosing a stagebox you built writes its cards and socket names into the showfile. For example, 7 line-out cards give "1:Line out 1..56".
+   Each port offers the layouts built for its rack model (SD-Rack, SD-MiNi, SD-Nano, D-Rack, D2-Rack, MQ-Rack); DMI cards have fixed I/O.
+   At 96 kHz a MADI link carries 32 channels, so each MADI rack takes two MADI ports (MADI 1R = 1 and 2, 3R, 5R). Switching to 96 kHz
+   (here, on New project or in Structure) moves single-port MADI racks to a free pair.
    Long dropdowns (sockets, mixes) are grouped by rack and kind. The current value's group opens first, and typing searches all of them.
 5. **Groups / Matrix**: as needed. **Routed into** sends a group into another group (loops are refused).
    On **Mixes**, each level cube is coloured by its level: grey (off / -60) through green (0 dB) to red (+10).
@@ -123,6 +126,7 @@ The template is `templates\default.ses` (a Quantum 338 session, software v22). *
 - **Stageboxes** chooses among the racks the template session has (Local and racks 1–3 in the built-in one); it does not add racks to the file.
   A built stagebox sets the cards and socket names of a rack that is already there (checked in Quantum3 offline).
   On a console, a real rack with other cards may be re-conformed to the hardware it detects.
+  On an SD MiniRack / NanoRack the layout names the sockets (so they can be patched) and fills its card slots; that slot write is not checked in Quantum3 offline yet, and the console re-reads the cards when the rack connects.
 - **Group → group routing** is written to the file but has not been checked in Quantum3 yet.
 - Scanned (image-only) PDFs have no text to read. Export the list from Excel or Sheets instead.
 - macOS: the app is Avalonia and the core is plain C#. A Mac build is planned but not started.

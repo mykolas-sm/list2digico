@@ -360,6 +360,11 @@ namespace List2DiGiCo.App
             if (listFile != null) name.Text = Path.GetFileNameWithoutExtension(listFile);
 
             bool pulse = SessionPlan.Pulse; List<RackSetup> racks = null; string racksFor = null;
+            int rate = 48000;
+            var k48 = Ui.Toggle("48 kHz");
+            var k96 = Ui.Toggle("96 kHz");
+            ToolTip.SetTip(k96, "96 kHz session: a MADI link carries 32 channels, so each MADI rack takes two MADI ports (in and out on each). Changeable later in Session Structure and Audio I/O");
+            ToolTip.SetTip(k48, "48 kHz session: each MADI rack takes one MADI port (in and out)");
             var std = Ui.Toggle("Quantum 338");
             var pls = Ui.Toggle("Quantum 338 Pulse");
             ToolTip.SetTip(pls, "The Pulse upgrade: 156 input channels, 72 aux/group busses. The showfile then loads only on a console with the Pulse extension");
@@ -405,8 +410,13 @@ namespace List2DiGiCo.App
                 else if (template != null) tplText.Text = template;
                 else tplText.Text = "The default Quantum3 session (software v22). The channel and bus count follow the list.";
                 var eff = ses ? list : template ?? Paths.TemplatePath;
-                if (eff != racksFor) { racks = ses || template != null ? null : new List<RackSetup> { new RackSetup { Rack = "0" } }; racksFor = eff; if (ses) { try { pulse = Q3Session.Load(eff).Pulse; } catch (Exception) { } } }
+                if (eff != racksFor)
+                {
+                    racks = ses || template != null ? null : new List<RackSetup> { new RackSetup { Rack = "0" } }; racksFor = eff;
+                    try { var es = Q3Session.Load(eff); if (ses) pulse = es.Pulse; rate = es.SampleRate == 96000 ? 96000 : 48000; } catch (Exception) { }
+                }
                 std.IsChecked = !pulse; pls.IsChecked = pulse;
+                k48.IsChecked = rate == 48000; k96.IsChecked = rate == 96000;
                 ioText.Text = racks == null ? "Ports as in the " + (ses ? "showfile" : "session") + ". Add, remove and reorder ports here or later (Audio I/O on the Inputs page)."
                     : PortsSummary(racks, pulse) + ".";
             };
@@ -415,11 +425,18 @@ namespace List2DiGiCo.App
             listClear.Click += (s, e) => { list = null; refresh(); };
             std.Click += (s, e) => { pulse = false; refresh(); };
             pls.Click += (s, e) => { pulse = true; refresh(); };
+            k48.Click += (s, e) => { rate = 48000; refresh(); };
+            k96.Click += (s, e) =>
+            {
+                rate = 96000;
+                if (racks != null) { var moved = Q3Ports.To96(racks.Select(r => r.Connection).ToList()); for (int i = 0; i < racks.Count; i++) if (racks[i].Rack != "0") racks[i].Connection = moved[i]; }
+                refresh();
+            };
             ioKey.Click += async (s, e) =>
             {
-                var d = await AskAudioIo(racksFor, racks ?? new List<RackSetup>(), pulse);
+                var d = await AskAudioIo(racksFor, racks ?? new List<RackSetup>(), pulse, rate);
                 if (d == null) return;
-                racks = d.Result; pulse = d.Pulse;
+                racks = d.Result; pulse = d.Pulse; rate = d.Rate;
                 refresh();
             };
 
@@ -473,13 +490,14 @@ namespace List2DiGiCo.App
                 err.IsVisible = false;
                 try { Directory.CreateDirectory(Path.GetDirectoryName(t)); }
                 catch (Exception ex) { err.Text = "Can't use that folder: " + ex.Message; err.IsVisible = true; return; }
-                await CreateProject((name.Text ?? "").Trim(), template, list, t, pulse, racks);
+                await CreateProject((name.Text ?? "").Trim(), template, list, t, pulse, racks, rate);
             };
 
             var page = Page(
-                ViewHead("New project", "Name it, pick the console and its Audio I/O, add the band's list and choose where it is saved.", StartHome),
+                ViewHead("New project", "Name it, pick the console, sample rate and Audio I/O, add the band's list and choose where it is saved.", StartHome),
                 Field("Project name", name),
                 Field("Console", Ui.Row(8, std, pls), null),
+                Field("Sample rate", Ui.Row(8, k48, k96), null),
                 Field("Session", Ui.Row(8, builtIn, other), null),
                 tplText,
                 Field("Audio I/O", Ui.Col(6, ioKey, ioText), null),
@@ -490,7 +508,7 @@ namespace List2DiGiCo.App
                 err,
                 Ui.Row(8, Ui.Key("Cancel", StartHome), create));
             ((Control)page.Children[page.Children.Count - 1]).Margin = new Thickness(0, 26, 0, 0);
-            ((Control)page.Children[3]).Margin = new Thickness(0, 0, 0, 8);   // Session: its note sits right under it
+            ((Control)page.Children[4]).Margin = new Thickness(0, 0, 0, 8);   // Session: its note sits right under it
             tplText.Margin = new Thickness(0, 0, 0, 14);
             ioText.Margin = new Thickness(0);
             page.KeyDown += (s, e) => { if (e.Key == Key.Enter && Ui.CmdDown(e.KeyModifiers) && create.IsEnabled) { e.Handled = true; create.Command = null; create.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent)); } };
@@ -500,13 +518,14 @@ namespace List2DiGiCo.App
         }
 
         /// <summary>Starts from an empty project, sets the template, imports the list and saves the project file.</summary>
-        async Task CreateProject(string name, string template, string list, string path, bool pulse = false, List<RackSetup> racks = null)
+        async Task CreateProject(string name, string template, string list, string path, bool pulse = false, List<RackSetup> racks = null, int rate = 0)
         {
             if (!await MayReplaceProject(name)) return;
             if (_blankJson != null) Restore(ProjectData.FromJson(_blankJson));
             _projectPath = null; _openedShow = null; _matrixKeepPath = null; _matrixClearedPath = null;
             if (template != null && template != _templatePath) _templatePath = template;
             SessionPlan.Pulse = pulse;
+            _rate = rate;
             if (racks != null) _racks = racks.Select(r => r.Copy()).ToList();
             TemplateChanged();
             HideStart();
@@ -518,6 +537,7 @@ namespace List2DiGiCo.App
                 // a showfile list resets the console and ports to its own: the choices made here win
                 if (list.EndsWith(".ses", StringComparison.OrdinalIgnoreCase) && racks != null) { SessionPlan.Pulse = pulse; _racks = racks.Select(r => r.Copy()).ToList(); TemplateChanged(); }
                 else if (list.EndsWith(".ses", StringComparison.OrdinalIgnoreCase)) SessionPlan.Pulse = pulse;
+                if (list.EndsWith(".ses", StringComparison.OrdinalIgnoreCase)) _rate = rate;
             }
             _title = name;
             UpdateSummary();

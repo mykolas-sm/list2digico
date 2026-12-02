@@ -19,6 +19,7 @@ namespace List2DiGiCo
         public bool Dmi;                 // a DMI card: only on DMI 1 / DMI 2, the port is named after it ("Dante D1")
         public int Sockets = 56;         // socket objects a side (64 for network DMI cards)
         public string Label = "Rack";    // default port name before the connection
+        public string Model;             // the Build page rack model whose layouts fit it ("SD-MiNi Rack"); null = none
 
         public List<string> Kinds(bool outputs)
         {
@@ -42,24 +43,24 @@ namespace List2DiGiCo
 
         public static readonly PortDevice[] Devices =
         {
-            new PortDevice { Name = "SD Rack", Code = 0x02, Madi = true, Opto = true, SdCards = true,
+            new PortDevice { Name = "SD Rack", Model = "SD-Rack", Code = 0x02, Madi = true, Opto = true, SdCards = true,
                 Slots = "000016000000000016000000000016000000000016000000000016000000000016000000000016000000000000000000000001000000000001000000000001000000000001000000000001000000000003000000000003000000000000000000",
                 In = "Mic*56", Out = "Line out*40,AES out*16", About = "14 card slots: 7 input, 7 output, 8 channels each (up to 56 in / 56 out)." },
-            new PortDevice { Name = "D-Rack", Code = 0x04, Madi = true, Opto = true,
+            new PortDevice { Name = "D-Rack", Model = "D-Rack", Code = 0x04, Madi = true, Opto = true,
                 Slots = "000016000000000016000000000016000000000016000000000000000000800000000000800000000000800000000000000001000000000000000000800000000000800000000000800000000000800000000000800000000000800000000000",
                 In = "Mic*32", Out = "Line out*8", About = "32 mic/line inputs, 8 line outputs (fixed)." },
-            new PortDevice { Name = "D2-Rack", Code = 0x07, Madi = true,
+            new PortDevice { Name = "D2-Rack", Model = "D2-Rack", Code = 0x07, Madi = true,
                 Slots = "000016000000000016000000000016000000000016000000000016000000800016000000800000000000800000000000000001000000000001000000800000000000800000000000800000000000800000000000800000000000800000000000",
                 In = "Mic*48", Out = "Line out*16", About = "48 mic/line inputs, 16 line outputs (fixed). MADI only." },
-            new PortDevice { Name = "MQ-Rack", Code = 0x0B, Madi = true,
+            new PortDevice { Name = "MQ-Rack", Model = "MQ-Rack", Code = 0x0B, Madi = true,
                 Slots = "000016000000000016000000000016000000000016000000000016000000800016000000800000000000800000000000000001000000000001000000800001000000800003000000800000000000800000000000800000000000800000000000",
                 In = "Mic*48", Out = "Line out*24,AES out*8", About = "48 mic inputs, 24 line + 8 AES outputs (fixed). MADI only." },
-            new PortDevice { Name = "SD MiniRack", Code = 0x05, Madi = true, Opto = true,
+            new PortDevice { Name = "SD MiniRack", Model = "SD-MiNi Rack", Code = 0x05, Madi = true, Opto = true,
                 Slots = "000000000000800000000000800000000000800000000000800000000000800000000000800000000000800000000000000000000000800000000000800000000000800000000000800000000000800000000000800000000000800000000000",
-                About = "4 card slots. The console reads the cards when the rack is connected (Conform), so List2DiGiCo patches nothing to it." },
-            new PortDevice { Name = "SD NanoRack", Code = 0x06, Opto = true,
+                About = "4 card slots. Pick an SD-MiNi layout you built to name and patch its sockets; without one the console reads the cards when the rack is connected (Conform) and nothing is patched to it." },
+            new PortDevice { Name = "SD NanoRack", Model = "SD-Nano Rack", Code = 0x06, Opto = true,
                 Slots = "00000000000080000000000080ff0000000080ff0000000080ff0000000080ff0000000080ff0000000080ff00000000000000000000800000000000800000000000800000000000800000000000800000000000800000000000800000000000",
-                About = "2 card slots, Optocore only. The console reads the cards when the rack is connected (Conform), so List2DiGiCo patches nothing to it." },
+                About = "2 card slots, Optocore only. Pick an SD-Nano layout you built to name and patch its sockets; without one the console reads the cards when the rack is connected (Conform) and nothing is patched to it." },
             // DMI cards in the console's two DMI slots (DMI 1 / DMI 2). Network cards (Waves, Dante, Dante64, AMM, KLANG, AVB) have 64 sockets a side.
             Dmi("DMI ADC", 0x29, "Line in", 56, "000015000000800015000000800000000000800000000000800000000000800000000000800000000000800000000000000000000000800000000000800000000000800000000000800000000000800000000000800000000000800000000000", "Line in*16", "", "16 line inputs."),
             Dmi("DMI DAC", 0x2A, "Line out", 56, "000000000000800000000000800000000000800000000000800000000000800000000000800000000000800000000000000001000000800001000000800000000000800000000000800000000000800000000000800000000000800000000000", "", "Line out*16", "16 line outputs."),
@@ -82,6 +83,18 @@ namespace List2DiGiCo
         }
 
         public static PortDevice Device(string name) { return Devices.FirstOrDefault(d => string.Equals(d.Name, name, StringComparison.OrdinalIgnoreCase)); }
+        /// <summary>Whether a Build page layout of this rack model can go on the device: the same model ("SD-MiNi Rack" = SD MiniRack).
+        /// A model no device has (one the user added) fits an SD Rack, as before models were matched.</summary>
+        public static bool Takes(PortDevice d, string model)
+        {
+            if (d == null || d.Dmi || d.Model == null) return false;
+            var m = Key(model);
+            if (m == Key(d.Model)) return true;
+            return d.SdCards && !Devices.Any(x => x.Model != null && Key(x.Model) == m);
+        }
+
+        static string Key(string s) { return new string((s ?? "").Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant(); }
+
         public static PortDevice Device(byte code) { return Devices.FirstOrDefault(d => d.Code == code); }
 
         /// <summary>Every connection Quantum3 offers a port: MADI 1-6 (1R/3R/5R = a redundant pair), DMI 1-2, Optocore loop 1-2 IDs 11-24.</summary>
@@ -91,6 +104,40 @@ namespace List2DiGiCo
             for (int m = 1; m <= 6; m++) { r.Add("MADI " + m); if (m % 2 == 1) r.Add("MADI " + m + "R"); }
             r.Add("DMI 1"); r.Add("DMI 2");
             for (int l = 1; l <= 2; l++) for (int id = 11; id <= 24; id++) r.Add("Opto " + l + "." + id);
+            return r;
+        }
+
+        /// <summary>The connections a rack can take at this sample rate. At 96 kHz a MADI link carries 32 channels, so a MADI rack takes two ports
+        /// (two in, two out): only the pairs MADI 1R / 3R / 5R are offered.</summary>
+        public static List<string> Connections(int rate) { return Connections().Where(c => Allowed(c, rate)).ToList(); }
+
+        public static bool Allowed(string conn, int rate)
+        {
+            byte code, kind, index; bool red;
+            return Parse(conn, out code, out red, out kind, out index) && (rate != 96000 || kind != 2 || red);
+        }
+
+        /// <summary>A single MADI port as the 96 kHz pair it falls in ("MADI 4" -> "MADI 3R"); other connections as they are.</summary>
+        public static string At96(string conn)
+        {
+            byte code, kind, index; bool red;
+            if (!Parse(conn, out code, out red, out kind, out index) || kind != 2 || red) return conn;
+            return "MADI " + (code % 2 == 1 ? code : code - 1) + "R";
+        }
+
+        /// <summary>For 96 kHz: each single MADI port moves to a free pair, its own pair first ("MADI 4" -> "MADI 3R"). One left with no free pair stays as it is.</summary>
+        public static List<string> To96(IList<string> conns)
+        {
+            var r = conns.ToList();
+            var taken = new HashSet<string>(r.Where(c => Allowed(c, 96000)).SelectMany(Uses), StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < r.Count; i++)
+            {
+                if (Allowed(r[i], 96000) || Uses(r[i]).Count == 0) continue;
+                var c = new[] { At96(r[i]) }.Concat(Connections(96000)).FirstOrDefault(x => x.StartsWith("MADI", StringComparison.OrdinalIgnoreCase) && !Uses(x).Any(taken.Contains));
+                if (c == null) continue;
+                r[i] = c;
+                taken.UnionWith(Uses(c));
+            }
             return r;
         }
 
