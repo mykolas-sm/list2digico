@@ -493,7 +493,7 @@ namespace List2DiGiCo
                 // no header: "12 | Kick | Beta 91"; but a pasted column of names (or name | mic) has no numbers: name first, numbered in order
                 if (!MostlyNumbers(rows, 0)) return new[] { -1, 0, 1, 2, -1 };
                 // a header in other words ("Input | Instrument | Mic/DI", "Kanal | Instrument | Mikrofon"): the first row, without a number, naming a mic or name column
-                hdr = rows.FindIndex(r => r.Any(c => c.Trim().Length > 0));
+                hdr = rows.FindIndex(r => r.Count(c => !string.IsNullOrWhiteSpace(c)) >= 2);   // past a title ("INPUT LIST")
                 if (hdr >= 0 && (Regex.IsMatch(Cell(rows[hdr], 0), @"\d") || !rows[hdr].Any(c => Regex.IsMatch(Library.Norm(c), @"^(mic|mikro|micro|instrument|source|name)")))) hdr = -1;
                 return new[] { 0, 1, 2, 3, -1 };
             }
@@ -618,7 +618,7 @@ namespace List2DiGiCo
             else if (hdr < 0)
             {
                 // numbered mixes under a header in other words ("Monitor | Who", "Output | Destination"): a first row with words in both columns
-                hdr = rows.FindIndex(r => r.Any(c => !string.IsNullOrWhiteSpace(c)));
+                hdr = rows.FindIndex(r => r.Count(c => !string.IsNullOrWhiteSpace(c)) >= 2);   // past a title ("MONITOR LIST")
                 if (hdr >= 0 && (Cell(rows[hdr], 0).Length == 0 || Regex.IsMatch(Cell(rows[hdr], 0), @"\d") || Cell(rows[hdr], 1).Length == 0)) hdr = -1;
             }
             return new[] { cBox, cMix, cName };

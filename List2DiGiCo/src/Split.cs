@@ -105,7 +105,9 @@ namespace List2DiGiCo
             bool ch = cells.Any(c => ChCell.IsMatch(c)), name = cells.Any(c => NameCell.IsMatch(c) || c == "who" || c == "musician");
             bool outk = cells.Any(c => OutKey.IsMatch(c) && !ChCell.IsMatch(c));
             bool mic = cells.Any(c => Regex.IsMatch(c, @"^(mic|di|48v|phantom|stand)"));
-            if (ch && name && (mic || !outk)) return Kind.In;
+            // "who" / "musician" name people (a monitor list's "Nr | Who | Type") unless the row also has a mic column
+            bool inName = cells.Any(c => NameCell.IsMatch(c)) || name && mic;
+            if (ch && inName && (mic || !outk)) return Kind.In;
             // a row with a bare number is data ("2 | OUT | Beta 52", "3 | Wedge 15\""), not the output table's header
             if (outk && (name || cells.Count >= 2) && !cells.Any(c => Regex.IsMatch(c, @"^\d+\.?$"))) return Kind.Out;
             return Kind.None;
