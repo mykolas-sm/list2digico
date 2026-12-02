@@ -487,6 +487,24 @@ namespace List2DiGiCo
                     }
                     rows.Add(cells.ToArray());
                 }
+                // a cell merged down over several rows ("Keys" | "DI" over channels 7 and 8) belongs to each of those rows;
+                // a merge across columns only (a title over the table) stays in its first cell
+                foreach (XmlElement mc in sd.GetElementsByTagName("mergeCell", "*"))
+                {
+                    var m = Regex.Match(mc.GetAttribute("ref") ?? "", @"^([A-Z]+)(\d+):[A-Z]+(\d+)$");
+                    int r1, r2, col = m.Success ? ColIndex(m.Groups[1].Value + "1") : -1;
+                    if (col < 0 || !int.TryParse(m.Groups[2].Value, out r1) || !int.TryParse(m.Groups[3].Value, out r2) || r1 < 1 || r2 > rows.Count || r2 - r1 > 50) continue;
+                    var top = rows[r1 - 1];
+                    if (col >= top.Length || top[col].Length == 0) continue;
+                    for (int k = r1; k < r2; k++)
+                    {
+                        var cells = rows[k].ToList();
+                        if (cells.Count == 0) continue;     // a hidden row stays blank
+                        while (cells.Count <= col) cells.Add("");
+                        if (cells[col].Length == 0) cells[col] = top[col];
+                        rows[k] = cells.ToArray();
+                    }
+                }
                 return rows;
             }
         }
