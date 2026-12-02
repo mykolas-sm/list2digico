@@ -335,7 +335,12 @@ namespace List2DiGiCo
                 {
                     double lo = divs[i], hi = i + 1 < divs.Count ? divs[i + 1] : double.MaxValue;
                     if (rules.Any(x => Math.Abs(x - lo) < 3)) continue;
-                    if (lines.Count(l => l.Toks.Any(t => t.Anchor >= lo && t.Anchor < hi)) == 1) divs.RemoveAt(i);
+                    var hitting = lines.Where(l => l.Toks.Any(t => t.Anchor >= lo && t.Anchor < hi)).ToList();
+                    if (hitting.Count != 1) continue;
+                    // ... and only when the word there is drawn in one piece with the word before it (one cell's text, not "Mix   Name   Out")
+                    var ws = hitting[0].Toks;
+                    int k = ws.FindIndex(t => t.Anchor >= lo);
+                    if (k > 0 && ws[k].Run == ws[k - 1].Run) divs.RemoveAt(i);
                 }
             r.Dividers = divs;
             GuessRoles(doc, r);
