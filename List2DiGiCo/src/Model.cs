@@ -682,6 +682,7 @@ namespace List2DiGiCo
             {
                 var t = Cell(r, col);
                 if (Regex.IsMatch(t, @"^\s*\d{1,3}\s*\.?\s*$")) num++;
+                else if (LowPair(t, "")) continue;   // "3-4": a stereo channel as often as an address (LowPairs decides)
                 else if (ParseAddress(t, out rk, out n)) addr++;
             }
             return addr > 0 && addr >= num / 4;
@@ -726,12 +727,75 @@ namespace List2DiGiCo
         /// <param name="cols">column override {channel, name, mic, notes} chosen by the user; null = from the header</param>
         /// <param name="renumber">auto-enumerate: channels 1, 2, 3… in list order, whatever the channel column says (addresses there still patch)</param>
 
-        public static List<InputRow> ParseInputs(List<string[]> rows, int[] cols = null, bool renumber = false)
+        static readonly Regex ChNumber = new Regex(@"^\s*(?:ch(?:an(?:nel)?)?\.?|#)?\s*(\d{1,3})\s*\.?\s*(?:([-/+&])\s*(\d{1,3}))?\s*$", RegexOptions.IgnoreCase);
+        static readonly Regex ChSide = new Regex(@"^\s*(\d{1,3})\s*\(?([lr])\)?\s*$", RegexOptions.IgnoreCase);
+
+        /// <summary>The channel cell, with a stereo pair "7-8" that Excel made a date ("08-Jul" / "Jul-8") put back.</summary>
+        static string ChText(string[] r, int cCh)
+        {
+            var t = Cell(r, cCh);
+            var dm = Regex.Match(t, @"^\s*(?:(\d{1,2})[-/. ]?([a-z]{3})|([a-z]{3})[-/. ]?(\d{1,2}))\.?\s*$", RegexOptions.IgnoreCase);
+            if (!dm.Success) return t;
+            int mon = Array.IndexOf(new[] { "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec" }, (dm.Groups[2].Value + dm.Groups[3].Value).ToLowerInvariant()) + 1;
+            int day = int.Parse(dm.Groups[1].Success ? dm.Groups[1].Value : dm.Groups[4].Value);
+            return mon > 0 && Math.Abs(day - mon) == 1 ? Math.Min(day, mon) + "-" + Math.Max(day, mon) : t;
+        }
+
+        /// <summary>"3-4" / "5/6" under 10 with no stagebox cell beside it: stereo channel 3, or rack 3 input 4. Either way round is common.</summary>
+        static bool LowPair(string chText, string inCell)
+        {
+            var m = ChNumber.Match(chText);
+            if (!m.Success || !m.Groups[3].Success || inCell.Length > 0 || "-/".IndexOf(m.Groups[2].Value) < 0) return false;
+            int a = int.Parse(m.Groups[1].Value);
+            return a < 10 && int.Parse(m.Groups[3].Value) == a + 1;
+        }
+
+        /// <summary>First and last channel number of a numbered cell ("5", "3-4", "7L"); null when it is not one.</summary>
+        static int[] ChSpan(string chText)
+        {
+            var m = ChNumber.Match(chText);
+            if (m.Success) { int a = int.Parse(m.Groups[1].Value); return new[] { a, m.Groups[3].Success ? int.Parse(m.Groups[3].Value) : a }; }
+            m = ChSide.Match(chText);
+            return m.Success ? new[] { int.Parse(m.Groups[1].Value), int.Parse(m.Groups[1].Value) } : null;
+        }
+
+        /// <summary>The list's ambiguous channel cells ("3-4", "5/6"), and whether they read as stereo channels: true when most of them
+        /// continue the numbering around them (2, "3-4", 5); false (rack 3 input 4) when they don't ("1-1", "1-2", "1-3").</summary>
+        public static List<string> LowPairs(List<string[]> rows, int[] cols, out bool stereo)
+        {
+            int hdr;
+            var found = InputColumns(rows, out hdr);
+            var c4 = cols ?? found;
+            int cCh = c4[0], cIn = c4.Length > 4 ? c4[4] : -1;
+            var cells = new List<string>();
+            int fit = 0;
+            if (cCh >= 0)
+                for (int i = hdr + 1; i < rows.Count; i++)
+                {
+                    var t = ChText(rows[i], cCh);
+                    if (!LowPair(t, Cell(rows[i], cIn))) continue;
+                    cells.Add(t);
+                    var me = ChSpan(t);
+                    int[] prev = null, next = null;
+                    for (int j = i - 1; j > hdr && prev == null; j--) prev = ChSpan(ChText(rows[j], cCh));
+                    for (int j = i + 1; j < rows.Count && next == null; j++) next = ChSpan(ChText(rows[j], cCh));
+                    if (prev != null && prev[1] == me[0] - 1 || next != null && next[0] == me[1] + 1) fit++;
+                }
+            stereo = cells.Count > 0 && fit * 2 > cells.Count;
+            return cells;
+        }
+
+        /// <param name="lowPairs">"3-4" / "5/6" as stereo channels (true) or stagebox addresses (false); null = from the numbering around them (LowPairs)</param>
+        public static List<InputRow> ParseInputs(List<string[]> rows, int[] cols = null, bool renumber = false, bool? lowPairs = null)
         {
             int hdr;
             var found = InputColumns(rows, out hdr);
             var c4 = cols ?? found;
             int cCh = c4[0], cName = c4[1], cMic = c4[2], cNotes = c4[3], cIn = c4.Length > 4 ? c4[4] : -1;
+            bool lowStereo;
+            LowPairs(rows, cols, out lowStereo);
+            if (lowPairs.HasValue) lowStereo = lowPairs.Value;
+            string mergedPair = null;
             var list = new List<InputRow>();
             var claimed = new HashSet<int>();
             // a numbered list: a row with only a name ("DRUMS", "Vocals") and no number, mic or notes is a section label, not a channel
@@ -754,24 +818,16 @@ namespace List2DiGiCo
                 int ch;
                 // the channel is a bare number ("12", "12."); "SD2-5" there is a stagebox address, not channel 2.
                 // 0, negatives, numbers past the console's channel count and repeats are not usable: 0 here, numbered below
-                var chText = Cell(r, cCh);
-                // "08-Jul" / "Jul-8": a stereo pair "7-8" that Excel made a date before the CSV export
-                var dm = Regex.Match(chText, @"^\s*(?:(\d{1,2})[-/. ]?([a-z]{3})|([a-z]{3})[-/. ]?(\d{1,2}))\.?\s*$", RegexOptions.IgnoreCase);
-                if (dm.Success)
-                {
-                    int mon = Array.IndexOf(new[] { "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec" }, (dm.Groups[2].Value + dm.Groups[3].Value).ToLowerInvariant()) + 1;
-                    int day = int.Parse(dm.Groups[1].Success ? dm.Groups[1].Value : dm.Groups[4].Value);
-                    if (mon > 0 && Math.Abs(day - mon) == 1) chText = Math.Min(day, mon) + "-" + Math.Max(day, mon);
-                }
+                var chText = ChText(r, cCh);
                 // "2L" / "2R" (or "4 L", "4 (R)"): the two sides of stereo channel 2 on two rows; a lone side is just channel 2
                 bool lrPair = false;
-                var lr = Regex.Match(chText, @"^\s*(\d{1,3})\s*\(?([lr])\)?\s*$", RegexOptions.IgnoreCase);
+                var lr = ChSide.Match(chText);
                 if (lr.Success)
                 {
                     chText = lr.Groups[1].Value;
                     int j = i + 1;
                     while (j < rows.Count && rows[j].All(c => string.IsNullOrWhiteSpace(c))) j++;
-                    var lr2 = j < rows.Count ? Regex.Match(Cell(rows[j], cCh), @"^\s*(\d{1,3})\s*\(?([lr])\)?\s*$", RegexOptions.IgnoreCase) : Match.Empty;
+                    var lr2 = j < rows.Count ? ChSide.Match(Cell(rows[j], cCh)) : Match.Empty;
                     if (char.ToLowerInvariant(lr.Groups[2].Value[0]) == 'l' && lr2.Success && lr2.Groups[1].Value == lr.Groups[1].Value && char.ToLowerInvariant(lr2.Groups[2].Value[0]) == 'r')
                     {
                         lrPair = true; i = j;
@@ -779,12 +835,22 @@ namespace List2DiGiCo
                     }
                 }
                 // "Ch 10", "CH.10", "#10", "010" are channel 10; "11-12" / "13/14" / "5+6" is one stereo channel on 11 / 13 / 5
-                // ("1-2" / "1/2" stay stagebox addresses: rack 1, input 2)
-                var cm = Regex.Match(chText, @"^\s*(?:ch(?:an(?:nel)?)?\.?|#)?\s*(\d{1,3})\s*\.?\s*(?:([-/+&])\s*(\d{1,3}))?\s*$", RegexOptions.IgnoreCase);
+                // ("3-4" / "5/6" under 10 with no stagebox cell: the whole list reads them one way, see LowPairs)
+                var cm = ChNumber.Match(chText);
                 bool pair = cm.Success && cm.Groups[3].Success && int.Parse(cm.Groups[3].Value) == int.Parse(cm.Groups[1].Value) + 1
-                    && ("+&".Contains(cm.Groups[2].Value) || int.Parse(cm.Groups[1].Value) >= 10 || Cell(r, cIn).Length > 0);   // "7-8" next to its own stagebox cell is not an address
+                    && (!LowPair(chText, Cell(r, cIn)) || lowStereo);
                 bool numbered = cm.Success && (!cm.Groups[3].Success || pair);
-                if (renumber || !numbered || !int.TryParse(cm.Groups[1].Value, out ch) || ch < 1 || ch > Q3Session.MaxChannelPaths || !claimed.Add(ch))
+                // a merged "2/3" cell over two rows ("Keys L", "Keys R") repeats on both: one side per row, channel 2 then 3
+                var chNum = cm.Groups[1].Value;
+                if (pair && mergedPair == chText) { pair = false; chNum = cm.Groups[3].Value; mergedPair = null; }
+                else if (pair)
+                {
+                    int j = i + 1;
+                    while (j < rows.Count && rows[j].All(c => string.IsNullOrWhiteSpace(c))) j++;
+                    if (j < rows.Count && ChText(rows[j], cCh) == chText) { pair = false; mergedPair = chText; }
+                }
+                else mergedPair = null;
+                if (renumber || !numbered || !int.TryParse(chNum, out ch) || ch < 1 || ch > Q3Session.MaxChannelPaths || !claimed.Add(ch))
                     ch = 0;
                 var listIn = Cell(r, cIn);
                 int rk, n;

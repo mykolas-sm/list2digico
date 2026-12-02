@@ -138,7 +138,10 @@ namespace List2DiGiCo.App
         readonly ToggleButton _useIn, _useOut;
         public bool ImportInputs { get { return _useIn.IsChecked == true; } }
         public bool ImportOutputs { get { return _useOut.IsChecked == true; } }
-        readonly ToggleButton _join, _renumber;
+        readonly ToggleButton _join, _renumber, _lowPairs;
+        bool _lowPairsSet, _lowPairsTouched;
+        /// <summary>"3-4" / "5/6" in the channel column: stereo channels (true) or rack-input addresses (false); null when the list has none.</summary>
+        public bool? LowPairs { get { return _lowPairs.IsVisible ? _lowPairs.IsChecked == true : (bool?)null; } }
         /// <summary>Join "X L" / "X R" rows (and a mix named twice) into one stereo channel or mix.</summary>
         public bool JoinPairs { get { return _join.IsChecked == true; } }
         /// <summary>Auto-enumerate: channels 1, 2, 3… in list order (for channel columns like "SD1-15" / "2SD22").</summary>
@@ -205,7 +208,10 @@ namespace List2DiGiCo.App
             _renumber.IsChecked = ListParser.ChannelsAreAddresses(split.Inputs, InCols[0]);
             ToolTip.SetTip(_renumber, "Channels 1, 2, 3… in list order. On by itself when the channel column holds stagebox addresses (\"SD1-15\", \"2SD22\"): those still patch each channel to its input.");
             _renumber.IsCheckedChanged += (s, e) => Refresh();
-            Content = Ui.Dock(help, halves, Footer(_renumber, new Border { Width = 12 }, _join, new Border { Width = 24 }, _restore, new Border { Width = 24 }, Ui.Key("Cancel", () => Close(false)), Ui.Key("Import", () => Close(true), null, "go")));
+            _lowPairs = Ui.Toggle("Stereo pairs", "green");
+            _lowPairs.IsVisible = false;
+            _lowPairs.IsCheckedChanged += (s, e) => { if (!_lowPairsSet) _lowPairsTouched = true; Refresh(); };
+            Content = Ui.Dock(help, halves, Footer(_renumber, new Border { Width = 12 }, _lowPairs, new Border { Width = 12 }, _join, new Border { Width = 24 }, _restore, new Border { Width = 24 }, Ui.Key("Cancel", () => Close(false)), Ui.Key("Import", () => Close(true), null, "go")));
             KeyDown += (s, e) =>
             {
                 if (Ui.IsTyping(e.Source, this)) return;
@@ -366,7 +372,22 @@ namespace List2DiGiCo.App
         void Refresh()
         {
             if (_sumIn == null || _gOut == null) return;
-            var ins = ListParser.ParseInputs(_split.Inputs, InCols, _renumber != null && _renumber.IsChecked == true);
+            if (_lowPairs != null)
+            {
+                // "3-4" is stereo channel 3 in one list and rack 3 input 4 in another: show how it reads, and let the user flip it
+                bool st;
+                var cells = ListParser.LowPairs(_split.Inputs, InCols, out st);
+                _lowPairs.IsVisible = cells.Count > 0;
+                if (!_lowPairsTouched) { _lowPairsSet = true; _lowPairs.IsChecked = st; _lowPairsSet = false; }
+                if (cells.Count > 0)
+                {
+                    var ex = cells[0];
+                    var m = System.Text.RegularExpressions.Regex.Match(ex, @"(\d+)\D+(\d+)");
+                    _lowPairs.Content = "\"" + ex + "\" = stereo channel " + m.Groups[1].Value;
+                    ToolTip.SetTip(_lowPairs, cells.Count + " channel cell(s) like \"" + ex + "\". On: stereo channel " + m.Groups[1].Value + " (L/R on " + m.Groups[1].Value + " and " + m.Groups[2].Value + "). Off: rack " + m.Groups[1].Value + ", input " + m.Groups[2].Value + ". Set by itself from the numbering around them.");
+                }
+            }
+            var ins = ListParser.ParseInputs(_split.Inputs, InCols, _renumber != null && _renumber.IsChecked == true, LowPairs);
             var outs = ListParser.ParseOutputs(_split.Outputs, OutCols);
             _sumIn.Text = ImportInputs ? ins.Count + " channels" : "not imported";
             _sumOut.Text = ImportOutputs ? outs.Count + " mixes, " + outs.Count(o => o.Stereo) + " stereo" : "not imported";

@@ -929,12 +929,12 @@ namespace List2DiGiCo.App
             var d = new ImportDialog(split, source);
             if (!await d.ShowDialog<bool>(this)) { Status("Import cancelled."); return false; }
             // a header with no rows under it (an empty template) must not replace the current list with nothing
-            bool useIn = d.ImportInputs && split.Inputs.Count > 0 && ListParser.ParseInputs(split.Inputs, d.InCols, d.Renumber).Count > 0;
+            bool useIn = d.ImportInputs && split.Inputs.Count > 0 && ListParser.ParseInputs(split.Inputs, d.InCols, d.Renumber, d.LowPairs).Count > 0;
             bool useOut = d.ImportOutputs && split.Outputs.Count > 0 && ListParser.ParseOutputs(split.Outputs, d.OutCols).Count > 0;
             if (!useIn && !useOut) { Status(source + ": no channels or mixes found under the header. Nothing was changed.", true); return false; }
             bool hadBoth = _inputs.Count > 0 && _outputs.Count > 0;
             var snap = hadBoth && !(useIn && useOut) ? SnapshotMix() : null;
-            if (useIn) LoadInputs(split.Inputs, d.InCols, d.JoinPairs, d.Renumber);
+            if (useIn) LoadInputs(split.Inputs, d.InCols, d.JoinPairs, d.Renumber, d.LowPairs);
             if (useOut) LoadOutputs(split.Outputs, d.OutCols, d.JoinPairs);
             _plan = null;
             if (snap != null) BuildMixFromSnapshot(snap, false);
@@ -946,9 +946,9 @@ namespace List2DiGiCo.App
             return true;
         }
 
-        public void LoadInputs(List<string[]> rows, int[] cols = null, bool join = false, bool renumber = false)
+        public void LoadInputs(List<string[]> rows, int[] cols = null, bool join = false, bool renumber = false, bool? lowPairs = null)
         {
-            _inputs = ListParser.ParseInputs(rows, cols, renumber);
+            _inputs = ListParser.ParseInputs(rows, cols, renumber, lowPairs);
             foreach (var r in _inputs) Analyzer.Apply(r, _lib);
             Analyzer.ApplyContext(_inputs, _lib);
             Patcher.AutoInputs(_inputs, _inSock, Math.Max(0, _cbInStart.SelectedIndex));
