@@ -48,6 +48,15 @@ namespace List2DiGiCo
             x.Append("</worksheet>");
 
             var tmp = path + ".tmp";
+            try { WriteZip(tmp, sheet, rows, cols, x.ToString()); }
+            catch { try { File.Delete(tmp); } catch (IOException) { } catch (UnauthorizedAccessException) { } throw; }
+            // write to a temporary file first: a failed export must not leave half a workbook where the last good one was
+            if (File.Exists(path)) File.Delete(path);
+            File.Move(tmp, path);
+        }
+
+        static void WriteZip(string tmp, string sheet, IList<string[]> rows, int cols, string sheetXml)
+        {
             using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write))
             using (var zip = new ZipArchive(fs, ZipArchiveMode.Create))
             {
@@ -72,11 +81,8 @@ namespace List2DiGiCo
                     "<cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs>" +
                     "<cellXfs count=\"2\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/><xf numFmtId=\"0\" fontId=\"1\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\"/></cellXfs>" +
                     "</styleSheet>");
-                Put(zip, "xl/worksheets/sheet1.xml", x.ToString());
+                Put(zip, "xl/worksheets/sheet1.xml", sheetXml);
             }
-            // write to a temporary file first: a failed export must not leave half a workbook where the last good one was
-            if (File.Exists(path)) File.Delete(path);
-            File.Move(tmp, path);
         }
 
         static void Put(ZipArchive zip, string name, string text)

@@ -619,7 +619,7 @@ namespace List2DiGiCo.App
 
             var bar = Toolbar(
                 Ui.Key("Audio I/O…", EditAudioIo, "Console model (Pulse or not) and per port: name, device type, connection, cards and the sockets in use - like Setup, Audio I/O on the console", "lav"),
-                Ui.Key("Export patch sheet…", ExportPatch, "Export CSV patch sheet for the stage crew"),
+                Ui.Key("Export patch sheet…", ExportPatch, "Export the patch sheet for the stage crew as CSV or Excel (.xlsx)"),
                 Ui.HelpKey("Patch sheet",
                     Tuple.Create("Live editing", "Edit Signal, Socket, Gain and 48V right here — changes sync immediately with Inputs and Outputs."),
                     Tuple.Create("Auto patch", "Use the start picker on each side to patch all inputs or outputs in order."),
