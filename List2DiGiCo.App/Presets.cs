@@ -120,9 +120,11 @@ namespace List2DiGiCo.App
             {
                 w = System.Text.RegularExpressions.Regex.Replace(w, @"\(\?<?[!=][^)]*\)", "");
                 w = System.Text.RegularExpressions.Regex.Replace(w, @"(?<=[a-z])\[ -\]\?(?=\d)|(?<=\d)\[ -\]\?(?=[a-z])", "");
-                return w.Replace("[ -]?", " ").Replace("^", "").Replace("$", "").Replace(" ??", " ").Replace(" ?", " ").Replace("\\b", "").Replace("\\", "").Trim();
+                w = w.Replace("[ -]?", " ").Replace("^", "").Replace("$", "").Replace(" ??", " ").Replace(" ?", " ").Replace("\\b", "");
+                return System.Text.RegularExpressions.Regex.Replace(w, @"\\(.)", "$1").Trim();
             };
-            return string.Join(", ", (rx ?? "").Split('|').Select(plain).Where(w => w.Length > 0).Distinct());
+            // split on alternations only: an escaped "\|" is part of a word ("a|b" typed as one word)
+            return string.Join(", ", System.Text.RegularExpressions.Regex.Split(rx ?? "", @"(?<!\\)\|").Select(plain).Where(w => w.Length > 0).Distinct());
         }
 
         /// <summary>Replaces (or with null deletes) the index-th mic rule in mics.txt, counting rule lines the way the library reads them.</summary>
