@@ -1,0 +1,50 @@
+[import]
+in    1 Ω≈ç√                   mic=SM58         role=default   g=34 48V=False st=False li=
+in    2 Вокал Иван             mic=SM58         role=default   g=34 48V=False st=False li=
+in    3 Гітара Їжак            mic=SM57         role=default   g=24 48V=False st=False li=
+in    4 Αλέξης Φωνή            mic=KSM9         role=default   g=29 48V=True st=False li=
+in    5 Бас Đorđe Љубa         mic=DI           role=default   g=15 48V=True st=False li=
+in    6 Song→1 ±3dB            mic=DI           role=default   g=15 48V=True st=False li=
+in    7 Ёлка Щука Ъ            mic=DI           role=default   g=15 48V=True st=False li=
+[showfile]
+pulse=False inputs=7 auxes=12
+ch1 Ohm~cv <- 1:Mic 1
+ch2 Vokal Ivan <- 1:Mic 2
+ch3 Gitara Izhak <- 1:Mic 3
+ch4 Alexis Foni <- 1:Mic 4
+ch5 Bas Dorde Ljuba <- 1:Mic 5
+ch6 Song->1 +/-3dB <- 1:Mic 6
+ch7 Elka Shchuka <- 1:Mic 7
+aux Aux 1
+aux Aux 2
+aux Aux 3
+aux Aux 4
+aux Aux 5
+aux Aux 6
+aux Aux 7
+aux Aux 8
+aux Aux 9
+aux Aux 10
+aux Aux 11
+aux Aux 12
+[showfile pulse]
+pulse=True inputs=7 auxes=12
+ch1 Ohm~cv <- 1:Mic 1
+ch2 Vokal Ivan <- 1:Mic 2
+ch3 Gitara Izhak <- 1:Mic 3
+ch4 Alexis Foni <- 1:Mic 4
+ch5 Bas Dorde Ljuba <- 1:Mic 5
+ch6 Song->1 +/-3dB <- 1:Mic 6
+ch7 Elka Shchuka <- 1:Mic 7
+aux Aux 1
+aux Aux 2
+aux Aux 3
+aux Aux 4
+aux Aux 5
+aux Aux 6
+aux Aux 7
+aux Aux 8
+aux Aux 9
+aux Aux 10
+aux Aux 11
+aux Aux 12

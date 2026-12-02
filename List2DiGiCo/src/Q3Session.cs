@@ -174,9 +174,43 @@ namespace List2DiGiCo
                 case '…': return "...";
                 case '°': return "deg";
                 case '½': return "1/2";
+                case 'Ω': case '\u2126': return "Ohm";
+                case 'µ': return "u";
+                case '≈': case '∼': return "~";
+                case '±': return "+/-";
+                case '√': return "v";
+                case '♯': return "#"; case '♭': return "b";
+                case '→': return "->"; case '←': return "<-";
+                case '•': case '·': return "-";
+                case '€': return "EUR"; case '£': return "GBP";
+            }
+            // Greek and Cyrillic letters (Russian, Ukrainian, Bulgarian, Serbian riders) by sound, keeping the case
+            int g = c >= 'α' && c <= 'ω' ? c - 'α' : c >= 'Α' && c <= 'Ω' ? c - 'Α' : -1;
+            if (g >= 0 && g < Greek.Length && Greek[g].Length > 0) return Case(Greek[g], char.IsUpper(c));
+            int y = c >= 'а' && c <= 'я' ? c - 'а' : c >= 'А' && c <= 'Я' ? c - 'А' : -1;
+            if (y >= 0) return Case(Cyrillic[y], char.IsUpper(c));
+            switch (char.ToLowerInvariant(c))
+            {
+                case 'ё': return Case("e", char.IsUpper(c));
+                case 'є': return Case("ye", char.IsUpper(c));
+                case 'і': return Case("i", char.IsUpper(c));
+                case 'ї': return Case("yi", char.IsUpper(c));
+                case 'ґ': return Case("g", char.IsUpper(c));
+                case 'ј': return Case("j", char.IsUpper(c));
+                case 'љ': return Case("lj", char.IsUpper(c));
+                case 'њ': return Case("nj", char.IsUpper(c));
+                case 'ћ': return Case("c", char.IsUpper(c));
+                case 'џ': return Case("dz", char.IsUpper(c));
+                case 'ђ': return Case("dj", char.IsUpper(c));
                 default: return null;
             }
         }
+
+        static string Case(string s, bool upper) { return upper && s.Length > 0 ? char.ToUpperInvariant(s[0]) + s.Substring(1) : s; }
+        // α..ω (ς at 17 is the final sigma; capitals have no letter there)
+        static readonly string[] Greek = { "a", "v", "g", "d", "e", "z", "i", "th", "i", "k", "l", "m", "n", "x", "o", "p", "r", "s", "s", "t", "y", "f", "ch", "ps", "o" };
+        // а..я
+        static readonly string[] Cyrillic = { "a", "b", "v", "g", "d", "e", "zh", "z", "i", "y", "k", "l", "m", "n", "o", "p", "r", "s", "t", "u", "f", "kh", "ts", "ch", "sh", "shch", "", "y", "", "e", "yu", "ya" };
 
         // ------------------------------------------------------------------ queries
 
