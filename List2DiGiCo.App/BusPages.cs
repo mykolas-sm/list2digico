@@ -44,6 +44,8 @@ namespace List2DiGiCo.App
         {
             int n = _groups.Count(x => !x.Master && x.Legs() == legs) + 1;
             string prefix = legs == 1 ? "Group " : legs == 2 ? "St Grp " : GroupRow.Format(legs) + " ";
+            // after a delete the count repeats a name still in use ("Group 2" twice): take the next free one
+            while (_groups.Any(x => string.Equals(x.Name, prefix + n, StringComparison.OrdinalIgnoreCase))) n++;
             _groups.Add(new GroupRow { Name = prefix + n, Stereo = legs == 2, Width = legs > 2 ? legs : 0 });
             FitGroupCounts();
             BuildGroups();
@@ -325,7 +327,9 @@ namespace List2DiGiCo.App
         {
             // the console has 24; the writer would silently drop the rest
             if (_matrix.Outputs.Count >= MatrixSetup.Size) { Status("Quantum3 has " + MatrixSetup.Size + " matrix outputs; all of them are in use.", true); return; }
-            _matrix.Outputs.Add(new MatrixOut { Name = "Matrix " + (_matrix.Outputs.Count + 1) });
+            int mn = _matrix.Outputs.Count + 1;
+            while (_matrix.Outputs.Any(x => string.Equals(x.Name, "Matrix " + mn, StringComparison.OrdinalIgnoreCase))) mn++;
+            _matrix.Outputs.Add(new MatrixOut { Name = "Matrix " + mn });
             BuildMatrixOuts();
             if (_mtxOutScroll != null) Avalonia.Threading.Dispatcher.UIThread.Post(() => _mtxOutScroll.ScrollToEnd());
         }
