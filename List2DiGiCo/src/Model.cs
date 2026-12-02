@@ -936,7 +936,10 @@ namespace List2DiGiCo
                 var note = r.Notes ?? "";
                 if ((r.Role == "playback" || r.Role == "click" || r.Role == "timecode" || Regex.IsMatch(Library.Norm(note), "interface")) && note.IndexOf("line level", StringComparison.OrdinalIgnoreCase) < 0)
                     note = note.Length > 0 ? note + "; line level" : "line level";
-                list.Add(new PatchLine { What = "In " + r.Ch + "  " + r.Name, Socket = r.Socket, Gain = r.Gain, Phantom = r.Phantom, Note = note });
+                list.Add(new PatchLine { What = "In " + r.Ch + (r.Stereo ? " L" : "") + "  " + r.Name, Socket = r.Socket, Gain = r.Gain, Phantom = r.Phantom, Note = note });
+                // a stereo channel's R comes from the input after L: the stage crew patches two cables
+                if (r.Stereo)
+                    list.Add(new PatchLine { What = "In " + r.Ch + " R  " + (string.IsNullOrEmpty(r.NameR) ? r.Name : r.NameR), Socket = SocketInfo.RightOf(r.Socket), Gain = r.Gain, Phantom = r.Phantom, Note = note });
             }
             foreach (var o in outs)
                 for (int k = 0; k < (o.Stereo ? 2 : 1); k++)
