@@ -204,6 +204,31 @@ namespace List2DiGiCo
                 }
                 rows.Add(arr);
             }
+            // A cell's text wrapped onto a second line ("Acoustic" / "Guitar Left") comes out as a line holding that one cell, closer
+            // to its row than rows are to each other: join it to the nearer row instead of making a channel of it.
+            var pitchGaps = new List<double>();
+            var multi = lines.Where(l => l.Count >= 2).ToList();
+            for (int i = 1; i < multi.Count; i++) pitchGaps.Add(multi[i - 1][0].Y - multi[i][0].Y);
+            if (pitchGaps.Count >= 2)
+            {
+                // lower quartile: a section label ("DRUMS") between rows makes some gaps double, wrapped rows make none smaller
+                double pitch = pitchGaps.OrderBy(g => g).ElementAt(pitchGaps.Count / 4);
+                var drop = new HashSet<int>();
+                for (int i = 0; i < lines.Count; i++)
+                {
+                    if (lines[i].Count != 1 || Regex.IsMatch(lines[i][0].Text.Trim(), @"^\d")) continue;
+                    int col = Array.FindIndex(rows[i], c => c.Length > 0);
+                    if (col <= 0) continue;
+                    double up = i > 0 && !drop.Contains(i - 1) && lines[i - 1].Count >= 2 ? lines[i - 1][lines[i - 1].Count - 1].Y - lines[i][0].Y : 1e9;
+                    double down = i + 1 < lines.Count && lines[i + 1].Count >= 2 ? lines[i][0].Y - lines[i + 1][0].Y : 1e9;
+                    int to = up <= down ? i - 1 : i + 1;
+                    if (Math.Min(up, down) >= 0.75 * pitch) continue;
+                    // (an empty cell there: the row's number sits centred between the two lines of its name)
+                    rows[to][col] = (up <= down ? rows[to][col] + " " + rows[i][col] : rows[i][col] + " " + rows[to][col]).Trim();
+                    drop.Add(i);
+                }
+                rows = rows.Where((r, i) => !drop.Contains(i)).ToList();
+            }
             return rows;
         }
 
