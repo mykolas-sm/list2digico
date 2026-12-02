@@ -883,6 +883,12 @@ namespace List2DiGiCo.App
                 {
                     // PDFs first show the page: the user sees which columns are read as what and can correct it
                     var doc = await Task.Run(() => PdfText.Read(path));
+                    // no page at all is a broken or half-downloaded file, not a scanned one (that has pages, only no text)
+                    if (doc.Pages.Count == 0)
+                    {
+                        Status(Path.GetFileName(f) + " has no readable pages: the PDF looks damaged or incomplete. Download or export it again.", true);
+                        return false;
+                    }
                     if (doc.Runs.Count > 0)
                     {
                         var regions = await Task.Run(() => PdfLayout.Auto(doc));
