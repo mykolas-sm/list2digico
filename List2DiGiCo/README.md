@@ -52,6 +52,7 @@ The app opens on a start screen (the UI is named **List2DiGiCo**). **Home** at t
   - **Microphone / DI database**: add, edit or delete mic presets (analog gain, 48V, and the words that match the list's mic column).
   - **Stageboxes**: pick a rack model, then click each slot of the drawn rack front to choose its card. Meters compare the cards with the rack's budget.
     An SD-Rack holds 7 input cards (slots 1–7) then 7 output cards (slots 8–14), and serves 56 in / 56 out. Cards past the budget are marked and don't reach the console.
+    Each card shows its name and has its own colour (inputs in blues and teal, outputs in amber, orange and pink, in / out cards violet); a key under the rack lists them.
     Input sockets are drawn as female XLRs, outputs as male.
 
 ## Workflow

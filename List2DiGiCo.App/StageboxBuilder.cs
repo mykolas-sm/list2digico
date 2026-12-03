@@ -22,10 +22,57 @@ namespace List2DiGiCo.App
         static Color CardColor(CardType c)
         {
             if (c == null) return Color.Parse("#2A2E3E");
-            if (c.Ins > 0 && c.Outs > 0) return Color.Parse("#9A8CF0");     // both sides
-            if (c.Ins > 0) return Color.Parse("#3FA7F0");                   // inputs
-            if ((c.OutKind ?? "").IndexOf("aviom", StringComparison.OrdinalIgnoreCase) >= 0) return Color.Parse("#3CC873");
-            return Color.Parse("#F2B233");                                  // outputs
+            if (c.Ins > 0 && c.Outs > 0) return Color.Parse("#A58CF5");     // both sides: violet
+            // inputs in cool colours, outputs in warm ones; each socket kind its own
+            var k = (c.Ins > 0 ? c.InKind : c.OutKind) ?? "";
+            Func<string, bool> has = w => k.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0;
+            bool hi = (c.Name ?? "").IndexOf("32", StringComparison.Ordinal) >= 0;   // 32-bit cards: a lighter shade of their kind
+            if (c.Ins > 0) return Color.Parse(has("aes") ? "#7A8CFF" : has("line") ? "#2EC9B8" : hi ? "#9AD8FF" : "#3FA7F0");   // AES indigo, line teal, mic blue / sky
+            return Color.Parse(has("aes") ? "#F2783A" : has("aviom") ? "#EC6FAE" : hi ? "#F5DE6E" : "#F2B233");                 // AES orange, Aviom pink, line amber / yellow
+        }
+
+        /// <summary>The card's name as printed on its face: "MIC", "LINE OUT", "AES I/O"; a card of the user's own is shown by its name.</summary>
+        static string FaceName(CardType c)
+        {
+            switch ((c.Name ?? "").Trim().ToLowerInvariant())
+            {
+                case "mic / line in": return "MIC";
+                case "32-bit mic pre": return "MIC\n32-BIT";
+                case "line in": return "LINE IN";
+                case "aes in": return "AES IN";
+                case "aes in / out": return "AES I/O";
+                case "line out": return "LINE OUT";
+                case "32-bit dac out": return "LINE OUT\n32-BIT";
+                case "aes out": return "AES OUT";
+                case "aviom out": return "AVIOM";
+                default: return (c.Name ?? "").ToUpperInvariant();
+            }
+        }
+
+        /// <summary>A key to the rack front: each card type in this rack with its colour and side, and the two XLR shapes.</summary>
+        Control Legend(BuiltRack r, RackModel model)
+        {
+            var used = new List<CardType>();
+            for (int i = 0; i < r.Cards.Count; i++)
+            {
+                var c = _rackLib.Card(model != null && model.Locked(i) ? model.FixedCard(i) : r.Cards[i]);
+                if (c != null && !used.Contains(c)) used.Add(c);
+            }
+            var wrap = new WrapPanel { Orientation = Orientation.Horizontal, MaxWidth = 980, HorizontalAlignment = HorizontalAlignment.Left };
+            Func<Control, Control> item = c => { c.Margin = new Thickness(0, 0, 22, 6); return c; };
+            foreach (var c in used)
+            {
+                var col = CardColor(c);
+                var side = c.Ins > 0 && c.Outs > 0 ? c.Ins + " in / " + c.Outs + " out" : c.Ins > 0 ? c.Ins + " in" : c.Outs + " out";
+                wrap.Children.Add(item(Ui.Row(8,
+                    new Border { Width = 14, Height = 14, CornerRadius = new CornerRadius(3), Background = new SolidColorBrush(col), VerticalAlignment = VerticalAlignment.Center },
+                    new TextBlock { Text = c.Name, FontSize = 12.5, Foreground = Ui.Ink, VerticalAlignment = VerticalAlignment.Center },
+                    new TextBlock { Text = side, FontSize = 12, Foreground = Ui.Dim, VerticalAlignment = VerticalAlignment.Center })));
+            }
+            var grey = Color.Parse("#AEB4C8");
+            wrap.Children.Add(item(Ui.Row(6, Xlr(grey, true), new TextBlock { Text = "input socket (female)", FontSize = 12, Foreground = Ui.Dim, VerticalAlignment = VerticalAlignment.Center })));
+            wrap.Children.Add(item(Ui.Row(6, Xlr(grey, false), new TextBlock { Text = "output socket (male)", FontSize = 12, Foreground = Ui.Dim, VerticalAlignment = VerticalAlignment.Center })));
+            return wrap;
         }
 
         /// <summary>Racks set to a built stagebox get its cards and socket names in the session (Quantum3 shows them in Audio I/O).</summary>
@@ -168,7 +215,8 @@ namespace List2DiGiCo.App
 
             var top = Ui.Row(14, Field("Name", name), Field("Rack model", models), Field(" ", del));
             var io = _rackLib.Io(r);
-            return Ui.Col(18, top, RackFront(r, model), Budget(io, model), Sockets(io));
+            var front = Ui.Col(10, RackFront(r, model), Legend(r, model));
+            return Ui.Col(18, top, front, Budget(io, model), Sockets(io));
         }
 
         /// <summary>The rack drawn from the front: ears with screws, one bay per slot. Click a bay to choose its card.</summary>
@@ -252,8 +300,8 @@ namespace List2DiGiCo.App
             face.Children.Add(mid);
             var tag = new TextBlock
             {
-                Text = card == null ? (slot + 1).ToString() : (locked ? "FIXED\n" + (side == 2 ? card.Outs : card.Ins) : ShortCard(card, side)), FontSize = 10.5, FontWeight = FontWeight.SemiBold, TextAlignment = TextAlignment.Center,
-                Foreground = card == null ? Ui.Dim : Ui.Ink, Margin = new Thickness(0, 4, 0, 6), TextWrapping = TextWrapping.Wrap
+                Text = card == null ? (slot + 1).ToString() : FaceName(card) + "\n" + (locked ? "fixed" : ShortCard(card, side)), FontSize = 9.5, FontWeight = FontWeight.Bold, TextAlignment = TextAlignment.Center,
+                Foreground = card == null ? Ui.Dim : new SolidColorBrush(col), Margin = new Thickness(1, 4, 1, 6), TextWrapping = TextWrapping.Wrap, LineHeight = 12
             };
             Grid.SetRow(tag, 2);
             face.Children.Add(tag);
@@ -293,10 +341,10 @@ namespace List2DiGiCo.App
 
         static string ShortCard(CardType c, int side)
         {
-            if (side == 1) return "IN\n" + c.Ins;
-            if (side == 2) return "OUT\n" + c.Outs;
-            if (c.Ins > 0 && c.Outs > 0) return "I/O\n" + c.Ins;
-            return (c.Ins > 0 ? "IN\n" + c.Ins : "OUT\n" + c.Outs);
+            if (side == 1) return c.Ins + " in";
+            if (side == 2) return c.Outs + " out";
+            if (c.Ins > 0 && c.Outs > 0) return c.Ins + " i/o";
+            return c.Ins > 0 ? c.Ins + " in" : c.Outs + " out";
         }
 
         /// <summary>A socket drawn as a small XLR face: female (inputs) = filled body with three holes, male (outputs) = ring with three pins.</summary>
