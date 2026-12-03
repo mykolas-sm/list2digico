@@ -216,6 +216,31 @@ namespace List2DiGiCo
             return io;
         }
 
+        /// <summary>The socket kinds a built rack gives the console, one per socket object in order. A model whose slots take any card
+        /// (SD-MiNi, SD-Nano) keeps each card at its own slot: slot n is sockets 8(n-1)+1..8n on each side, null where that slot has nothing
+        /// for the side (as Quantum3 stores it, checked 2026-12-03). Models with input / output slots list their cards in order (SD-Rack).</summary>
+        public RackIo Placed(BuiltRack r)
+        {
+            var io = Io(r);
+            var m = Model(r.Model);
+            if (m == null || m.Split || m.HasFixed) return io;
+            var placed = new RackIo { InWanted = io.InWanted, OutWanted = io.OutWanted };
+            int inLeft = io.InCount, outLeft = io.OutCount;
+            for (int s = 0; s < m.Slots; s++)
+            {
+                var c = Card(s < r.Cards.Count ? r.Cards[s] : null);
+                foreach (var side in new[] { false, true })
+                {
+                    var list = side ? placed.Out : placed.In;
+                    int n = c == null ? 0 : Math.Min(side ? c.Outs : c.Ins, side ? outLeft : inLeft);
+                    for (int i = 0; i < n; i++) list.Add(side ? c.OutKind : c.InKind);
+                    if (side) outLeft -= n; else inLeft -= n;
+                    while (list.Count % 8 != 0 || list.Count < 8 * (s + 1)) list.Add(null);
+                }
+            }
+            return placed;
+        }
+
         static string Clean(string s) { return (s ?? "").Replace("|", "/").Replace(";", ",").Trim(); }
 
         static int Int(string s) { int v; return int.TryParse((s ?? "").Trim(), out v) ? v : 0; }

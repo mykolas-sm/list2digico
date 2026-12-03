@@ -111,7 +111,7 @@ namespace List2DiGiCo.App
             Action showRate = () =>
             {
                 k48.IsChecked = Rate == 48000; k96.IsChecked = Rate == 96000;
-                rateInfo.Text = Rate == 96000 ? "Each MADI rack takes two MADI ports, in and out on each (MADI 1R = ports 1 and 2), so up to three MADI racks. Optocore and DMI are the same as at 48 kHz."
+                rateInfo.Text = Rate == 96000 ? "Each MADI rack takes two MADI ports, in and out on each (MADI 1/2, 3/4, 5/6), so up to three MADI racks. Optocore and DMI are the same as at 48 kHz."
                                               : "Each MADI rack takes one MADI port (in and out); an R pair takes two.";
             };
             k48.Click += (s, e) => { Rate = 48000; showRate(); Rebuild(); };
@@ -214,7 +214,7 @@ namespace List2DiGiCo.App
             {
                 var dev = Q3Ports.Device(r.Device);
                 if (dev != null && !Q3Ports.Fits(dev, r.Connection)) bad.Add(PortName(r) + ": a " + dev.Name + " can't use " + r.Connection + ".");
-                else if (!Q3Ports.Allowed(r.Connection, Rate) && Q3Ports.Uses(r.Connection).Count > 0) bad.Add(PortName(r) + ": at 96 kHz a MADI rack takes two ports (in and out on each); pick MADI 1R, 3R or 5R.");
+                else if (!Q3Ports.Allowed(r.Connection, Rate) && Q3Ports.Uses(r.Connection).Count > 0) bad.Add(PortName(r) + ": at 96 kHz a MADI rack takes two ports (in and out on each); pick MADI 1/2, 3/4 or 5/6.");
                 foreach (var u in Q3Ports.Uses(r.Connection))
                 {
                     string other;
@@ -294,7 +294,7 @@ namespace List2DiGiCo.App
                 ToolTip.SetTip(devBox, "Device Type in Audio I/O: a stagebox (SD Rack, D-Rack, MQ-Rack…) on MADI or Optocore, or a DMI card in the console (Dante, AES, ADC…). Changing it gives the port that device's cards");
                 var conns = Q3Ports.Connections(Rate).Where(c => dev == null || Q3Ports.Fits(dev, c)).ToList();
                 if (!conns.Contains(r.Connection)) conns.Insert(0, r.Connection);
-                var connBox = Sized(new ComboBox { ItemsSource = conns, Height = H, VerticalContentAlignment = VerticalAlignment.Center, SelectedIndex = Math.Max(0, conns.IndexOf(r.Connection)) }, 3);
+                var connBox = Sized(new ComboBox { ItemsSource = conns.Select(c => Q3Ports.Label(c, Rate)).ToList(), Height = H, VerticalContentAlignment = VerticalAlignment.Center, SelectedIndex = Math.Max(0, conns.IndexOf(r.Connection)) }, 3);
                 ToolTip.SetTip(connBox, "Connection in Audio I/O: a MADI port (R = a pair, uses two ports; at 96 kHz every MADI rack takes a pair), a DMI card slot, or an Optocore loop.ID. Each can be used by one port only");
                 devBox.SelectionChanged += (s, e) =>
                 {
@@ -308,7 +308,7 @@ namespace List2DiGiCo.App
                 };
                 connBox.SelectionChanged += (s, e) =>
                 {
-                    var c = connBox.SelectedItem as string;
+                    var c = connBox.SelectedIndex >= 0 && connBox.SelectedIndex < conns.Count ? conns[connBox.SelectedIndex] : null;
                     if (c == null || Q3Ports.Uses(c).Count == 0) return;
                     r.Connection = c;
                     name.Watermark = Q3Ports.DefaultName(c);

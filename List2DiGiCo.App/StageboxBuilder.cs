@@ -43,7 +43,7 @@ namespace List2DiGiCo.App
                 if (pd != null && pd.Dmi) continue;   // DMI cards have fixed I/O; racks take a layout of their model
                 var b = rl.Rack(r.Box);
                 if (b == null) continue;
-                var io = rl.Io(b);
+                var io = rl.Placed(b);   // a MiniRack card sits at its own slot
                 s.ConformRack(n, false, io.In, log);
                 s.ConformRack(n, true, io.Out, log);
             }

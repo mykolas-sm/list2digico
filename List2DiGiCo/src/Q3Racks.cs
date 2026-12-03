@@ -49,21 +49,19 @@ namespace List2DiGiCo
             for (int s = 0; s < RackSideSlots && s * 8 < kinds.Count; s++)
             {
                 byte c;
+                if (string.IsNullOrEmpty(kinds[s * 8])) continue;   // an empty slot (or one with a card for the other side)
                 if (!CardCodes.TryGetValue(kinds[s * 8], out c)) { if (log != null) log.AppendLine("Rack " + rack + ": no card code for '" + kinds[s * 8] + "'."); return false; }
                 codes[s] = c;
             }
             byte type = (byte)((outputs ? 0x4E : 0x1C) + rack);
             var socks = Objects.Where(o => o.Type == type && o.Blocks.Count > 0).OrderBy(o => o.Index).ToList();
-            for (int s = 0; s < RackSideSlots; s++)
-            {
-                int e = p + 4 + 6 * ((outputs ? RackSideSlots : 0) + s);   // slot entry: [80 = no slot here][ff][card code]...
-                if (codes[s] != 0) { Data[e] = 0; Data[e + 1] = 0; }       // a MiniRack / NanoRack slot the layout fills
-                Data[e + 2] = codes[s];
-            }
+            // the flag byte before the code stays: Quantum3 keeps 80 on a MiniRack slot it gives a card (checked 2026-12-03)
+            for (int s = 0; s < RackSideSlots; s++) Data[p + 6 + 6 * ((outputs ? RackSideSlots : 0) + s)] = codes[s];
             var seen = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             var groups = new string[RackSideSlots];
             for (int i = 0; i < socks.Count && i < kinds.Count; i++)
             {
+                if (string.IsNullOrEmpty(kinds[i])) { RenameSocket(socks[i], ""); continue; }
                 int n; seen.TryGetValue(kinds[i], out n); seen[kinds[i]] = ++n;
                 RenameSocket(socks[i], rack + ":" + kinds[i] + " " + n);
                 if (i % 8 == 0 && i / 8 < RackSideSlots) groups[i / 8] = GroupLabel(kinds[i], outputs) + " " + n + "-" + (n + 7);

@@ -104,7 +104,7 @@ namespace List2DiGiCo.App
             Put(_title, 84, 42);
             _k48 = QK("48kHz", 48, 21, () => { _rate = 48000; Refresh(); }, 10, false, RateOff, RateOn);
             _k96 = QK("96kHz", 48, 21, () => { _rate = 96000; Refresh(); }, 10, false, RateOff, RateOn);
-            ToolTip.SetTip(_k96, "Written to the file: at 96 kHz a MADI link carries 32 channels, so each MADI rack takes two MADI ports (in and out on each). Audio I/O moves MADI racks to pairs (MADI 1R, 3R, 5R).");
+            ToolTip.SetTip(_k96, "Written to the file: at 96 kHz a MADI link carries 32 channels, so each MADI rack takes two MADI ports (in and out on each). Audio I/O moves MADI racks to pairs (MADI 1/2, 3/4, 5/6).");
             Put(_k48, 390, 41); Put(_k96, 440, 41);
 
             // ---- initial state column + headings

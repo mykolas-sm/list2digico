@@ -83,7 +83,7 @@ static class Regression
             Directory.CreateDirectory(dir);
             File.WriteAllLines(Path.Combine(dir, "racks.txt"), new[] { "Mini | SD-MiNi Rack | Mic / line in; Mic / line in; Line out; AES out" });
             var rl = RackLibrary.Load(dir);
-            var io = rl.Io(rl.Rack("Mini"));
+            var io = rl.Placed(rl.Rack("Mini"));
             var s = Q3Session.Load(template);
             if (!s.SetPort(1, "SD MiniRack", "MADI 1", null, null)) bad.Add("SetPort MiniRack refused");
             s.ConformRack(1, false, io.In, null); s.ConformRack(1, true, io.Out, null);
@@ -94,7 +94,11 @@ static class Regression
             if (t.PortDeviceName(1) != "SD MiniRack") bad.Add("device " + t.PortDeviceName(1));
             if (ins.Count != 16 || ins[15] != "1:Mic 16") bad.Add("inputs " + ins.Count + " " + ins.LastOrDefault());
             if (outs.Count != 16 || !outs.Contains("1:Line out 8") || !outs.Contains("1:AES out 8")) bad.Add("outputs " + string.Join(",", outs));
-            if (!t.RackCards(1, false).Take(2).All(c => c == 0x16) || t.RackCards(1, true)[0] != 0x01 || t.RackCards(1, true)[1] != 0x03) bad.Add("slot codes");
+            // each card at its own slot, as Quantum3 stores it: outputs of slots 3 and 4 are output entries 3 and 4 and sockets 17-32
+            var inC = t.RackCards(1, false); var outC = t.RackCards(1, true);
+            if (inC[0] != 0x16 || inC[1] != 0x16 || inC[2] != 0 || outC[0] != 0 || outC[1] != 0 || outC[2] != 0x01 || outC[3] != 0x03) bad.Add("slot codes " + BitConverter.ToString(inC) + " / " + BitConverter.ToString(outC));
+            var outAll = t.Sockets(true).Where(x => x.Type == 0x4F).OrderBy(x => x.Index).Select(x => x.Name).ToList();
+            if (outAll.Count < 32 || outAll[16] != "1:Line out 1" || outAll[24] != "1:AES out 1" || outAll[0].Length > 0) bad.Add("output socket places " + string.Join(",", outAll.Take(33)));
             if (!Q3Ports.Takes(Q3Ports.Device("SD MiniRack"), "SD-MiNi Rack") || Q3Ports.Takes(Q3Ports.Device("SD Rack"), "SD-Nano Rack") || !Q3Ports.Takes(Q3Ports.Device("SD Rack"), "My rack") || Q3Ports.Takes(Q3Ports.Device("DMI Dante"), "SD-Rack"))
                 bad.Add("Takes");
         }

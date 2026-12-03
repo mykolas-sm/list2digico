@@ -125,6 +125,14 @@ namespace List2DiGiCo
             return "MADI " + (code % 2 == 1 ? code : code - 1) + "R";
         }
 
+        /// <summary>The connection as Quantum3's Audio I/O shows it: at 96 kHz a MADI pair is "MADI 1/2" (checked 2026-12-03).</summary>
+        public static string Label(string conn, int rate)
+        {
+            byte code, kind, index; bool red;
+            if (rate != 96000 || !Parse(conn, out code, out red, out kind, out index) || kind != 2 || !red) return conn;
+            return "MADI " + code + "/" + (code + 1);
+        }
+
         /// <summary>For 96 kHz: each single MADI port moves to a free pair, its own pair first ("MADI 4" -> "MADI 3R"). One left with no free pair stays as it is.</summary>
         public static List<string> To96(IList<string> conns)
         {

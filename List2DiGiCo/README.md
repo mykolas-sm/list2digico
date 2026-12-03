@@ -83,7 +83,7 @@ The app opens on a start screen (the UI is named **List2DiGiCo**). **Home** at t
 4. **Patch → Stageboxes…**: name each rack, set its stagebox type and the sockets in use (like Audio I/O on the console). Socket lists and auto patch follow it.
    Choosing a stagebox you built writes its cards and socket names into the showfile. For example, 7 line-out cards give "1:Line out 1..56".
    Each port offers the layouts built for its rack model (SD-Rack, SD-MiNi, SD-Nano, D-Rack, D2-Rack, MQ-Rack); DMI cards have fixed I/O.
-   At 96 kHz a MADI link carries 32 channels, so each MADI rack takes two MADI ports (MADI 1R = 1 and 2, 3R, 5R). Switching to 96 kHz
+   At 96 kHz a MADI link carries 32 channels, so each MADI rack takes two MADI ports (MADI 1/2, 3/4, 5/6, as Quantum3 shows them; checked in Quantum3 offline). Switching to 96 kHz
    (here, on New project or in Structure) moves single-port MADI racks to a free pair.
    Long dropdowns (sockets, mixes) are grouped by rack and kind. The current value's group opens first, and typing searches all of them.
 5. **Groups / Matrix**: as needed. **Routed into** sends a group into another group (loops are refused).
@@ -126,7 +126,7 @@ The template is `templates\default.ses` (a Quantum 338 session, software v22). *
 - **Stageboxes** chooses among the racks the template session has (Local and racks 1–3 in the built-in one); it does not add racks to the file.
   A built stagebox sets the cards and socket names of a rack that is already there (checked in Quantum3 offline).
   On a console, a real rack with other cards may be re-conformed to the hardware it detects.
-  On an SD MiniRack / NanoRack the layout names the sockets (so they can be patched) and fills its card slots; that slot write is not checked in Quantum3 offline yet, and the console re-reads the cards when the rack connects.
+  On an SD MiniRack / NanoRack each card keeps its own slot (slot 3 = sockets 17-24), as Quantum3 stores it (checked in Quantum3 offline); the console still re-reads the cards when the rack connects.
 - **Group → group routing** is written to the file but has not been checked in Quantum3 yet.
 - Scanned (image-only) PDFs have no text to read. Export the list from Excel or Sheets instead.
 - macOS: the app is Avalonia and the core is plain C#. A Mac build is planned but not started.

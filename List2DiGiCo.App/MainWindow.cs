@@ -1792,7 +1792,7 @@ namespace List2DiGiCo.App
                 ConformBuiltRacks(s, null, racks);
                 if ((opt.SampleRate > 0 ? opt.SampleRate : s.SampleRate) == 96000)
                     foreach (var r in racks.Where(x => x.Used && x.Rack != "0" && !Q3Ports.Allowed(x.Connection, 96000) && Q3Ports.Uses(x.Connection).Count > 0))
-                        portLog.AppendLine("Port " + r.Rack + ": " + r.Connection + " carries only 32 channels at 96 kHz. A MADI rack needs a pair (MADI 1R, 3R or 5R): change it in Audio I/O.");
+                        portLog.AppendLine("Port " + r.Rack + ": " + r.Connection + " carries only 32 channels at 96 kHz. A MADI rack needs a pair (MADI 1/2, 3/4 or 5/6): change it in Audio I/O.");
                 List<string> l;
                 try { l = ShowfileWriter.Apply(s, plan, data.Inputs, data.Outputs, sends, opt, data.Groups, data.Matrix); l.InsertRange(0, portLog.ToString().Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries)); }
                 catch (Exception ex) when (ex is InvalidDataException || ex is ArgumentException || ex is IndexOutOfRangeException)
