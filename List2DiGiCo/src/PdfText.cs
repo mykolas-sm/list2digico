@@ -237,6 +237,7 @@ namespace List2DiGiCo
         static Dictionary<int, Obj> ParseObjects(byte[] data)
         {
             var objs = new Dictionary<int, Obj>();
+            long left = 256L << 20;   // unpacked bytes for the whole file: a rider is a few pages, more is a zip bomb
             var text = Encoding.GetEncoding(28591).GetString(data);   // 1:1 byte <-> char
             foreach (Match m in Regex.Matches(text, @"(?<![0-9])(\d+)\s+(\d+)\s+obj\b"))
             {
@@ -246,11 +247,12 @@ namespace List2DiGiCo
                 if (end < 0) end = text.Length;
                 var body = text.Substring(start, end - start);
                 var o = new Obj();
-                int si = Regex.Match(body, @"\bstream\r?\n").Success ? Regex.Match(body, @"\bstream\r?\n").Index : -1;
+                var sm = Regex.Match(body, @"\bstream\r?\n");
+                int si = sm.Success ? sm.Index : -1;
                 if (si >= 0)
                 {
                     o.Dict = body.Substring(0, si);
-                    int ds = start + si + Regex.Match(body, @"\bstream\r?\n").Length;
+                    int ds = start + si + sm.Length;
                     int len = -1;
                     var lm = Regex.Match(o.Dict, @"/Length\s+(\d+)(\s+\d+\s+R)?");
                     if (lm.Success && !lm.Groups[2].Success) len = int.Parse(lm.Groups[1].Value);
@@ -258,7 +260,8 @@ namespace List2DiGiCo
                     if (len < 0 || ds + len > data.Length) len = (es < 0 ? data.Length : es) - ds;
                     var raw = new byte[Math.Max(0, len)];
                     Array.Copy(data, ds, raw, 0, raw.Length);
-                    o.Stream = Decode(o.Dict, raw);
+                    // images are never read for text: skipping them keeps the budget for content and fonts
+                    o.Stream = Regex.IsMatch(o.Dict, @"/Subtype\s*/Image") ? new byte[0] : Decode(o.Dict, raw, ref left);
                     if (es >= 0) end = Math.Max(end, es);
                 }
                 else o.Dict = body;
@@ -284,7 +287,7 @@ namespace List2DiGiCo
             return objs;
         }
 
-        static byte[] Decode(string dict, byte[] raw)
+        static byte[] Decode(string dict, byte[] raw, ref long left)
         {
             if (!dict.Contains("FlateDecode")) return raw;
             try
@@ -295,7 +298,7 @@ namespace List2DiGiCo
                 {
                     var buf = new byte[65536];
                     int n;
-                    try { while ((n = z.Read(buf, 0, buf.Length)) > 0) outp.Write(buf, 0, n); } catch (InvalidDataException) { }
+                    try { while (left > 0 && (n = z.Read(buf, 0, buf.Length)) > 0) { outp.Write(buf, 0, n); left -= n; } } catch (InvalidDataException) { }   // past the budget: keep what came so far
                     return outp.ToArray();
                 }
             }

@@ -51,8 +51,7 @@ namespace List2DiGiCo
             try { WriteZip(tmp, sheet, rows, cols, x.ToString()); }
             catch { try { File.Delete(tmp); } catch (IOException) { } catch (UnauthorizedAccessException) { } throw; }
             // write to a temporary file first: a failed export must not leave half a workbook where the last good one was
-            if (File.Exists(path)) File.Delete(path);
-            File.Move(tmp, path);
+            TableReader.ReplaceWith(tmp, path);
         }
 
         static void WriteZip(string tmp, string sheet, IList<string[]> rows, int cols, string sheetXml)

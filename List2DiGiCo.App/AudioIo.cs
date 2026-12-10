@@ -12,25 +12,6 @@ using Avalonia.Media;
 
 namespace List2DiGiCo.App
 {
-    /// <summary>One Audio I/O port of the project (or "0" = the console's local I/O): name, device on a connection, stagebox layout.</summary>
-    public class RackSetup
-    {
-        public string Rack = "";                 // "0" = local, "1".. = port number (the prefix of the socket names)
-        public string Label = "";                // the port name on the console; "" = "Rack" + the connection
-        public string Device = "";               // Audio I/O device type ("SD Rack", "DMI Dante"...)
-        public string Connection = "";           // "MADI 1R", "DMI 1", "Opto 1.11"...
-        public string Box = "";                  // built stagebox for an SD Rack; "" = default cards (or the template's, for a template port)
-        public bool Used = true;
-        public int From;                         // template port it came from; 0 = its own number (older projects), -1 = added
-        public Dictionary<string, int> Counts = new Dictionary<string, int>();   // older projects only; no longer used
-
-        public RackSetup Copy() { return new RackSetup { Rack = Rack, Label = Label, Device = Device, Connection = Connection, Box = Box, Used = Used, From = From, Counts = new Dictionary<string, int>(Counts) }; }
-        public string Title { get { return Label.Length > 0 ? Label : Rack == "0" ? "Local" : "Rack " + Rack; } }
-        public int Port { get { int n; return int.TryParse(Rack, out n) ? n : 0; } }
-        /// <summary>The template port whose cards it keeps (0 = none).</summary>
-        public int Source { get { return From < 0 ? 0 : From == 0 ? Port : From; } }
-    }
-
     /// <summary>Socket name parts: "1:Mic 12" -> rack "1", kind "Mic", number 12.</summary>
     static class SockName
     {

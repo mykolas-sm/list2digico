@@ -143,7 +143,7 @@ namespace List2DiGiCo.App
                 catch (ArgumentException) { continue; }
                 if (++n != index) continue;
                 if (line == null) lines.RemoveAt(i); else lines[i] = line;
-                File.WriteAllLines(path, lines);
+                TableReader.WriteLinesSafe(path, lines);
                 return;
             }
             throw new InvalidOperationException("mics.txt changed on disk; reopen the database.");
@@ -165,7 +165,7 @@ namespace List2DiGiCo.App
                 if (at < 0) at = lines.Count;
             }
             lines.Insert(at, line);
-            File.WriteAllLines(path, lines);
+            TableReader.WriteLinesSafe(path, lines);
         }
     }
 

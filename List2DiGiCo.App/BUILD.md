@@ -111,4 +111,4 @@ For other people's Macs the app needs a Developer ID signature and notarization 
 | `AppLog.cs` | File log, crash handlers and crash reports. |
 | `Rows.cs` | Grid view models that wrap the core `InputRow` and `OutputRow`. |
 
-The WinForms exe (`../List2DiGiCo`, built with `build.ps1`) is kept for the CLI and research switches (`--write`, `--objs`, `--title`, ...).
+The CLI exe (`../List2DiGiCo`, built with `build.ps1`) is kept for the CLI and research switches (`--write`, `--objs`, `--title`, ...).

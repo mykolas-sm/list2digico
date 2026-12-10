@@ -1,13 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Windows.Forms;
 
 namespace List2DiGiCo
 {
     static class Program
     {
-        [STAThread]
         static void Main(string[] args)
         {
             if (args.Length > 0 && args[0] == "--selftest") { SelfTest.Run(args); return; }
@@ -377,9 +375,7 @@ namespace List2DiGiCo
                 catch (Exception ex) { System.IO.File.WriteAllText(args[2] + ".txt", ex.ToString()); }
                 return;
             }
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new MainForm());
+            Console.WriteLine("List2DiGiCo.Cli: research and test switches only (--write, --aux, --groups, --selftest, ...). The app is List2DiGiCo.exe.");
         }
     }
 }

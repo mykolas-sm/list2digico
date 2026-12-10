@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <Compile Include="$(CoreDir)Q3Session.cs;$(CoreDir)Q3Patch.cs;$(CoreDir)Q3Header.cs;$(CoreDir)Q3Routing.cs;$(CoreDir)Q3Surround.cs;$(CoreDir)Q3Inputs.cs;$(CoreDir)Q3Clear.cs;$(CoreDir)Q3Reader.cs;$(CoreDir)Model.cs;$(CoreDir)Library.cs;$(CoreDir)ShowfileWriter.cs;$(CoreDir)PdfText.cs;$(CoreDir)PdfLayout.cs;$(CoreDir)Racks.cs;$(CoreDir)Q3Racks.cs;$(CoreDir)Q3Ports.cs;$(CoreDir)Q3PortEdit.cs;$(CoreDir)Q3PortHex.cs;$(CoreDir)Q3BusOrder.cs;$(CoreDir)Split.cs;$(CoreDir)EqState.cs;$(CoreDir)XlsxWriter.cs" LinkBase="Core" />
+    <Compile Include="..\..\List2DiGiCo.App\ProjectData.cs" Link="App\ProjectData.cs" />
   </ItemGroup>
 
 </Project>

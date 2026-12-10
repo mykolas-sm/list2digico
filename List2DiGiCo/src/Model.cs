@@ -204,6 +204,20 @@ namespace List2DiGiCo
             return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         }
 
+        /// <summary>Puts a finished temp file in place of path in one step: a crash or a locked file never leaves the old one deleted or half written.</summary>
+        public static void ReplaceWith(string tmp, string path)
+        {
+            try { if (File.Exists(path)) File.Replace(tmp, path, null); else File.Move(tmp, path); }
+            finally { if (File.Exists(tmp)) try { File.Delete(tmp); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+        }
+
+        public static void WriteLinesSafe(string path, IEnumerable<string> lines)
+        {
+            var tmp = path + ".tmp";
+            File.WriteAllLines(tmp, lines);
+            ReplaceWith(tmp, path);
+        }
+
         /// <summary>The file is a zip (an .xlsx saved or renamed under another extension).</summary>
         public static bool IsZip(string path)
         {

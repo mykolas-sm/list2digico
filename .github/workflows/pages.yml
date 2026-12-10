@@ -27,7 +27,7 @@ jobs:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Page with the latest release's files
         env:
           GH_TOKEN: ${{ github.token }}
@@ -51,7 +51,7 @@ jobs:
           sed -i "s/__VERSION__/${TAG#v}/g; s/__SETUP_MB__/$(mb downloads/$SETUP)/g; s/__SETUP__/$SETUP/g; s/__PORTABLE_MB__/$(mb downloads/$PORTABLE)/g; s/__PORTABLE__/$PORTABLE/g" index.html
           ! grep -n '__[A-Z_]*__' index.html
           ls -l downloads
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
@@ -63,4 +63,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

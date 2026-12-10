@@ -188,7 +188,7 @@ namespace List2DiGiCo
         {
             var lines = new List<string> { "# STAGEBOXES built in List2DiGiCo  -  name | model | card per slot (; separated, - = empty)" };
             lines.AddRange(Racks.Select(r => string.Join(" | ", Clean(r.Name), Clean(r.Model), string.Join("; ", r.Cards.Select(c => c == null ? "-" : Clean(c))))));
-            File.WriteAllLines(Path.Combine(Dir, RacksFile), lines);
+            TableReader.WriteLinesSafe(Path.Combine(Dir, RacksFile), lines);
         }
 
         public RackModel Model(string name) { return Models.FirstOrDefault(m => string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase)); }
@@ -245,7 +245,7 @@ namespace List2DiGiCo
 
         static int Int(string s) { int v; return int.TryParse((s ?? "").Trim(), out v) ? v : 0; }
 
-        const int MaxSlots = 64, MaxBudget = 512, MaxCard = 128;
+        const int MaxSlots = 64, MaxBudget = 512, MaxCard = 8;   // every DiGiCo stagebox card is 8 channels; a slot is 8 sockets per side
         static int Bound(string s, int max) { return Math.Max(0, Math.Min(max, Int(s))); }
 
         /// <summary>Rule lines split at '|'; a missing defaults file is written first so the user can edit it.</summary>

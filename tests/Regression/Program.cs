@@ -43,6 +43,7 @@ static class Regression
             }
         if (!XlsxRoundTrip()) changed++;
         if (!PortsCheck(template)) changed++;
+        if (!ProjectCheck()) changed++;
         Console.WriteLine(same + " unchanged, " + changed + " changed, " + added + " new" + (update ? " - golden files updated" : ""));
         return update || changed + added == 0 ? 0 : 1;
     }
@@ -70,6 +71,38 @@ static class Regression
         }
         catch (Exception ex) { Console.WriteLine("FAIL xlsx round trip: " + ex.Message); return false; }
         finally { if (File.Exists(tmp)) File.Delete(tmp); }
+    }
+
+    /// <summary>A hand-edited .l2dg (nulls, channel 0, gain out of range, a group loop) opens cleaned up, and saving it again gives the same file.
+    /// Rule files are replaced whole, never left half written.</summary>
+    static bool ProjectCheck()
+    {
+        var bad = new List<string>();
+        var json = "{\"Version\":1,\"Inputs\":[{\"Ch\":3,\"Name\":\"Kick\",\"Gain\":99,\"Socket\":\"1:Mic 1\"},{\"Ch\":0,\"Name\":null,\"Groups\":[0,7]},null]," +
+                   "\"Groups\":[{\"Name\":\"Master\",\"Stereo\":true,\"Master\":true},{\"Name\":\"A\",\"Into\":2},{\"Name\":\"B\",\"Into\":1}]," +
+                   "\"Racks\":[{\"Rack\":\"1\",\"Label\":null,\"Device\":\"SD Rack\"}],\"Rate\":96000,\"Options\":{\"eq\":false},\"Unknown\":5}";
+        var tmp = Path.Combine(Path.GetTempPath(), "l2dg-regression-" + Guid.NewGuid().ToString("N") + ".txt");
+        try
+        {
+            var p = List2DiGiCo.App.ProjectData.FromJson(json);
+            if (p.Inputs.Count != 2) bad.Add("null input row kept");
+            if (p.Inputs[0].Gain != 60) bad.Add("gain 99 not clamped to 60");
+            if (p.Inputs[1].Ch != 4 || p.Inputs[1].Name != "") bad.Add("channel 0 / null name not fixed: " + p.Inputs[1].Ch);
+            if (!p.Inputs[1].Groups.SequenceEqual(new[] { 0 })) bad.Add("group 7 of 3 kept");
+            if (p.Groups[1].Into >= 0 && p.Groups[2].Into >= 0) bad.Add("group loop A -> B -> A kept");
+            if (p.Racks[0].Label != "" || p.Rate != 96000) bad.Add("rack label / rate");
+            if (p.Inputs[0].Socket != "1:Mic 1" || p.Options.Count != 1 || p.Options["eq"]) bad.Add("socket / options not read");
+            var once = p.ToJson();
+            if (List2DiGiCo.App.ProjectData.FromJson(once).ToJson() != once) bad.Add("save -> open -> save changes the file");
+
+            TableReader.WriteLinesSafe(tmp, new[] { "old", "file" });
+            TableReader.WriteLinesSafe(tmp, new[] { "new" });
+            if (!File.ReadAllLines(tmp).SequenceEqual(new[] { "new" }) || File.Exists(tmp + ".tmp")) bad.Add("rule file replace");
+        }
+        catch (Exception ex) { bad.Add(ex.GetType().Name + ": " + ex.Message); }
+        finally { if (File.Exists(tmp)) File.Delete(tmp); }
+        foreach (var b in bad) Console.WriteLine("FAIL project: " + b);
+        return bad.Count == 0;
     }
 
     /// <summary>A Build page layout on an SD MiniRack port names its sockets and fills its slots; at 96 kHz MADI racks move to two-port pairs.</summary>
